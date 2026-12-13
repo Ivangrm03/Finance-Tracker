@@ -1225,11 +1225,13 @@
       <div class="field-row">
         <div class="field">
           <label>Modelo Gemini</label>
-          <select class="input mono" id="cfgModel">
-            <option value="gemini-2.5-flash">gemini-2.5-flash (Recomendado)</option>
-            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Más rápido)</option>
-            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
-          </select>
+          <input class="input mono" id="cfgModel" list="geminiModelsList" value="gemini-3.5-flash-lite" placeholder="gemini-3.5-flash-lite" />
+          <datalist id="geminiModelsList">
+            <option value="gemini-3.5-flash-lite">Recomendado (gratuito)</option>
+            <option value="gemini-3.5-flash">Gemini 3.5 Flash</option>
+            <option value="gemini-3.0-flash">Gemini 3.0 Flash</option>
+            <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash Lite</option>
+          </datalist>
         </div>
         <div class="field" style="display:flex; flex-direction:column; justify-content:flex-end;">
           <button class="btn" type="button" id="testAiBtn">Probar conexión IA</button>
@@ -1328,18 +1330,29 @@
       return getTodayISO().slice(0, 7);
     }
 
+    const DEPRECATED_MODELS = new Set(["gemini-2.5-flash", "gemini-2.0-flash", ""]);
+
+    function cleanModelName(m) {
+      const cleaned = String(m || "").trim().replace(/^models\//i, "");
+      return cleaned || "gemini-3.5-flash-lite";
+    }
+
     function loadConfig() {
       const def = {
         salary: 1654,
         savingsGoal: 30,
         apiKey: "",
-        model: "gemini-2.5-flash",
+        model: "gemini-3.5-flash-lite",
         sheetsUrl: "",
         sheetsToken: "",
         theme: "dark"
       };
       try {
-        return { ...def, ...JSON.parse(localStorage.getItem(CONFIG_KEY) || "{}") };
+        const merged = { ...def, ...JSON.parse(localStorage.getItem(CONFIG_KEY) || "{}") };
+        if (DEPRECATED_MODELS.has(cleanModelName(merged.model))) {
+          merged.model = "gemini-3.5-flash-lite";
+        }
+        return merged;
       } catch {
         return def;
       }
@@ -1626,7 +1639,7 @@ Reglas estrictas:
         });
       }
 
-      const model = config.model || "gemini-2.5-flash";
+      const model = cleanModelName(config.model);
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(config.apiKey.trim())}`;
 
       const res = await fetch(url, {
@@ -2259,7 +2272,7 @@ Reglas estrictas:
       document.getElementById("cfgSalary").value = config.salary;
       document.getElementById("cfgSavingsGoal").value = config.savingsGoal;
       document.getElementById("cfgApiKey").value = config.apiKey;
-      document.getElementById("cfgModel").value = config.model || "gemini-2.5-flash";
+      document.getElementById("cfgModel").value = cleanModelName(config.model);
       document.getElementById("cfgSheetsUrl").value = config.sheetsUrl;
       document.getElementById("cfgSheetsToken").value = config.sheetsToken;
       document.getElementById("aiTestResult").textContent = "";
@@ -2369,7 +2382,7 @@ Reglas estrictas:
       config.salary = parseFloat(document.getElementById("cfgSalary").value) || 1654;
       config.savingsGoal = parseFloat(document.getElementById("cfgSavingsGoal").value) || 30;
       config.apiKey = document.getElementById("cfgApiKey").value.trim();
-      config.model = document.getElementById("cfgModel").value;
+      config.model = cleanModelName(document.getElementById("cfgModel").value);
       config.sheetsUrl = document.getElementById("cfgSheetsUrl").value.trim();
       config.sheetsToken = document.getElementById("cfgSheetsToken").value.trim();
       saveConfig();
@@ -2382,7 +2395,7 @@ Reglas estrictas:
     document.getElementById("testAiBtn").onclick = async () => {
       const out = document.getElementById("aiTestResult");
       const key = document.getElementById("cfgApiKey").value.trim();
-      const model = document.getElementById("cfgModel").value;
+      const model = cleanModelName(document.getElementById("cfgModel").value);
       if (!key) { out.innerHTML = `<span class="neg">Pega primero tu API Key.</span>`; return; }
       out.innerHTML = `<span class="neu">Probando ${model}...</span>`;
       try {
