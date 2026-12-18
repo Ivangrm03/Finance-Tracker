@@ -1239,6 +1239,45 @@
         grid-template-columns: 24px 1fr 1fr;
       }
     }
+
+    .hist-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .hist-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 40vh;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .hist-row {
+      display: grid;
+      grid-template-columns: 128px 1fr 1fr 1fr 34px;
+      gap: 7px;
+      align-items: center;
+      padding: 7px 8px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .hist-row .input {
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .hist-row {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1506,6 +1545,7 @@
             <button class="btn btn-gold" id="refreshPricesBtn" type="button" title="Actualizar cotizaciones diarias desde Google Sheets">↻ Precios</button>
             <button class="btn" id="addPosBtn" type="button">+ Posición</button>
             <button class="btn" id="addRealizedBtn" type="button">+ Cierre / Div.</button>
+            <button class="btn" id="openHistoryModalBtn" type="button">Histórico</button>
             <button class="btn" id="saveSnapshotBtn" type="button">Foto hoy</button>
           </div>
         </div>
@@ -1566,9 +1606,16 @@
               <h3 class="chart-title">Evolución histórica y rentabilidad</h3>
               <div class="chart-sub" id="portHistSub">Valor de cartera frente a capital invertido real</div>
             </div>
-            <div class="mode-pills">
-              <button class="pill-choice active-neutral" id="histModePort" type="button">Solo Cartera</button>
-              <button class="pill-choice" id="histModeNet" type="button">Patrimonio Total</button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <div class="mode-pills" id="histRangePills">
+                <button class="pill-choice active-neutral" data-hr="all" type="button">Todo</button>
+                <button class="pill-choice" data-hr="6m" type="button">6M</button>
+                <button class="pill-choice" data-hr="3m" type="button">3M</button>
+              </div>
+              <div class="mode-pills">
+                <button class="pill-choice active-neutral" id="histModePort" type="button">Solo Cartera</button>
+                <button class="pill-choice" id="histModeNet" type="button">Patrimonio Total</button>
+              </div>
             </div>
           </div>
           <div class="svg-wrap" id="chartPortHistory"></div>
@@ -1624,12 +1671,21 @@
         </div>
       </section>
 
-      <!-- Realized Gains & Dividends -->
+      <!-- Realized Gains, Dividends, Interest & Cashback -->
       <div class="section-row">
-        <h2 class="section-title">Operaciones cerradas y dividendos</h2>
+        <h2 class="section-title">Operaciones cerradas, dividendos y rendimientos</h2>
         <span class="mono" style="font-size:12px;" id="realizedTotalLabel"></span>
       </div>
       <section>
+        <div class="ledger-controls" style="margin-bottom:10px;">
+          <div class="mode-pills" id="realFilterPills">
+            <button class="pill-choice active-neutral" data-rf="all" type="button">Todos</button>
+            <button class="pill-choice" data-rf="ventas" type="button">Ventas</button>
+            <button class="pill-choice" data-rf="Dividendo" type="button">Dividendos</button>
+            <button class="pill-choice" data-rf="Interés" type="button">Intereses</button>
+            <button class="pill-choice" data-rf="Cashback" type="button">Cashback / Saveback</button>
+          </div>
+        </div>
         <div class="table-scroll">
           <table class="ledger">
             <thead>
@@ -1838,13 +1894,18 @@
         </div>
         <div class="field-row">
           <div class="field">
+            <label>Fecha de compra (para TIR e histórico)</label>
+            <input class="input mono" id="posFechaCompra" type="date" />
+            <small>Usada para calcular la TIR anualizada (XIRR) y reconstruir el histórico.</small>
+          </div>
+          <div class="field">
             <label>Base P&amp;L (opcional, solo si difiere)</label>
             <input class="input mono" id="posPnlCantidad" type="number" step="any" min="0" placeholder="Vacío = todos los títulos" />
           </div>
-          <div class="field">
-            <label>Nota / Fecha de compra</label>
-            <input class="input" id="posNota" type="text" placeholder="Ej. Compra 10/08/2026 @ $19.47" />
-          </div>
+        </div>
+        <div class="field">
+          <label>Nota opcional</label>
+          <input class="input" id="posNota" type="text" placeholder="Ej. Compra 07/12/2026 @ 42,10 €" />
         </div>
         <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
           <button class="btn" type="button" id="cancelPosBtn">Cancelar</button>
@@ -1885,6 +1946,8 @@
               <option value="Venta cerrada">Venta cerrada</option>
               <option value="Venta parcial">Venta parcial</option>
               <option value="Dividendo">Dividendo</option>
+              <option value="Interés">Interés</option>
+              <option value="Cashback">Cashback</option>
             </select>
           </div>
         </div>
@@ -1921,7 +1984,7 @@
           <div class="field" id="manualCashField">
             <label>Cobro que entra en efectivo (€)</label>
             <input class="input mono" id="realManualCash" type="number" step="0.01" min="0" placeholder="0.00" />
-            <small>En dividendos coincide con el importe; en ventas es el total cobrado.</small>
+            <small>En dividendos, intereses y cashback coincide con el importe; en ventas es el total cobrado.</small>
           </div>
         </div>
 
@@ -1963,22 +2026,16 @@
         </div>
       </div>
 
-      <div class="field">
-        <label>Fecha de corte de cartera base (antiduplicados)</label>
-        <input class="input mono" id="cfgCutoffDate" type="date" />
-        <small>Las inversiones mensuales con fecha igual o anterior ya están contadas en tu cartera base y no ofrecerán «Sumar a Cartera».</small>
-      </div>
-
       <div class="field-row">
         <div class="field">
           <label>Efectivo base en banco (€)</label>
           <input class="input mono" id="cfgCashBase" type="number" step="0.01" min="0" placeholder="0.00" />
-          <small>Saldo inicial de tu cuenta bancaria en la fecha de corte.</small>
+          <small>Saldo real de tu banco en la fecha de arranque.</small>
         </div>
         <div class="field">
-          <label>Fecha de corte efectivo</label>
+          <label>Fecha de arranque única (efectivo y cartera)</label>
           <input class="input mono" id="cfgCashCutoff" type="date" />
-          <small>Solo se suman/restan movimientos posteriores a esta fecha.</small>
+          <small>Todo gasto, ingreso o inversión posterior actualiza automáticamente tu efectivo y evita duplicados.</small>
         </div>
       </div>
 
@@ -2036,7 +2093,7 @@
           <li><strong>Nube privada:</strong> crea una Hoja de cálculo en Google Drive → menú <em>Extensiones → Apps Script</em> → pega el código de abajo, cambia <code>SECRET_TOKEN</code> y pulsa <em>Implementar → Aplicación web</em> (acceso: <em>Cualquier usuario</em>).</li>
           <li><strong>Precios diarios (opcional):</strong> en Apps Script ve a <em>Activadores</em> (reloj) → añade uno diario sobre <code>actualizarPreciosDiarios</code> a las 22:30.</li>
         </ol>
-        <button class="btn" type="button" id="copyScriptBtn">Copiar Código.gs (v3)</button>
+        <button class="btn" type="button" id="copyScriptBtn">Copiar Código.gs (v4.1)</button>
       </details>
 
       <div class="modal-divider"></div>
@@ -2111,8 +2168,58 @@
     </div>
   </div>
 
+
+  <!-- Modal 7: Historical Backfill & Snapshot Editor -->
+  <div class="modal-backdrop" id="historyModal">
+    <div class="modal modal-wide">
+      <div class="modal-head">
+        <h3>Histórico de cartera y reconstrucción</h3>
+        <button class="btn" id="closeHistoryModal" type="button">Cerrar</button>
+      </div>
+
+      <div class="hist-box">
+        <div class="card-kicker" style="margin-bottom:8px;">RECONSTRUCCIÓN AUTOMÁTICA (GOOGLE SHEETS v4)</div>
+        <p style="margin:0 0 10px; font-size:12.5px; color:var(--text-2);">
+          Descarga precios históricos diarios (Yahoo Finance + Google Finance) desde la fecha elegida hacia hoy (las fotos anteriores a esa fecha se conservan intactas).
+        </p>
+        <div class="field-row" style="align-items:end;">
+          <div class="field" style="margin-bottom:0;">
+            <label>Reconstruir desde la fecha</label>
+            <input class="input mono" id="histStartDate" type="date" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <button class="btn btn-gold" type="button" id="rebuildHistoryBtn" style="width:100%;">↺ Reconstruir precios históricos</button>
+          </div>
+        </div>
+        <div class="test-output" id="histRebuildStatus"></div>
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+        <span class="card-kicker" style="margin:0;">EDITOR MANUAL DE FOTOS HISTÓRICAS (SNAPSHOTS)</span>
+        <button class="btn" type="button" id="addHistRowBtn">+ Añadir fecha</button>
+      </div>
+
+      <div class="hist-row" style="background:transparent; border:none; padding:0 8px 4px; font-family:var(--mono); font-size:10px; color:var(--text-3); text-transform:uppercase;">
+        <span>Fecha</span>
+        <span>Coste (€)</span>
+        <span>Valor Cartera (€)</span>
+        <span>Efectivo (€ opc.)</span>
+        <span></span>
+      </div>
+      <div class="hist-list" id="histRowsList"></div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:16px;">
+        <small style="color:var(--text-3);">Los cambios se sincronizan automáticamente con tu hoja de Google Sheets.</small>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" type="button" id="cancelHistoryBtn">Cancelar</button>
+          <button class="btn btn-primary" type="button" id="saveHistoryRowsBtn">Guardar histórico</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
-    const APPS_SCRIPT_CODE = "/**\n * Fintelec \u00b7 powered by IGR Data\n * Google Apps Script Backend v3 (Movimientos + Cartera + Precios Diarios)\n */\n\nconst SECRET_TOKEN = \"CAMBIA-ESTA-CLAVE-SECRETA\"; // <-- Pon aqu\u00ed tu misma clave de Ajustes en Fintelec\n\nconst SHEET_TX = \"Movimientos\";\nconst SHEET_PORT = \"Cartera\";\nconst SHEET_PRICES = \"Precios\";\n\nfunction getSS() {\n  return SpreadsheetApp.getActiveSpreadsheet();\n}\n\nfunction getOrCreateTxSheet() {\n  const ss = getSS();\n  let sh = ss.getSheetByName(SHEET_TX);\n  if (!sh) {\n    sh = ss.insertSheet(SHEET_TX);\n    sh.appendRow([\"id\", \"fecha\", \"tipo\", \"comercio\", \"concepto\", \"categoria\", \"importe\", \"nota\", \"creado_en\"]);\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction getOrCreatePortfolioSheet() {\n  const ss = getSS();\n  let sh = ss.getSheetByName(SHEET_PORT);\n  if (!sh) {\n    sh = ss.insertSheet(SHEET_PORT);\n    sh.getRange(\"A1:B1\").setValues([[\"key\", \"json\"]]);\n    sh.getRange(\"A2:B2\").setValues([[\"portfolio_v1\", \"\"]]);\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction readPortfolioObj() {\n  const sh = getOrCreatePortfolioSheet();\n  const raw = sh.getRange(\"B2\").getValue();\n  if (!raw) return null;\n  try { return JSON.parse(raw); } catch (e) { return null; }\n}\n\nfunction writePortfolioObj(obj) {\n  const sh = getOrCreatePortfolioSheet();\n  obj.updatedAt = new Date().toISOString();\n  sh.getRange(\"A2\").setValue(\"portfolio_v1\");\n  sh.getRange(\"B2\").setValue(JSON.stringify(obj));\n}\n\nfunction readAllTx() {\n  const sh = getOrCreateTxSheet();\n  const values = sh.getDataRange().getValues();\n  if (values.length <= 1) return [];\n  const headers = values[0].map(String);\n  const items = [];\n  for (let i = 1; i < values.length; i++) {\n    const row = values[i];\n    if (!row[0]) continue;\n    const obj = {};\n    headers.forEach((h, idx) => {\n      let v = row[idx];\n      if (h === \"fecha\" && v instanceof Date) {\n        v = Utilities.formatDate(v, Session.getScriptTimeZone(), \"yyyy-MM-dd\");\n      }\n      obj[h] = v;\n    });\n    items.push(obj);\n  }\n  return items;\n}\n\nfunction upsertTx(item) {\n  const sh = getOrCreateTxSheet();\n  const values = sh.getDataRange().getValues();\n  const rowData = [\n    String(item.id || \"\"),\n    String(item.fecha || \"\"),\n    String(item.tipo || \"gasto\"),\n    String(item.comercio || \"\"),\n    String(item.concepto || \"\"),\n    String(item.categoria || \"Otros\"),\n    Number(item.importe) || 0,\n    String(item.nota || \"\"),\n    String(item.creado_en || new Date().toISOString())\n  ];\n  for (let i = 1; i < values.length; i++) {\n    if (String(values[i][0]) === rowData[0]) {\n      sh.getRange(i + 1, 1, 1, rowData.length).setValues([rowData]);\n      return;\n    }\n  }\n  sh.appendRow(rowData);\n}\n\nfunction deleteTx(id) {\n  const sh = getOrCreateTxSheet();\n  const values = sh.getDataRange().getValues();\n  for (let i = values.length - 1; i >= 1; i--) {\n    if (String(values[i][0]) === String(id)) {\n      sh.deleteRow(i + 1);\n    }\n  }\n}\n\n/**\n * Obtiene precio diario en EUR de Yahoo Finance para fondos europeos (ej. YF:0P0001CLDM.F)\n */\nfunction fetchYahooPriceEur(yfSymbol) {\n  try {\n    const url = \"https://query1.finance.yahoo.com/v8/finance/chart/\" + encodeURIComponent(yfSymbol) + \"?interval=1d&range=5d\";\n    const resp = UrlFetchApp.fetch(url, {\n      muteHttpExceptions: true,\n      headers: { \"User-Agent\": \"Mozilla/5.0\" }\n    });\n    if (resp.getResponseCode() !== 200) return null;\n    const data = JSON.parse(resp.getContentText());\n    const meta = data && data.chart && data.chart.result && data.chart.result[0] && data.chart.result[0].meta;\n    if (!meta || !meta.regularMarketPrice) return null;\n    let price = Number(meta.regularMarketPrice);\n    const cur = String(meta.currency || \"EUR\").toUpperCase();\n    return { price: price, currency: cur };\n  } catch (e) {\n    return null;\n  }\n}\n\n/**\n * Actualiza diariamente el valorActual de las posiciones que tengan quoteSymbol.\n * Puedes programar un activador (Trigger) diario a las 22:30 sobre esta funci\u00f3n.\n */\nfunction actualizarPreciosDiarios() {\n  const portfolio = readPortfolioObj();\n  if (!portfolio || !Array.isArray(portfolio.positions) || !portfolio.positions.length) {\n    return { updated: 0, skipped: 0, portfolio: portfolio };\n  }\n\n  const ss = getSS();\n  let sh = ss.getSheetByName(SHEET_PRICES);\n  if (!sh) sh = ss.insertSheet(SHEET_PRICES);\n  sh.clear();\n\n  // Fila 1: Tipos de cambio base\n  sh.getRange(\"A1:D1\").setValues([[\"FX_USDEUR\", '=IFERROR(GOOGLEFINANCE(\"CURRENCY:USDEUR\"), 0.92)', \"FX_CADEUR\", '=IFERROR(GOOGLEFINANCE(\"CURRENCY:CADEUR\"), 0.66)']]);\n  sh.getRange(\"A2:F2\").setValues([[\"posId\", \"quoteSymbol\", \"precio_nativo\", \"divisa\", \"precio_eur\", \"cantidad\"]]);\n\n  const gfRows = [];\n  const yfPositions = [];\n\n  portfolio.positions.forEach(p => {\n    const sym = String(p.quoteSymbol || \"\").trim();\n    if (!sym || !(Number(p.cantidad) > 0)) return;\n    if (sym.toUpperCase().startsWith(\"YF:\")) {\n      yfPositions.push(p);\n    } else {\n      const r = gfRows.length + 3;\n      const isCryptoEur = sym.toUpperCase().endsWith(\"EUR\");\n      const curFormula = isCryptoEur\n        ? '\"EUR\"'\n        : `IFERROR(GOOGLEFINANCE(\"${sym}\",\"currency\"),\"EUR\")`;\n      const eurFormula = `IF(D${r}=\"USD\", C${r}*$B$1, IF(D${r}=\"CAD\", C${r}*$D$1, C${r}))`;\n      gfRows.push([\n        p.id,\n        sym,\n        `=IFERROR(GOOGLEFINANCE(\"${sym}\",\"price\"), \"\")`,\n        `=${curFormula}`,\n        `=IF(ISNUMBER(C${r}), ${eurFormula}, \"\")`,\n        Number(p.cantidad)\n      ]);\n    }\n  });\n\n  if (gfRows.length > 0) {\n    sh.getRange(3, 1, gfRows.length, 6).setValues(gfRows);\n    SpreadsheetApp.flush();\n    Utilities.sleep(1500);\n    SpreadsheetApp.flush();\n  }\n\n  const fxUsdEur = Number(sh.getRange(\"B1\").getValue()) || 0.92;\n  const fxCadEur = Number(sh.getRange(\"D1\").getValue()) || 0.66;\n\n  const priceEurMap = {};\n  if (gfRows.length > 0) {\n    const computed = sh.getRange(3, 1, gfRows.length, 5).getValues();\n    computed.forEach(row => {\n      const id = String(row[0]);\n      const pEur = Number(row[4]);\n      if (id && !isNaN(pEur) && pEur > 0) {\n        priceEurMap[id] = pEur;\n      }\n    });\n  }\n\n  yfPositions.forEach(p => {\n    const yfSym = String(p.quoteSymbol).trim().slice(3);\n    const res = fetchYahooPriceEur(yfSym);\n    if (res && res.price > 0) {\n      let pEur = res.price;\n      if (res.currency === \"USD\") pEur = res.price * fxUsdEur;\n      else if (res.currency === \"CAD\") pEur = res.price * fxCadEur;\n      priceEurMap[p.id] = pEur;\n    }\n  });\n\n  let updated = 0;\n  let skipped = 0;\n  let totalValue = 0;\n  let totalCost = 0;\n\n  portfolio.positions.forEach(p => {\n    const pEur = priceEurMap[p.id];\n    if (pEur && pEur > 0 && Number(p.cantidad) > 0) {\n      p.valorActual = Math.round(pEur * Number(p.cantidad) * 100) / 100;\n      updated++;\n    } else {\n      skipped++;\n    }\n    totalValue += Number(p.valorActual) || 0;\n    totalCost += Number(p.coste) || 0;\n  });\n\n  const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), \"yyyy-MM-dd\");\n  portfolio.snapshots = Array.isArray(portfolio.snapshots) ? portfolio.snapshots : [];\n  const snap = {\n    fecha: today,\n    valor: Math.round(totalValue * 100) / 100,\n    coste: Math.round(totalCost * 100) / 100\n  };\n  const idx = portfolio.snapshots.findIndex(s => s.fecha === today);\n  if (idx >= 0) portfolio.snapshots[idx] = snap;\n  else portfolio.snapshots.push(snap);\n  portfolio.snapshots.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\n  portfolio.lastPriceSync = new Date().toISOString();\n\n  writePortfolioObj(portfolio);\n  return { updated: updated, skipped: skipped, portfolio: portfolio };\n}\n\nfunction jsonOut(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction checkToken(token) {\n  return !SECRET_TOKEN || String(token || \"\") === String(SECRET_TOKEN);\n}\n\nfunction doGet(e) {\n  try {\n    const token = e && e.parameter ? e.parameter.token : \"\";\n    if (!checkToken(token)) return jsonOut({ ok: false, error: \"Token inv\u00e1lido\" });\n    return jsonOut({\n      ok: true,\n      items: readAllTx(),\n      portfolio: readPortfolioObj()\n    });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n\nfunction doPost(e) {\n  try {\n    const body = JSON.parse(e.postData.contents || \"{}\");\n    if (!checkToken(body.token)) return jsonOut({ ok: false, error: \"Token inv\u00e1lido\" });\n\n    const action = body.action;\n    if (action === \"ping\") {\n      return jsonOut({ ok: true, message: \"Fintelec Sheets v3 OK\" });\n    }\n    if (action === \"upsert\" && body.item) {\n      upsertTx(body.item);\n      return jsonOut({ ok: true });\n    }\n    if (action === \"delete\" && body.id) {\n      deleteTx(body.id);\n      return jsonOut({ ok: true });\n    }\n    if (action === \"bulk_sync\" && Array.isArray(body.items)) {\n      body.items.forEach(upsertTx);\n      return jsonOut({ ok: true, count: body.items.length });\n    }\n    if (action === \"save_portfolio\" && body.portfolio) {\n      writePortfolioObj(body.portfolio);\n      return jsonOut({ ok: true });\n    }\n    if (action === \"refresh_prices\") {\n      const res = actualizarPreciosDiarios();\n      return jsonOut({ ok: true, updated: res.updated, skipped: res.skipped, portfolio: res.portfolio });\n    }\n    return jsonOut({ ok: false, error: \"Acci\u00f3n no reconocida: \" + action });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n";
+    const APPS_SCRIPT_CODE = "/**\n * Fintelec \u00b7 powered by IGR Data\n * Google Apps Script Backend v4.1\n * (Movimientos + Cartera + Precios Diarios sin errores de idioma + Reconstrucci\u00f3n Hist\u00f3rica)\n */\n\nconst SECRET_TOKEN = \"CAMBIA-ESTA-CLAVE-SECRETA\"; // <-- Pon aqu\u00ed tu misma clave de Ajustes en Fintelec\n\nconst SHEET_TX = \"Movimientos\";\nconst SHEET_PORT = \"Cartera\";\nconst SHEET_PRICES = \"Precios\";\nconst SHEET_HIST = \"Historico_Tmp\";\n\nfunction getSS() {\n  return SpreadsheetApp.getActiveSpreadsheet();\n}\n\nfunction getOrCreateTxSheet() {\n  const ss = getSS();\n  let sh = ss.getSheetByName(SHEET_TX);\n  if (!sh) {\n    sh = ss.insertSheet(SHEET_TX);\n    sh.appendRow([\"id\", \"fecha\", \"tipo\", \"comercio\", \"concepto\", \"categoria\", \"importe\", \"nota\", \"creado_en\"]);\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction getOrCreatePortfolioSheet() {\n  const ss = getSS();\n  let sh = ss.getSheetByName(SHEET_PORT);\n  if (!sh) {\n    sh = ss.insertSheet(SHEET_PORT);\n    sh.getRange(\"A1:B1\").setValues([[\"key\", \"json\"]]);\n    sh.getRange(\"A2:B2\").setValues([[\"portfolio_v1\", \"\"]]);\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction readPortfolioObj() {\n  const sh = getOrCreatePortfolioSheet();\n  const raw = sh.getRange(\"B2\").getValue();\n  if (!raw) return null;\n  try { return JSON.parse(raw); } catch (e) { return null; }\n}\n\nfunction writePortfolioObj(obj) {\n  const sh = getOrCreatePortfolioSheet();\n  obj.updatedAt = new Date().toISOString();\n  sh.getRange(\"A2\").setValue(\"portfolio_v1\");\n  sh.getRange(\"B2\").setValue(JSON.stringify(obj));\n}\n\nfunction readAllTx() {\n  const sh = getOrCreateTxSheet();\n  const values = sh.getDataRange().getValues();\n  if (values.length <= 1) return [];\n  const headers = values[0].map(String);\n  const items = [];\n  for (let i = 1; i < values.length; i++) {\n    const row = values[i];\n    if (!row[0]) continue;\n    const obj = {};\n    headers.forEach((h, idx) => {\n      let v = row[idx];\n      if (h === \"fecha\" && v instanceof Date) {\n        v = Utilities.formatDate(v, Session.getScriptTimeZone(), \"yyyy-MM-dd\");\n      }\n      obj[h] = v;\n    });\n    items.push(obj);\n  }\n  return items;\n}\n\nfunction upsertTx(item) {\n  const sh = getOrCreateTxSheet();\n  const values = sh.getDataRange().getValues();\n  const rowData = [\n    String(item.id || \"\"),\n    String(item.fecha || \"\"),\n    String(item.tipo || \"gasto\"),\n    String(item.comercio || \"\"),\n    String(item.concepto || \"\"),\n    String(item.categoria || \"Otros\"),\n    Number(item.importe) || 0,\n    String(item.nota || \"\"),\n    String(item.creado_en || new Date().toISOString())\n  ];\n  for (let i = 1; i < values.length; i++) {\n    if (String(values[i][0]) === rowData[0]) {\n      sh.getRange(i + 1, 1, 1, rowData.length).setValues([rowData]);\n      return;\n    }\n  }\n  sh.appendRow(rowData);\n}\n\nfunction deleteTx(id) {\n  const sh = getOrCreateTxSheet();\n  const values = sh.getDataRange().getValues();\n  for (let i = values.length - 1; i >= 1; i--) {\n    if (String(values[i][0]) === String(id)) {\n      sh.deleteRow(i + 1);\n    }\n  }\n}\n\n/**\n * Detecta en vivo si la hoja usa ';' (Espa\u00f1a/Europa) o ',' (EE.UU./UK) como separador de f\u00f3rmulas\n */\nfunction detectFormulaSeparator(sh) {\n  const probe = sh.getRange(\"Z1\");\n  try {\n    probe.setFormula(\"=SUM(1;1)\");\n    SpreadsheetApp.flush();\n    const val = probe.getValue();\n    probe.clearContent();\n    if (val === 2) return \";\";\n  } catch (e) {\n    try { probe.clearContent(); } catch (_) {}\n  }\n  return \",\";\n}\n\n/**\n * Convierte s\u00edmbolos de Google Finance a su equivalente en Yahoo Finance\n */\nfunction toYahooSymbol(quoteSymbol) {\n  const s = String(quoteSymbol || \"\").trim();\n  if (!s) return \"\";\n  if (s.toUpperCase().startsWith(\"YF:\")) return s.slice(3).trim();\n  const up = s.toUpperCase();\n  if (up === \"CURRENCY:BTCEUR\") return \"BTC-EUR\";\n  if (up === \"CURRENCY:ETHEUR\") return \"ETH-EUR\";\n  if (up === \"CURRENCY:SOLEUR\") return \"SOL-EUR\";\n  if (up === \"CURRENCY:USDEUR\") return \"EUR=X\";\n  if (up === \"CURRENCY:CADEUR\") return \"CADEUR=X\";\n  if (up.indexOf(\":\") > 0) {\n    const parts = s.split(\":\");\n    const ex = parts[0].toUpperCase();\n    const tk = parts[1].trim();\n    if (ex === \"NYSE\" || ex === \"NASDAQ\" || ex === \"NYSEARCA\" || ex === \"NYSEAMERICAN\") return tk;\n    if (ex === \"AMS\" || ex === \"EPA\") return tk + (ex === \"AMS\" ? \".AS\" : \".PA\");\n    if (ex === \"TSE\" || ex === \"TSX\") return tk + \".TO\";\n    if (ex === \"BME\") return tk + \".MC\";\n    if (ex === \"ETR\" || ex === \"FRA\") return tk + (ex === \"ETR\" ? \".DE\" : \".F\");\n    if (ex === \"LON\") return tk + \".L\";\n    if (ex === \"BIT\") return tk + \".MI\";\n    if (ex === \"SWX\") return tk + \".SW\";\n    return tk;\n  }\n  return s;\n}\n\n/**\n * Obtiene precio diario actual en divisa nativa de Yahoo Finance\n */\nfunction fetchYahooPriceEur(yfSymbol) {\n  try {\n    const url = \"https://query1.finance.yahoo.com/v8/finance/chart/\" + encodeURIComponent(yfSymbol) + \"?interval=1d&range=5d\";\n    const resp = UrlFetchApp.fetch(url, {\n      muteHttpExceptions: true,\n      headers: { \"User-Agent\": \"Mozilla/5.0\" }\n    });\n    if (resp.getResponseCode() !== 200) return null;\n    const data = JSON.parse(resp.getContentText());\n    const meta = data && data.chart && data.chart.result && data.chart.result[0] && data.chart.result[0].meta;\n    if (!meta || !meta.regularMarketPrice) return null;\n    return {\n      price: Number(meta.regularMarketPrice),\n      currency: String(meta.currency || \"EUR\").toUpperCase()\n    };\n  } catch (e) {\n    return null;\n  }\n}\n\n/**\n * Descarga serie diaria hist\u00f3rica { currency, prices: { \"YYYY-MM-DD\": close } } desde Yahoo Finance\n */\nfunction fetchYahooHistory(yfSymbol, startDateObj, endDateObj) {\n  try {\n    const p1 = Math.floor((startDateObj.getTime() - 7 * 86400000) / 1000);\n    const p2 = Math.floor((endDateObj.getTime() + 2 * 86400000) / 1000);\n    const url = \"https://query1.finance.yahoo.com/v8/finance/chart/\" + encodeURIComponent(yfSymbol) +\n      \"?period1=\" + p1 + \"&period2=\" + p2 + \"&interval=1d\";\n    const resp = UrlFetchApp.fetch(url, {\n      muteHttpExceptions: true,\n      headers: { \"User-Agent\": \"Mozilla/5.0\" }\n    });\n    if (resp.getResponseCode() !== 200) return null;\n    const data = JSON.parse(resp.getContentText());\n    const result = data && data.chart && data.chart.result && data.chart.result[0];\n    if (!result || !result.timestamp || !result.indicators || !result.indicators.quote || !result.indicators.quote[0]) {\n      return null;\n    }\n    const tz = Session.getScriptTimeZone();\n    const ts = result.timestamp;\n    const closes = result.indicators.quote[0].close || [];\n    const cur = String((result.meta && result.meta.currency) || \"EUR\").toUpperCase();\n    const map = {};\n    for (let i = 0; i < ts.length; i++) {\n      const c = Number(closes[i]);\n      if (!isNaN(c) && c > 0) {\n        const dStr = Utilities.formatDate(new Date(ts[i] * 1000), tz, \"yyyy-MM-dd\");\n        map[dStr] = c;\n      }\n    }\n    return { currency: cur, prices: map };\n  } catch (e) {\n    return null;\n  }\n}\n\n/**\n * Busca el precio m\u00e1s reciente en un mapa { \"YYYY-MM-DD\": val } para fecha <= targetIso\n */\nfunction lookupPriceOnDate(priceMap, targetIso) {\n  if (!priceMap) return null;\n  if (priceMap[targetIso] > 0) return priceMap[targetIso];\n  const keys = Object.keys(priceMap).sort();\n  if (!keys.length) return null;\n  let last = null;\n  for (let i = 0; i < keys.length; i++) {\n    if (keys[i] <= targetIso) last = priceMap[keys[i]];\n    else break;\n  }\n  return last !== null ? last : priceMap[keys[0]];\n}\n\n/**\n * Convierte un precio nativo a EUR usando fxUsdEur / fxCadEur / fxGbpEur\n */\nfunction convertToEur(price, currency, fx) {\n  const cur = String(currency || \"EUR\").toUpperCase();\n  if (cur === \"USD\") return price * fx.USD;\n  if (cur === \"CAD\") return price * fx.CAD;\n  if (cur === \"GBP\") return price * fx.GBP;\n  if (cur === \"GBX\" || cur === \"GBP0.01\") return (price / 100) * fx.GBP;\n  if (cur === \"CHF\") return price * fx.CHF;\n  return price;\n}\n\n/**\n * Actualiza diariamente el valorActual de las posiciones que tengan quoteSymbol.\n * Usa Yahoo Finance en JavaScript puro (inmune a errores de idioma en Sheets) y\n * deja GOOGLEFINANCE con separador autodetectado \u00fanicamente como respaldo.\n */\nfunction actualizarPreciosDiarios() {\n  const portfolio = readPortfolioObj();\n  if (!portfolio || !Array.isArray(portfolio.positions) || !portfolio.positions.length) {\n    return { updated: 0, skipped: 0, portfolio: portfolio };\n  }\n\n  const ss = getSS();\n  let sh = ss.getSheetByName(SHEET_PRICES);\n  if (!sh) sh = ss.insertSheet(SHEET_PRICES);\n  sh.clear();\n\n  // 1. Obtener tipos de cambio reales v\u00eda Yahoo Finance (sin f\u00f3rmulas propensas a #ERROR!)\n  const fxUsdRes = fetchYahooPriceEur(\"EUR=X\");\n  const fxCadRes = fetchYahooPriceEur(\"CADEUR=X\");\n  const fxGbpRes = fetchYahooPriceEur(\"GBPEUR=X\");\n  const fxChfRes = fetchYahooPriceEur(\"CHFEUR=X\");\n  const fx = {\n    USD: (fxUsdRes && fxUsdRes.price > 0) ? fxUsdRes.price : 0.92,\n    CAD: (fxCadRes && fxCadRes.price > 0) ? fxCadRes.price : 0.66,\n    GBP: (fxGbpRes && fxGbpRes.price > 0) ? fxGbpRes.price : 1.18,\n    CHF: (fxChfRes && fxChfRes.price > 0) ? fxChfRes.price : 1.06\n  };\n\n  // 2. Consultar cotizaciones v\u00eda Yahoo Finance primero\n  const priceMap = {}; // id -> { nativePrice, currency, priceEur, source }\n  const gfFallback = [];\n\n  portfolio.positions.forEach(p => {\n    const sym = String(p.quoteSymbol || \"\").trim();\n    if (!sym || !(Number(p.cantidad) > 0)) return;\n    const yfSym = toYahooSymbol(sym);\n    const res = yfSym ? fetchYahooPriceEur(yfSym) : null;\n    if (res && res.price > 0) {\n      const pEur = convertToEur(res.price, res.currency, fx);\n      priceMap[p.id] = {\n        nativePrice: res.price,\n        currency: res.currency,\n        priceEur: pEur,\n        source: \"Yahoo\"\n      };\n    } else if (!sym.toUpperCase().startsWith(\"YF:\")) {\n      gfFallback.push(p);\n    }\n  });\n\n  // 3. Respaldo con GOOGLEFINANCE solo si alg\u00fan ticker fall\u00f3 en Yahoo (con separador autodetectado)\n  if (gfFallback.length > 0) {\n    const sep = detectFormulaSeparator(sh);\n    const tmpFormulas = gfFallback.map(p => {\n      const sym = String(p.quoteSymbol).trim();\n      const isEur = sym.toUpperCase().endsWith(\"EUR\");\n      return [\n        `=GOOGLEFINANCE(\"${sym}\"${sep}\"price\")`,\n        isEur ? \"EUR\" : `=GOOGLEFINANCE(\"${sym}\"${sep}\"currency\")`\n      ];\n    });\n    sh.getRange(3, 8, tmpFormulas.length, 2).setValues(tmpFormulas);\n    SpreadsheetApp.flush();\n    Utilities.sleep(1800);\n    SpreadsheetApp.flush();\n\n    const vals = sh.getRange(3, 8, tmpFormulas.length, 2).getValues();\n    gfFallback.forEach((p, idx) => {\n      const pNat = Number(vals[idx][0]);\n      const cur = String(vals[idx][1] || \"EUR\").toUpperCase();\n      if (!isNaN(pNat) && pNat > 0) {\n        const cleanCur = (cur.length === 3 && cur.indexOf(\"#\") < 0) ? cur : \"EUR\";\n        priceMap[p.id] = {\n          nativePrice: pNat,\n          currency: cleanCur,\n          priceEur: convertToEur(pNat, cleanCur, fx),\n          source: \"GoogleFinance\"\n        };\n      }\n    });\n    sh.getRange(3, 8, tmpFormulas.length, 2).clearContent();\n  }\n\n  // 4. Escribir tabla limpia (solo valores num\u00e9ricos, sin #ERROR!) en la pesta\u00f1a Precios\n  sh.getRange(\"A1:F1\").setValues([[\"FX_USDEUR\", fx.USD, \"FX_CADEUR\", fx.CAD, \"Actualizado\", new Date()]]);\n  sh.getRange(\"A2:G2\").setValues([[\"posId\", \"quoteSymbol\", \"precio_nativo\", \"divisa\", \"precio_eur\", \"cantidad\", \"fuente\"]]);\n\n  const outRows = [];\n  let updated = 0;\n  let skipped = 0;\n  let totalValue = 0;\n  let totalCost = 0;\n\n  portfolio.positions.forEach(p => {\n    const info = priceMap[p.id];\n    if (info && info.priceEur > 0 && Number(p.cantidad) > 0) {\n      p.valorActual = Math.round(info.priceEur * Number(p.cantidad) * 100) / 100;\n      updated++;\n      outRows.push([\n        p.id,\n        String(p.quoteSymbol || \"\"),\n        Math.round(info.nativePrice * 10000) / 10000,\n        info.currency,\n        Math.round(info.priceEur * 10000) / 10000,\n        Number(p.cantidad),\n        info.source\n      ]);\n    } else {\n      skipped++;\n      if (String(p.quoteSymbol || \"\").trim()) {\n        outRows.push([p.id, String(p.quoteSymbol), \"\", \"\", \"\", Number(p.cantidad) || 0, \"Sin datos (conservado)\"]);\n      }\n    }\n    totalValue += Number(p.valorActual) || 0;\n    totalCost += Number(p.coste) || 0;\n  });\n\n  if (outRows.length > 0) {\n    sh.getRange(3, 1, outRows.length, 7).setValues(outRows);\n  }\n\n  const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), \"yyyy-MM-dd\");\n  portfolio.snapshots = Array.isArray(portfolio.snapshots) ? portfolio.snapshots : [];\n  const idx = portfolio.snapshots.findIndex(s => s.fecha === today);\n  const existingEf = (idx >= 0 && typeof portfolio.snapshots[idx].efectivo === \"number\")\n    ? portfolio.snapshots[idx].efectivo\n    : undefined;\n  const snap = {\n    fecha: today,\n    valor: Math.round(totalValue * 100) / 100,\n    coste: Math.round(totalCost * 100) / 100\n  };\n  if (typeof existingEf === \"number\") snap.efectivo = existingEf;\n  if (idx >= 0) portfolio.snapshots[idx] = snap;\n  else portfolio.snapshots.push(snap);\n  portfolio.snapshots.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\n  portfolio.lastPriceSync = new Date().toISOString();\n\n  writePortfolioObj(portfolio);\n  return { updated: updated, skipped: skipped, portfolio: portfolio };\n}\n\n/**\n * Reconstruye la serie hist\u00f3rica diaria de la cartera desde startDateStr hasta hoy\n * respetando la fechaCompra de cada posici\u00f3n y usando Yahoo Finance + respaldo Google Finance.\n */\nfunction reconstruirHistorico(startDateStr) {\n  const portfolio = readPortfolioObj();\n  if (!portfolio || !Array.isArray(portfolio.positions) || !portfolio.positions.length) {\n    return { days: 0, startDate: startDateStr || \"\", portfolio: portfolio };\n  }\n\n  const tz = Session.getScriptTimeZone();\n  const todayObj = new Date();\n  const todayIso = Utilities.formatDate(todayObj, tz, \"yyyy-MM-dd\");\n\n  let startIso = String(startDateStr || \"\").slice(0, 10);\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(startIso)) {\n    const dated = portfolio.positions\n      .map(p => String(p.fechaCompra || \"\").slice(0, 10))\n      .filter(d => /^\\d{4}-\\d{2}-\\d{2}$/.test(d))\n      .sort();\n    const fallbackObj = new Date(todayObj.getTime() - 45 * 86400000);\n    startIso = dated.length ? dated[0] : Utilities.formatDate(fallbackObj, tz, \"yyyy-MM-dd\");\n  }\n\n  const minAllowedObj = new Date(todayObj.getTime() - 180 * 86400000);\n  const minAllowedIso = Utilities.formatDate(minAllowedObj, tz, \"yyyy-MM-dd\");\n  if (startIso < minAllowedIso) startIso = minAllowedIso;\n  if (startIso > todayIso) startIso = todayIso;\n\n  const startParts = startIso.split(\"-\").map(Number);\n  const startDateObj = new Date(startParts[0], startParts[1] - 1, startParts[2]);\n\n  // 1. Descargar tipos de cambio hist\u00f3ricos\n  const fxUsdHist = fetchYahooHistory(\"EUR=X\", startDateObj, todayObj);\n  const fxCadHist = fetchYahooHistory(\"CADEUR=X\", startDateObj, todayObj);\n  const fxUsdMap = (fxUsdHist && fxUsdHist.prices) ? fxUsdHist.prices : {};\n  const fxCadMap = (fxCadHist && fxCadHist.prices) ? fxCadHist.prices : {};\n\n  let spotUsdEur = 0.92;\n  let spotCadEur = 0.66;\n  const priceSh = getSS().getSheetByName(SHEET_PRICES);\n  if (priceSh) {\n    const u = Number(priceSh.getRange(\"B1\").getValue());\n    const c = Number(priceSh.getRange(\"D1\").getValue());\n    if (!isNaN(u) && u > 0) spotUsdEur = u;\n    if (!isNaN(c) && c > 0) spotCadEur = c;\n  }\n\n  // 2. Descargar series hist\u00f3ricas por posici\u00f3n\n  const histByPos = {};\n  const gfFallback = [];\n\n  portfolio.positions.forEach(p => {\n    const sym = String(p.quoteSymbol || \"\").trim();\n    if (!sym || !(Number(p.cantidad) > 0)) return;\n    const yfSym = toYahooSymbol(sym);\n    const res = yfSym ? fetchYahooHistory(yfSym, startDateObj, todayObj) : null;\n    if (res && Object.keys(res.prices).length > 0) {\n      histByPos[p.id] = res;\n    } else if (!sym.toUpperCase().startsWith(\"YF:\")) {\n      gfFallback.push(p);\n    }\n  });\n\n  if (gfFallback.length > 0) {\n    const ss = getSS();\n    let hsh = ss.getSheetByName(SHEET_HIST);\n    if (!hsh) hsh = ss.insertSheet(SHEET_HIST);\n    hsh.clear();\n    const sep = detectFormulaSeparator(hsh);\n\n    const sY = startParts[0], sM = startParts[1], sD = startParts[2];\n    gfFallback.forEach((p, idx) => {\n      const col = idx * 3 + 1;\n      const sym = String(p.quoteSymbol).trim();\n      const isEur = sym.toUpperCase().endsWith(\"EUR\");\n      hsh.getRange(1, col).setValue(p.id);\n      hsh.getRange(1, col + 1).setValue(isEur ? \"EUR\" : `=GOOGLEFINANCE(\"${sym}\"${sep}\"currency\")`);\n      hsh.getRange(2, col).setFormula(`=GOOGLEFINANCE(\"${sym}\"${sep}\"price\"${sep}DATE(${sY}${sep}${sM}${sep}${sD})${sep}TODAY()${sep}\"DAILY\")`);\n    });\n    SpreadsheetApp.flush();\n    Utilities.sleep(2500);\n    SpreadsheetApp.flush();\n\n    const maxR = hsh.getLastRow();\n    if (maxR >= 3) {\n      gfFallback.forEach((p, idx) => {\n        const col = idx * 3 + 1;\n        const curRaw = String(hsh.getRange(1, col + 1).getValue() || \"EUR\").toUpperCase();\n        const cur = (curRaw.length === 3 && curRaw.indexOf(\"#\") < 0) ? curRaw : \"EUR\";\n        const block = hsh.getRange(3, col, maxR - 2, 2).getValues();\n        const map = {};\n        block.forEach(row => {\n          if (row[0] instanceof Date && Number(row[1]) > 0) {\n            const dIso = Utilities.formatDate(row[0], tz, \"yyyy-MM-dd\");\n            map[dIso] = Number(row[1]);\n          }\n        });\n        if (Object.keys(map).length > 0) {\n          histByPos[p.id] = { currency: cur, prices: map };\n        }\n      });\n    }\n  }\n\n  // 3. Conservar efectivo existente por fecha y fotos anteriores a startIso\n  const prevSnaps = Array.isArray(portfolio.snapshots) ? portfolio.snapshots : [];\n  const existingEfectivoByDate = {};\n  const preservedOlder = [];\n  prevSnaps.forEach(s => {\n    if (!s || !s.fecha) return;\n    if (typeof s.efectivo === \"number\") existingEfectivoByDate[s.fecha] = s.efectivo;\n    if (String(s.fecha) < startIso) preservedOlder.push(s);\n  });\n\n  // 4. Construir d\u00edas h\u00e1biles (L-V) desde startIso hasta todayIso\n  const targetDates = [];\n  const curD = new Date(startDateObj.getTime());\n  while (true) {\n    const iso = Utilities.formatDate(curD, tz, \"yyyy-MM-dd\");\n    const dow = curD.getDay();\n    if ((dow !== 0 && dow !== 6) || iso === todayIso || iso === startIso || existingEfectivoByDate[iso] !== undefined) {\n      targetDates.push(iso);\n    }\n    if (iso >= todayIso) break;\n    curD.setDate(curD.getDate() + 1);\n  }\n\n  const rebuilt = [];\n  targetDates.forEach(dIso => {\n    let dayVal = 0;\n    let dayCost = 0;\n    let activeCount = 0;\n\n    const fxUsd = lookupPriceOnDate(fxUsdMap, dIso) || spotUsdEur;\n    const fxCad = lookupPriceOnDate(fxCadMap, dIso) || spotCadEur;\n\n    portfolio.positions.forEach(p => {\n      const buyDate = String(p.fechaCompra || \"\").slice(0, 10);\n      if (/^\\d{4}-\\d{2}-\\d{2}$/.test(buyDate) && buyDate > dIso) {\n        return;\n      }\n      activeCount++;\n      dayCost += Number(p.coste) || 0;\n\n      if (dIso === todayIso) {\n        dayVal += Number(p.valorActual) || 0;\n        return;\n      }\n\n      const hist = histByPos[p.id];\n      const nativePrice = hist ? lookupPriceOnDate(hist.prices, dIso) : null;\n      if (nativePrice && nativePrice > 0 && Number(p.cantidad) > 0) {\n        let pEur = nativePrice;\n        if (hist.currency === \"USD\") pEur = nativePrice * fxUsd;\n        else if (hist.currency === \"CAD\") pEur = nativePrice * fxCad;\n        dayVal += pEur * Number(p.cantidad);\n      } else {\n        dayVal += Number(p.valorActual) || Number(p.coste) || 0;\n      }\n    });\n\n    if (activeCount > 0 || dIso === todayIso) {\n      const snap = {\n        fecha: dIso,\n        valor: Math.round(dayVal * 100) / 100,\n        coste: Math.round(dayCost * 100) / 100\n      };\n      if (typeof existingEfectivoByDate[dIso] === \"number\") {\n        snap.efectivo = existingEfectivoByDate[dIso];\n      }\n      rebuilt.push(snap);\n    }\n  });\n\n  portfolio.snapshots = preservedOlder.concat(rebuilt).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\n  portfolio.lastHistoryRebuild = new Date().toISOString();\n  writePortfolioObj(portfolio);\n\n  return {\n    days: rebuilt.length,\n    startDate: startIso,\n    symbolsFound: Object.keys(histByPos).length,\n    portfolio: portfolio\n  };\n}\n\nfunction jsonOut(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction checkToken(token) {\n  return !SECRET_TOKEN || String(token || \"\") === String(SECRET_TOKEN);\n}\n\nfunction doGet(e) {\n  try {\n    const token = e && e.parameter ? e.parameter.token : \"\";\n    if (!checkToken(token)) return jsonOut({ ok: false, error: \"Token inv\u00e1lido\" });\n    return jsonOut({\n      ok: true,\n      items: readAllTx(),\n      portfolio: readPortfolioObj()\n    });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n\nfunction doPost(e) {\n  try {\n    const body = JSON.parse(e.postData.contents || \"{}\");\n    if (!checkToken(body.token)) return jsonOut({ ok: false, error: \"Token inv\u00e1lido\" });\n\n    const action = body.action;\n    if (action === \"ping\") {\n      return jsonOut({ ok: true, message: \"Fintelec Sheets v4.1 OK\" });\n    }\n    if (action === \"upsert\" && body.item) {\n      upsertTx(body.item);\n      return jsonOut({ ok: true });\n    }\n    if (action === \"delete\" && body.id) {\n      deleteTx(body.id);\n      return jsonOut({ ok: true });\n    }\n    if (action === \"bulk_sync\" && Array.isArray(body.items)) {\n      body.items.forEach(upsertTx);\n      return jsonOut({ ok: true, count: body.items.length });\n    }\n    if (action === \"save_portfolio\" && body.portfolio) {\n      writePortfolioObj(body.portfolio);\n      return jsonOut({ ok: true });\n    }\n    if (action === \"refresh_prices\") {\n      const res = actualizarPreciosDiarios();\n      return jsonOut({ ok: true, updated: res.updated, skipped: res.skipped, portfolio: res.portfolio });\n    }\n    if (action === \"rebuild_history\") {\n      const res = reconstruirHistorico(body.startDate || \"\");\n      return jsonOut({ ok: true, days: res.days, startDate: res.startDate, symbolsFound: res.symbolsFound, portfolio: res.portfolio });\n    }\n    return jsonOut({ ok: false, error: \"Acci\u00f3n no reconocida: \" + action });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n";
 
     // Dynamic PWA Manifest via Blob
     (function registerManifest() {
@@ -2198,9 +2305,9 @@
         ],
         portfolio: {
           positions: [
-            { id: "demo_p1", nombre: "MSCI World Index EUR Acc", ticker: "IE00BYX5NX33", quoteSymbol: "", broker: "MyInvestor", categoria: "Fondo Indexado", cantidad: 210, pnlCantidad: null, coste: 4200, valorActual: 4680, nota: "Core demo" },
-            { id: "demo_p2", nombre: "Microsoft Corp.", ticker: "MSFT", quoteSymbol: "NASDAQ:MSFT", broker: "Trade Republic", categoria: "Acciones Spot", cantidad: 2.5, pnlCantidad: null, coste: 950, valorActual: 1095, nota: "Demo" },
-            { id: "demo_p3", nombre: "Bitcoin", ticker: "BTC", quoteSymbol: "CURRENCY:BTCEUR", broker: "Bitvavo", categoria: "Criptomonedas", cantidad: 0.006, pnlCantidad: null, coste: 450, valorActual: 540, nota: "Demo" }
+            { id: "demo_p1", nombre: "MSCI World Index EUR Acc", ticker: "IE00BYX5NX33", quoteSymbol: "", broker: "MyInvestor", categoria: "Fondo Indexado", cantidad: 210, pnlCantidad: null, coste: 4200, valorActual: 4680, fechaCompra: shiftMonth(ym, -6) + "-05", nota: "Core demo" },
+            { id: "demo_p2", nombre: "Microsoft Corp.", ticker: "MSFT", quoteSymbol: "NASDAQ:MSFT", broker: "Trade Republic", categoria: "Acciones Spot", cantidad: 2.5, pnlCantidad: null, coste: 950, valorActual: 1095, fechaCompra: shiftMonth(ym, -4) + "-12", nota: "Demo" },
+            { id: "demo_p3", nombre: "Bitcoin", ticker: "BTC", quoteSymbol: "CURRENCY:BTCEUR", broker: "Bitvavo", categoria: "Criptomonedas", cantidad: 0.006, pnlCantidad: null, coste: 450, valorActual: 540, fechaCompra: shiftMonth(ym, -3) + "-18", nota: "Demo" }
           ],
           realized: [
             { id: "demo_r1", fecha: `${ym}-01`, nombre: "Dividendos trimestrales", tipo: "Dividendo", importe: 14.80 }
@@ -2256,6 +2363,9 @@
     }
 
     function getPortfolioCutoffDate() {
+      if (typeof portfolio !== "undefined" && portfolio && portfolio.cash && portfolio.cash.configured && portfolio.cash.cutoffDate) {
+        return String(portfolio.cash.cutoffDate).slice(0, 10);
+      }
       return config.portfolioCutoffDate || getTodayISO();
     }
 
@@ -2321,6 +2431,8 @@
     let captureMode = "gasto";
     let donutMode = "category";
     let portHistMode = "portfolio";
+    let portHistRange = "all";
+    let realizedFilter = "all";
     let portSort = { key: "valorActual", dir: "desc" };
     let pendingBatchItems = [];
     let pendingImageBase64 = null;
@@ -2653,6 +2765,13 @@
         : null;
       const coste = Math.max(0, parseFloat(String(raw.coste ?? 0).replace(",", ".")) || 0);
       const valorActual = Math.max(0, parseFloat(String(raw.valorActual ?? coste).replace(",", ".")) || 0);
+      const nota = String(raw.nota || "").trim();
+      let fechaCompra = String(raw.fechaCompra || "").trim().slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaCompra)) {
+        const mDate = nota.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+        if (mDate) fechaCompra = `${mDate[3]}-${mDate[2]}-${mDate[1]}`;
+        else fechaCompra = "";
+      }
       return {
         id: String(raw.id || uid("pos")),
         nombre: String(raw.nombre).trim(),
@@ -2664,7 +2783,8 @@
         pnlCantidad: (pnlCantidad && !isNaN(pnlCantidad) && pnlCantidad > 0) ? pnlCantidad : null,
         coste: Math.round(coste * 100) / 100,
         valorActual: Math.round(valorActual * 100) / 100,
-        nota: String(raw.nota || "").trim()
+        fechaCompra,
+        nota
       };
     }
 
@@ -2944,8 +3064,8 @@ Reglas:
         (p.ticker && q.includes(p.ticker.toLowerCase())) ||
         q.includes(p.nombre.toLowerCase().split(" ")[0])
       );
-      if (match) openPosModal(match.id, tx.importe, "", tx.id);
-      else openPosModal(null, tx.importe, tx.comercio, tx.id);
+      if (match) openPosModal(match.id, tx.importe, "", tx.id, tx.fecha);
+      else openPosModal(null, tx.importe, tx.comercio, tx.id, tx.fecha);
     }
 
     window.transferInvToPortfolio = function(txId) {
@@ -3040,6 +3160,7 @@ Reglas:
               if (op.cantidad !== null && Number(op.cantidad) > 0) existing.cantidad = Number(op.cantidad);
             }
             if (!existing.quoteSymbol && op.quoteSymbol) existing.quoteSymbol = String(op.quoteSymbol).trim();
+            if (!existing.fechaCompra && op.fecha && /^\d{4}-\d{2}-\d{2}$/.test(String(op.fecha))) existing.fechaCompra = String(op.fecha).slice(0, 10);
             updatedCount++;
           } else {
             const np = normalizePos({
@@ -3052,6 +3173,7 @@ Reglas:
               cantidad: op.cantidad || 1,
               coste: op.coste ?? op.importeCompra ?? op.valorActual ?? 0,
               valorActual: op.valorActual ?? op.importeCompra ?? op.coste ?? 0,
+              fechaCompra: (op.fecha && /^\d{4}-\d{2}-\d{2}$/.test(String(op.fecha))) ? String(op.fecha).slice(0, 10) : getTodayISO(),
               nota: op.nota || (op.fecha ? `Compra ${fmtDateEs(op.fecha)}` : "Añadido por captura IA")
             });
             if (np && (np.coste > 0 || np.valorActual > 0)) {
@@ -3069,24 +3191,12 @@ Reglas:
         input.value = "";
         clearPortImage();
         document.getElementById("portCaptureStatus").textContent = "Cartera actualizada.";
-        const portToastActions = [];
-        if (getPortfolioCutoffDate() < getTodayISO()) {
-          portToastActions.push({
-            label: `Actualizar corte a hoy (${fmtDateEs(getTodayISO())})`,
-            fn: () => {
-              config.portfolioCutoffDate = getTodayISO();
-              saveConfig();
-              renderAll();
-              showPortToast(`Fecha de corte actualizada a <strong>${fmtDateEs(config.portfolioCutoffDate)}</strong>.`, "ok");
-            }
-          });
-        }
         const summaryParts = [];
         if (updatedCount) summaryParts.push(`<strong>${updatedCount}</strong> modificadas`);
         if (addedCount) summaryParts.push(`<strong>${addedCount}</strong> nuevas`);
         if (soldCount) summaryParts.push(`<strong>${soldCount}</strong> vendidas (cobro sumado a efectivo)`);
-        if (divCount) summaryParts.push(`<strong>${divCount}</strong> dividendos (sumados a efectivo)`);
-        showPortToast(`Cartera actualizada: ${summaryParts.join(", ") || "sin cambios"}.`, "ok", portToastActions);
+        if (divCount) summaryParts.push(`<strong>${divCount}</strong> dividendos/rendimientos (sumados a efectivo)`);
+        showPortToast(`Cartera actualizada: ${summaryParts.join(", ") || "sin cambios"}.`, "ok");
       } catch (err) {
         showPortToast(err.message, "err");
         document.getElementById("portCaptureStatus").textContent = "Error al leer la captura. Puedes editar manualmente.";
@@ -3199,6 +3309,65 @@ Reglas:
       return { pnl, pct, isAdjusted: false, valForPnl: p.valorActual };
     }
 
+    function parseIsoDayMs(iso) {
+      const parts = String(iso || "").slice(0, 10).split("-").map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return NaN;
+      return Date.UTC(parts[0], parts[1] - 1, parts[2]);
+    }
+
+    function computeXIRR(cashflows) {
+      if (!Array.isArray(cashflows) || cashflows.length < 2) return { rate: null, days: 0, tooShort: false };
+      const valid = cashflows
+        .map(cf => ({ t: parseIsoDayMs(cf.date), a: Number(cf.amount) || 0 }))
+        .filter(cf => !isNaN(cf.t) && Math.abs(cf.a) > 0.001)
+        .sort((x, y) => x.t - y.t);
+      if (valid.length < 2) return { rate: null, days: 0, tooShort: false };
+      const hasPos = valid.some(x => x.a > 0);
+      const hasNeg = valid.some(x => x.a < 0);
+      if (!hasPos || !hasNeg) return { rate: null, days: 0, tooShort: false };
+
+      const t0 = valid[0].t;
+      const tEnd = valid[valid.length - 1].t;
+      const days = Math.round((tEnd - t0) / 86400000);
+      if (days < 7) return { rate: null, days, tooShort: true };
+
+      const yrs = valid.map(x => (x.t - t0) / (365 * 86400000));
+      const npv = (r) => {
+        let sum = 0;
+        for (let i = 0; i < valid.length; i++) {
+          sum += valid[i].a / Math.pow(1 + r, yrs[i]);
+        }
+        return sum;
+      };
+
+      // Bracket root cleanly using bisection across [-0.999, 50.0]
+      let lo = -0.999, hi = 50.0;
+      let fLo = npv(lo), fHi = npv(hi);
+      if (isNaN(fLo) || isNaN(fHi) || fLo * fHi > 0) {
+        return { rate: null, days, tooShort: false };
+      }
+      for (let iter = 0; iter < 80; iter++) {
+        const mid = (lo + hi) / 2;
+        const fMid = npv(mid);
+        if (Math.abs(fMid) < 1e-6 || (hi - lo) < 1e-7) return { rate: mid * 100, days, tooShort: false };
+        if (fLo * fMid <= 0) { hi = mid; fHi = fMid; }
+        else { lo = mid; fLo = fMid; }
+      }
+      return { rate: ((lo + hi) / 2) * 100, days, tooShort: false };
+    }
+
+    function getPositionAnnualized(p, pnlObj) {
+      if (!p.fechaCompra || !(p.coste > 0) || !(pnlObj.valForPnl > 0)) return { tae: null, days: 0 };
+      const tBuy = parseIsoDayMs(p.fechaCompra);
+      const tNow = parseIsoDayMs(getTodayISO());
+      if (isNaN(tBuy) || isNaN(tNow) || tNow <= tBuy) return { tae: null, days: 0 };
+      const days = Math.round((tNow - tBuy) / 86400000);
+      if (days < 14) return { tae: null, days };
+      const tae = (Math.pow(pnlObj.valForPnl / p.coste, 365 / days) - 1) * 100;
+      if (!isFinite(tae) || tae > 9999 || tae < -99.9) return { tae: null, days };
+      return { tae, days };
+    }
+
     function getPortfolioMetrics() {
       const pos = portfolio.positions || [];
       const realizedList = portfolio.realized || [];
@@ -3227,7 +3396,8 @@ Reglas:
         bucket.cost += p.coste;
         bucket.pnl += pnlObj.pnl;
         bucket.count += 1;
-        return { ...p, ...pnlObj };
+        const ann = getPositionAnnualized(p, pnlObj);
+        return { ...p, ...pnlObj, tae: ann.tae, daysHeld: ann.days };
       });
 
       enriched.forEach(p => { p.weight = totalValue > 0 ? (p.valorActual / totalValue) * 100 : 0; });
@@ -3240,7 +3410,9 @@ Reglas:
 
       const realizedTotal = realizedList.reduce((s, r) => s + (Number(r.importe) || 0), 0);
       const dividendsTotal = realizedList.filter(r => r.tipo === "Dividendo").reduce((s, r) => s + (Number(r.importe) || 0), 0);
-      const closedTradesTotal = realizedTotal - dividendsTotal;
+      const interestTotal = realizedList.filter(r => r.tipo === "Interés").reduce((s, r) => s + (Number(r.importe) || 0), 0);
+      const cashbackTotal = realizedList.filter(r => r.tipo === "Cashback").reduce((s, r) => s + (Number(r.importe) || 0), 0);
+      const closedTradesTotal = realizedTotal - dividendsTotal - interestTotal - cashbackTotal;
 
       const latentPctGlobal = totalCost > 0 ? (totalPnlLatent / totalCost) * 100 : 0;
       const latentPctSpot = spotCost > 0 ? (spotPnlLatent / spotCost) * 100 : 0;
@@ -3252,12 +3424,40 @@ Reglas:
       const corePct = totalValue > 0 ? (coreVal / totalValue) * 100 : 0;
       const satPct = totalValue > 0 ? (satVal / totalValue) * 100 : 0;
 
+      // Calculate Portfolio Annualized XIRR (TIR)
+      const todayIso = getTodayISO();
+      const snapsSorted = [...(portfolio.snapshots || [])].filter(s => s && s.fecha).sort((a, b) => a.fecha.localeCompare(b.fecha));
+      const fallbackBuyDate = snapsSorted.length ? snapsSorted[0].fecha : getPortfolioCutoffDate();
+      const xirrFlows = [];
+      let datedPosCount = 0;
+      let totalValForXirr = 0;
+
+      enriched.forEach(p => {
+        if (p.coste > 0) {
+          const d = p.fechaCompra || fallbackBuyDate;
+          if (p.fechaCompra) datedPosCount++;
+          xirrFlows.push({ date: d, amount: -p.coste });
+          totalValForXirr += p.valForPnl;
+        }
+      });
+      realizedList.forEach(r => {
+        const imp = Number(r.importe) || 0;
+        if (Math.abs(imp) > 0.001 && r.fecha) {
+          xirrFlows.push({ date: String(r.fecha).slice(0, 10), amount: imp });
+        }
+      });
+      if (totalValForXirr > 0) {
+        xirrFlows.push({ date: todayIso, amount: totalValForXirr });
+      }
+      const xirrObj = computeXIRR(xirrFlows);
+
       return {
         positions: enriched, categories, realizedList,
         totalValue, totalCost, spotCost, derivCost,
         totalPnlLatent, spotPnlLatent, latentPctGlobal, latentPctSpot,
-        realizedTotal, dividendsTotal, closedTradesTotal,
+        realizedTotal, dividendsTotal, interestTotal, cashbackTotal, closedTradesTotal,
         globalReturnEur, globalReturnPct,
+        xirrRate: xirrObj.rate, xirrDays: xirrObj.days, xirrTooShort: xirrObj.tooShort, datedPosCount,
         coreVal, satVal, corePct, satPct
       };
     }
@@ -3369,7 +3569,7 @@ Reglas:
           <div class="bridge-item-val sensitive">${fmtEur(netWorth)}</div>
         </div>
         <div>
-          <div class="bridge-item-label">Efectivo disponible${C.configured ? ` · corte ${fmtDateEs(C.cutoffDate)}` : ""}</div>
+          <div class="bridge-item-label">Efectivo disponible${C.configured ? ` · desde ${fmtDateEs(C.cutoffDate)}${fmtCutoffTimeLocal(C.cutoffAt)}` : ""}</div>
           ${cashDisplay}
         </div>
         <div>
@@ -3849,7 +4049,7 @@ Reglas:
         { k: "VALOR TOTAL CARTERA", hero: true, v: fmtEur(P.totalValue), d: `${P.positions.length} posiciones abiertas`, cls: "blu", n: "Valor consolidado de Fondo Indexado, Acciones Spot, Derivados y Cripto." },
         { k: "CAPITAL INVERTIDO REAL", v: fmtEur(P.totalCost), d: `Spot ${fmtShortEur(P.spotCost)} · Deriv. ${fmtShortEur(P.derivCost)}`, cls: "neu", n: "Base de coste real desembolsada en tus activos abiertos." },
         { k: "PLUSVALÍA LATENTE REAL", v: fmtEur(P.totalPnlLatent, true), d: `${fmtPct(P.latentPctGlobal, true)} global · ${fmtPct(P.latentPctSpot, true)} spot`, cls: P.totalPnlLatent >= 0 ? "pos" : "neg", n: "Ganancia o pérdida no realizada sobre tu base de coste real." },
-        { k: "RENTABILIDAD GLOBAL CUENTA", v: fmtPct(P.globalReturnPct, true), d: `${fmtEur(P.globalReturnEur, true)} (realizadas ${fmtEur(P.realizedTotal, true)})`, cls: P.globalReturnEur >= 0 ? "pos" : "neg", n: "Latente real + operaciones cerradas + dividendos sobre coste." }
+        { k: "RENTABILIDAD GLOBAL · TIR", v: fmtPct(P.globalReturnPct, true), d: `${fmtEur(P.globalReturnEur, true)} · ${P.xirrRate !== null ? `TIR ${fmtPct(P.xirrRate, true)} anual` : (P.xirrTooShort ? `${P.xirrDays}d (<7d)` : "Añade fechas de compra")}`, cls: P.globalReturnEur >= 0 ? "pos" : "neg", n: `Latente + realizadas (${fmtEur(P.realizedTotal, true)}). TIR ponderada por fecha (${P.datedPosCount}/${P.positions.length} con fecha exacta).` }
       ];
 
       const C = getCashMetrics();
@@ -3959,6 +4159,14 @@ Reglas:
       if (s) s.textContent = sub;
     };
 
+    function fmtShortMonthYr(iso) {
+      const p = String(iso || "").slice(0, 10).split("-");
+      if (p.length !== 3) return String(iso || "");
+      const mIdx = Math.max(0, Math.min(11, parseInt(p[1], 10) - 1));
+      const mLbl = MONTHS_SHORT[mIdx].charAt(0) + MONTHS_SHORT[mIdx].slice(1).toLowerCase();
+      return `${mLbl} ${p[0].slice(2)}`;
+    }
+
     function renderPortHistory(P) {
       const allSnaps = [...(portfolio.snapshots || [])].sort((a, b) => a.fecha.localeCompare(b.fecha));
       const isNet = portHistMode === "networth";
@@ -3966,7 +4174,16 @@ Reglas:
         ? "Patrimonio total (Cartera + Efectivo) frente a valor de cartera"
         : "Valor de cartera frente a capital invertido real";
 
-      const snaps = isNet ? allSnaps.filter(s => typeof s.efectivo === "number") : allSnaps;
+      let baseSnaps = isNet ? allSnaps.filter(s => typeof s.efectivo === "number") : allSnaps;
+      if (!isNet && portHistRange !== "all" && baseSnaps.length > 2) {
+        const lastMs = parseIsoDayMs(baseSnaps[baseSnaps.length - 1].fecha);
+        const daysBack = portHistRange === "3m" ? 95 : 185;
+        const cutMs = lastMs - daysBack * 86400000;
+        const filtered = baseSnaps.filter(s => parseIsoDayMs(s.fecha) >= cutMs);
+        if (filtered.length >= 2) baseSnaps = filtered;
+      }
+      const snaps = baseSnaps;
+
       if (snaps.length < 2) {
         document.getElementById("chartPortHistory").innerHTML = isNet
           ? `<div style="padding:40px 12px; text-align:center; color:var(--text-3);">Cuadra tu efectivo y guarda al menos 2 fotos ("Foto hoy") para trazar el Patrimonio Total.</div>`
@@ -3975,13 +4192,22 @@ Reglas:
         const primaryVals = snaps.map(s => isNet ? (s.valor + s.efectivo) : s.valor);
         const secondaryVals = snaps.map(s => isNet ? s.valor : s.coste);
         const vals = [...primaryVals, ...secondaryVals];
-        const minV = Math.min(...vals) * 0.96;
-        const maxV = Math.max(...vals) * 1.03;
+        const rawMin = Math.min(...vals);
+        const rawMax = Math.max(...vals);
+        const minV = rawMin < rawMax * 0.2 ? 0 : rawMin * 0.95;
+        const maxV = rawMax * 1.04;
         const range = Math.max(100, maxV - minV);
-        const W = 500, H = 175, padL = 54, padR = 16, padT = 16, padB = 26;
+        const W = 500, H = 180, padL = 56, padR = 18, padT = 16, padB = 28;
         const cW = W - padL - padR, cH = H - padT - padB;
 
-        const ptX = (i) => padL + (i / Math.max(1, snaps.length - 1)) * cW;
+        const times = snaps.map(s => parseIsoDayMs(s.fecha));
+        const tMin = times[0], tMax = times[times.length - 1];
+        const tSpan = Math.max(1, tMax - tMin);
+        const multiYear = snaps[0].fecha.slice(0, 4) !== snaps[snaps.length - 1].fecha.slice(0, 4);
+
+        const ptX = (i) => tMax > tMin
+          ? padL + ((times[i] - tMin) / tSpan) * cW
+          : padL + (i / Math.max(1, snaps.length - 1)) * cW;
         const ptY = (v) => padT + cH - ((v - minV) / range) * cH;
 
         const mainCol = isNet ? "var(--gold)" : "var(--brand)";
@@ -4003,21 +4229,38 @@ Reglas:
         svg += `<polyline points="${secPts}" fill="none" stroke="var(--text-3)" stroke-width="1.5" stroke-dasharray="4,3" />`;
         svg += `<polyline points="${valPts}" fill="none" stroke="${mainCol}" stroke-width="2.2" />`;
 
+        const dotR = snaps.length > 14 ? 3.1 : 3.8;
         snaps.forEach((s, i) => {
           const x = ptX(i), y = ptY(primaryVals[i]);
           let tip = "";
           if (isNet) {
-            tip = `<strong>${s.fecha}</strong><br>Patrimonio Total: <span class=mono>${fmtEur(s.valor + s.efectivo)}</span><br>Cartera: <span class=mono>${fmtEur(s.valor)}</span><br>Efectivo: <span class=mono>${fmtEur(s.efectivo)}</span>`;
+            tip = `<strong>${fmtDateEs(s.fecha)}</strong><br>Patrimonio Total: <span class=mono>${fmtEur(s.valor + s.efectivo)}</span><br>Cartera: <span class=mono>${fmtEur(s.valor)}</span><br>Efectivo: <span class=mono>${fmtEur(s.efectivo)}</span>`;
           } else {
             const diff = s.valor - s.coste;
             const pct = s.coste > 0 ? (diff / s.coste) * 100 : 0;
-            tip = `<strong>${s.fecha}</strong><br>Valor: <span class=mono>${fmtEur(s.valor)}</span><br>Coste: <span class=mono>${fmtEur(s.coste)}</span><br>Dif.: <span class=mono>${fmtEur(diff, true)} (${fmtPct(pct, true)})</span>`;
+            tip = `<strong>${fmtDateEs(s.fecha)}</strong><br>Valor: <span class=mono>${fmtEur(s.valor)}</span><br>Coste: <span class=mono>${fmtEur(s.coste)}</span><br>Dif.: <span class=mono>${fmtEur(diff, true)} (${fmtPct(pct, true)})</span>`;
           }
-          svg += `<circle cx="${x}" cy="${y}" r="4" fill="${mainCol}" stroke="var(--surface)" stroke-width="1.8" data-tip="${tip}" style="cursor:pointer;" />`;
-          if (i === 0 || i === snaps.length - 1 || snaps.length <= 6) {
-            svg += `<text x="${x}" y="${H - 7}" text-anchor="middle" fill="var(--text-3)" font-family="JetBrains Mono" font-size="9">${s.fecha.slice(5)}</text>`;
-          }
+          svg += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${dotR}" fill="${mainCol}" stroke="var(--surface)" stroke-width="1.5" data-tip="${tip}" style="cursor:pointer;" />`;
         });
+
+        // Clean non-overlapping X-axis date ticks (up to 5 evenly spaced calendar labels)
+        const tickCount = Math.min(5, snaps.length);
+        let lastTickX = -999;
+        for (let k = 0; k < tickCount; k++) {
+          const targetT = tMin + (k / Math.max(1, tickCount - 1)) * tSpan;
+          let bestIdx = 0, bestDiff = Infinity;
+          for (let i = 0; i < times.length; i++) {
+            const d = Math.abs(times[i] - targetT);
+            if (d < bestDiff) { bestDiff = d; bestIdx = i; }
+          }
+          const x = ptX(bestIdx);
+          if (x - lastTickX < 62 && k < tickCount - 1) continue;
+          lastTickX = x;
+          const lbl = (multiYear || tSpan > 120 * 86400000) ? fmtShortMonthYr(snaps[bestIdx].fecha) : snaps[bestIdx].fecha.slice(5);
+          const anchor = k === 0 ? "start" : (k === tickCount - 1 ? "end" : "middle");
+          svg += `<text x="${x.toFixed(1)}" y="${H - 7}" text-anchor="${anchor}" fill="var(--text-3)" font-family="JetBrains Mono" font-size="9">${lbl}</text>`;
+        }
+
         svg += `</svg>`;
         document.getElementById("chartPortHistory").innerHTML = svg;
       }
@@ -4089,7 +4332,7 @@ Reglas:
               <span class="asset-avatar" style="border-color:${col}55; color:${col};">${escapeHtml(initials.slice(0,4))}</span>
               <div>
                 <div style="font-weight:500;">${escapeHtml(p.nombre)}</div>
-                <div class="mono" style="font-size:11px; color:var(--text-3);">${escapeHtml(p.ticker)} · ${escapeHtml(p.broker)}${autoTag}${p.isAdjusted ? ` · base ${fmtQty(p.pnlCantidad)}` : ""}</div>
+                <div class="mono" style="font-size:11px; color:var(--text-3);">${escapeHtml(p.ticker)} · ${escapeHtml(p.broker)}${p.fechaCompra ? ` · ${fmtDateEs(p.fechaCompra)}` : ""}${autoTag}${p.isAdjusted ? ` · base ${fmtQty(p.pnlCantidad)}` : ""}</div>
               </div>
             </div>
           </td>
@@ -4101,9 +4344,9 @@ Reglas:
             <div>${fmtPct(p.weight)}</div>
             <div class="weight-mini"><div style="width:${Math.min(100, p.weight).toFixed(1)}%; background:${col};"></div></div>
           </td>
-          <td class="amt-cell ${pnlCls}">
+          <td class="amt-cell ${pnlCls}" ${p.tae !== null ? `data-tip="Rentabilidad anualizada (TAE) en ${p.daysHeld} días: <strong>${fmtPct(p.tae, true)}</strong>"` : ""}>
             <div class="sensitive">${fmtEur(p.pnl, true)}</div>
-            <div style="font-size:10.5px; opacity:0.85;">${fmtPct(p.pct, true)}</div>
+            <div style="font-size:10.5px; opacity:0.85;">${fmtPct(p.pct, true)}${p.tae !== null ? ` · TAE ${fmtPct(p.tae, true)}` : ""}</div>
           </td>
           <td style="text-align:right;">
             <div class="row-actions">
@@ -4117,22 +4360,39 @@ Reglas:
     }
 
     function renderRealizedTable(P) {
+      const parts = [
+        `Ventas <span class="sensitive">${fmtEur(P.closedTradesTotal, true)}</span>`,
+        `Div. <span class="sensitive">${fmtEur(P.dividendsTotal, true)}</span>`
+      ];
+      if (Math.abs(P.interestTotal) > 0.001) parts.push(`Int. <span class="sensitive">${fmtEur(P.interestTotal, true)}</span>`);
+      if (Math.abs(P.cashbackTotal) > 0.001) parts.push(`Cashback <span class="sensitive">${fmtEur(P.cashbackTotal, true)}</span>`);
+
       document.getElementById("realizedTotalLabel").innerHTML =
-        `Total acumulado: <strong class="${P.realizedTotal >= 0 ? 'pos' : 'neg'} sensitive">${fmtEur(P.realizedTotal, true)}</strong> (Ventas <span class="sensitive">${fmtEur(P.closedTradesTotal, true)}</span> · Div. <span class="sensitive">${fmtEur(P.dividendsTotal, true)}</span>)`;
+        `Total acumulado: <strong class="${P.realizedTotal >= 0 ? 'pos' : 'neg'} sensitive">${fmtEur(P.realizedTotal, true)}</strong> (${parts.join(" · ")})`;
 
       const tbody = document.getElementById("realizedTableBody");
-      const list = [...P.realizedList].sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
+      const list = [...P.realizedList]
+        .filter(r => {
+          if (realizedFilter === "all") return true;
+          if (realizedFilter === "ventas") return r.tipo === "Venta cerrada" || r.tipo === "Venta parcial";
+          return r.tipo === realizedFilter;
+        })
+        .sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
+
       if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-3); padding:24px;">Sin operaciones cerradas ni dividendos registrados.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-3); padding:24px;">Sin registros en esta categoría.</td></tr>`;
         return;
       }
       tbody.innerHTML = list.map(r => {
         const imp = Number(r.importe) || 0;
         const cashTag = r.addToCash ? ` <span class="badge badge-extra" data-tip="Cobro sumado al efectivo disponible: ${fmtEur(r.cashFlow ?? imp)}">+ caja</span>` : "";
+        let badgeCls = "badge-gasto";
+        if (r.tipo === "Dividendo" || r.tipo === "Interés") badgeCls = "badge-fixed";
+        else if (r.tipo === "Cashback") badgeCls = "badge-extra";
         return `<tr>
           <td class="mono" style="color:var(--text-2); white-space:nowrap;">${escapeHtml(r.fecha)}</td>
           <td style="font-weight:500;">${escapeHtml(r.nombre)}</td>
-          <td><span class="badge ${r.tipo === 'Dividendo' ? 'badge-fixed' : 'badge-gasto'}">${escapeHtml(r.tipo)}</span>${cashTag}</td>
+          <td><span class="badge ${badgeCls}">${escapeHtml(r.tipo)}</span>${cashTag}</td>
           <td class="amt-cell ${imp >= 0 ? 'pos' : 'neg'} sensitive">${fmtEur(imp, true)}</td>
           <td style="text-align:right;"><button class="icon-btn del" onclick="deleteRealized('${r.id}')">Borrar</button></td>
         </tr>`;
@@ -4150,7 +4410,8 @@ Reglas:
       const derivCat = P.categories.find(c => c.name === "Derivados");
       const derivWeight = derivCat ? derivCat.weight : 0;
 
-      const p1 = `Tu núcleo <strong>Core</strong> (Fondo Indexado) representa el <strong>${fmtPct(P.corePct)}</strong> del patrimonio invertido (<span class="sensitive">${fmtEur(P.coreVal)}</span>), mientras que el bloque <strong>Satélite</strong> suma el <strong>${fmtPct(P.satPct)}</strong>. Los derivados abiertos pesan un <strong>${fmtPct(derivWeight)}</strong> del total.`;
+      const tirTxt = P.xirrRate !== null ? ` Tu <strong>TIR anualizada (XIRR)</strong> estimada en ${P.xirrDays} días es de <strong class="${P.xirrRate >= 0 ? 'pos' : 'neg'}">${fmtPct(P.xirrRate, true)}</strong>.` : "";
+      const p1 = `Tu núcleo <strong>Core</strong> (Fondo Indexado) representa el <strong>${fmtPct(P.corePct)}</strong> del patrimonio invertido (<span class="sensitive">${fmtEur(P.coreVal)}</span>), mientras que el bloque <strong>Satélite</strong> suma el <strong>${fmtPct(P.satPct)}</strong>. Los derivados abiertos pesan un <strong>${fmtPct(derivWeight)}</strong> del total.${tirTxt}`;
       const p2 = best && worst
         ? `Dentro de tus Acciones Spot, el mejor comportamiento relativo corresponde a <strong>${escapeHtml(best.nombre)}</strong> (<span class="${best.pct >= 0 ? 'pos' : 'neg'}">${fmtPct(best.pct, true)}</span>) y el mayor lastre a <strong>${escapeHtml(worst.nombre)}</strong> (<span class="${worst.pct >= 0 ? 'pos' : 'neg'}">${fmtPct(worst.pct, true)}</span>). Este mes llevas aportados <strong class="sensitive">${fmtEur(M.totalInvertido)}</strong> desde tu flujo mensual.`
         : `Pulsa <strong>↻ Precios</strong> o sube un extracto de compra cuando realices una operación para mantener al día tu rentabilidad real.`;
@@ -4218,7 +4479,7 @@ Reglas:
       pushDeleteToSheets(id);
     };
 
-    window.openPosModal = function(id = null, addAmount = 0, defaultName = "", sourceTxId = "") {
+    window.openPosModal = function(id = null, addAmount = 0, defaultName = "", sourceTxId = "", defaultFecha = "") {
       const p = id ? portfolio.positions.find(x => x.id === id) : null;
       document.getElementById("posModalTitle").textContent = p ? (addAmount ? `Aportar a ${p.nombre}` : "Editar posición") : "Nueva posición";
       document.getElementById("posId").value = p ? p.id : "";
@@ -4229,6 +4490,7 @@ Reglas:
       document.getElementById("posCategoria").value = p ? p.categoria : "Acciones Spot";
       document.getElementById("posBroker").value = p ? p.broker : "Trade Republic";
       document.getElementById("posCantidad").value = p ? p.cantidad : 1;
+      document.getElementById("posFechaCompra").value = p ? (p.fechaCompra || "") : (defaultFecha || getTodayISO());
       document.getElementById("posPnlCantidad").value = (p && p.pnlCantidad) ? p.pnlCantidad : "";
       document.getElementById("posCoste").value = p ? (Math.round((p.coste + addAmount) * 100) / 100) : (addAmount || "");
       document.getElementById("posValor").value = p ? (Math.round((p.valorActual + addAmount) * 100) / 100) : (addAmount || "");
@@ -4320,10 +4582,91 @@ Reglas:
       document.getElementById("realizedModal").classList.add("open");
     }
 
+    function renderHistRowsEditor() {
+      const snaps = [...(portfolio.snapshots || [])].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+      const wrap = document.getElementById("histRowsList");
+      if (!snaps.length) {
+        wrap.innerHTML = `<div style="padding:18px; text-align:center; color:var(--text-3); font-size:12.5px;">Aún no hay fotos guardadas. Pulsa "+ Añadir fecha" o reconstruye el histórico arriba.</div>`;
+        return;
+      }
+      wrap.innerHTML = snaps.map((s, idx) => `
+        <div class="hist-row" data-hidx="${idx}">
+          <input class="input mono h-fecha" type="date" value="${escapeHtml(String(s.fecha || "").slice(0,10))}" />
+          <input class="input mono h-coste" type="number" step="0.01" min="0" value="${Number(s.coste || 0).toFixed(2)}" />
+          <input class="input mono h-valor" type="number" step="0.01" min="0" value="${Number(s.valor || 0).toFixed(2)}" />
+          <input class="input mono h-ef" type="number" step="0.01" placeholder="—" value="${typeof s.efectivo === "number" ? s.efectivo.toFixed(2) : ""}" />
+          <button class="icon-btn del h-del" type="button" title="Eliminar foto">×</button>
+        </div>
+      `).join("");
+    }
+
+    function openHistoryModal() {
+      const dated = (portfolio.positions || [])
+        .map(p => String(p.fechaCompra || "").slice(0, 10))
+        .filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d))
+        .sort();
+      const d30 = new Date(Date.now() - 30 * 86400000);
+      const iso30 = new Date(d30 - d30.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      const earliest = dated.length ? dated[0] : iso30;
+      const d180 = new Date(Date.now() - 180 * 86400000);
+      const min180 = new Date(d180 - d180.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      document.getElementById("histStartDate").value = earliest < min180 ? min180 : earliest;
+      document.getElementById("histRebuildStatus").textContent = "";
+      renderHistRowsEditor();
+      document.getElementById("historyModal").classList.add("open");
+    }
+
+    async function rebuildHistoryFromSheets() {
+      const out = document.getElementById("histRebuildStatus");
+      if (!config.sheetsUrl) {
+        out.innerHTML = `<span class="neg">Conecta primero tu Google Sheets (Código.gs v4) en Ajustes.</span>`;
+        return;
+      }
+      const startDate = document.getElementById("histStartDate").value || "";
+      const btn = document.getElementById("rebuildHistoryBtn");
+      btn.disabled = true; btn.textContent = "↺ Reconstruyendo...";
+      out.innerHTML = `<span class="neu">Subiendo posiciones y descargando precios históricos desde ${startDate ? fmtDateEs(startDate) : "el inicio"} (tarda ~5-10 seg)...</span>`;
+      setSyncState("syncing", "Reconstruyendo...");
+      try {
+        await pushPortfolioToSheets(true);
+        const res = await sheetsRequest("POST", { action: "rebuild_history", startDate });
+        if (!res || !res.ok) throw new Error(res?.error || "Actualiza tu Código.gs a la v4 (desde Ajustes) para usar reconstrucción histórica.");
+        if (res.portfolio && Array.isArray(res.portfolio.snapshots)) {
+          const keepCash = res.portfolio.cash ? normalizeCash(res.portfolio.cash) : (portfolio.cash ? normalizeCash(portfolio.cash) : getDefaultCash());
+          portfolio = {
+            positions: (res.portfolio.positions || portfolio.positions).map(normalizePos).filter(Boolean),
+            realized: Array.isArray(res.portfolio.realized) ? res.portfolio.realized : portfolio.realized,
+            snapshots: res.portfolio.snapshots,
+            cash: keepCash,
+            lastPriceSync: res.portfolio.lastPriceSync || portfolio.lastPriceSync || "",
+            updatedAt: new Date().toISOString()
+          };
+          savePortfolioLocal();
+        }
+        setSyncState("synced", "Sheets OK");
+        renderHistRowsEditor();
+        renderAll();
+        out.innerHTML = `<span class="pos">✓ Reconstruidos ${res.days || 0} días desde ${fmtDateEs(res.startDate)} (${res.symbolsFound || 0} activos con serie histórica).</span>`;
+      } catch (err) {
+        setSyncState("error", "Error histórico");
+        out.innerHTML = `<span class="neg">✗ ${escapeHtml(err.message)}</span>`;
+      } finally {
+        btn.disabled = false; btn.textContent = "↺ Reconstruir precios históricos";
+      }
+    }
+
+    function fmtCutoffTimeLocal(isoStr) {
+      if (!isoStr) return "";
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return "";
+      return " " + d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+    }
+
     function openCashModal() {
       const C = getCashMetrics();
+      const timeTag = fmtCutoffTimeLocal(C.cutoffAt);
       document.getElementById("cashModalIntro").innerHTML = C.configured
-        ? `Efectivo calculado actual: <strong class="pos sensitive">${fmtEur(C.currentCash)}</strong> (base ${fmtEur(C.base)} desde ${fmtDateEs(C.cutoffDate)}). Si el saldo real de tu banco difiere, introdúcelo aquí para recalibrarlo.`
+        ? `Efectivo calculado actual: <strong class="pos sensitive">${fmtEur(C.currentCash)}</strong> (base ${fmtEur(C.base)} desde ${fmtDateEs(C.cutoffDate)}${timeTag}). Todo gasto o ingreso que registres después se resta o suma automáticamente.`
         : `Introduce el dinero real que tienes hoy en tu banco para ver tu <strong>Patrimonio Total</strong> (Efectivo + Cartera) en un mismo sitio.`;
       document.getElementById("cashRealInput").value = C.configured ? C.currentCash.toFixed(2) : "";
       document.getElementById("cashCutoffInput").value = getTodayISO();
@@ -4398,9 +4741,8 @@ Reglas:
       const C = getCashMetrics();
       document.getElementById("cfgSalary").value = config.salary || "";
       document.getElementById("cfgSavingsGoal").value = config.savingsGoal;
-      document.getElementById("cfgCutoffDate").value = getPortfolioCutoffDate();
       document.getElementById("cfgCashBase").value = C.configured ? C.base : "";
-      document.getElementById("cfgCashCutoff").value = C.cutoffDate;
+      document.getElementById("cfgCashCutoff").value = C.configured ? C.cutoffDate : getPortfolioCutoffDate();
       document.getElementById("cfgApiKey").value = config.apiKey;
       document.getElementById("cfgModel").value = cleanModelName(config.model);
       document.getElementById("cfgSheetsUrl").value = config.sheetsUrl;
@@ -4502,6 +4844,52 @@ Reglas:
     document.getElementById("cancelCashBtn").onclick = () => document.getElementById("cashModal").classList.remove("open");
     document.getElementById("closeBatchModal").onclick = () => document.getElementById("batchModal").classList.remove("open");
     document.getElementById("cancelBatchBtn").onclick = () => document.getElementById("batchModal").classList.remove("open");
+    document.getElementById("openHistoryModalBtn").onclick = openHistoryModal;
+    document.getElementById("closeHistoryModal").onclick = () => document.getElementById("historyModal").classList.remove("open");
+    document.getElementById("cancelHistoryBtn").onclick = () => document.getElementById("historyModal").classList.remove("open");
+    document.getElementById("rebuildHistoryBtn").onclick = rebuildHistoryFromSheets;
+    document.getElementById("addHistRowBtn").onclick = () => {
+      const P = getPortfolioMetrics();
+      const C = getCashMetrics();
+      const list = document.getElementById("histRowsList");
+      if (list.querySelector("div:not(.hist-row)")) list.innerHTML = "";
+      const row = document.createElement("div");
+      row.className = "hist-row";
+      row.innerHTML = `
+        <input class="input mono h-fecha" type="date" value="${getTodayISO()}" />
+        <input class="input mono h-coste" type="number" step="0.01" min="0" value="${P.totalCost.toFixed(2)}" />
+        <input class="input mono h-valor" type="number" step="0.01" min="0" value="${P.totalValue.toFixed(2)}" />
+        <input class="input mono h-ef" type="number" step="0.01" placeholder="—" value="${C.configured ? C.currentCash.toFixed(2) : ""}" />
+        <button class="icon-btn del h-del" type="button" title="Eliminar foto">×</button>
+      `;
+      list.prepend(row);
+    };
+    document.getElementById("histRowsList").addEventListener("click", (e) => {
+      if (e.target.classList.contains("h-del")) {
+        e.target.closest(".hist-row").remove();
+      }
+    });
+    document.getElementById("saveHistoryRowsBtn").onclick = () => {
+      const map = new Map();
+      document.querySelectorAll("#histRowsList .hist-row").forEach(row => {
+        const fecha = String(row.querySelector(".h-fecha").value || "").slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return;
+        const coste = Math.max(0, Math.round((parseFloat(row.querySelector(".h-coste").value) || 0) * 100) / 100);
+        const valor = Math.max(0, Math.round((parseFloat(row.querySelector(".h-valor").value) || 0) * 100) / 100);
+        const efRaw = row.querySelector(".h-ef").value.trim();
+        const snap = { fecha, valor, coste };
+        if (efRaw !== "" && !isNaN(parseFloat(efRaw))) {
+          snap.efectivo = Math.round(parseFloat(efRaw) * 100) / 100;
+        }
+        map.set(fecha, snap);
+      });
+      portfolio.snapshots = Array.from(map.values()).sort((a, b) => a.fecha.localeCompare(b.fecha));
+      savePortfolioLocal();
+      document.getElementById("historyModal").classList.remove("open");
+      renderAll();
+      pushPortfolioToSheets();
+      showPortToast(`Histórico guardado (${portfolio.snapshots.length} puntos).`, "ok");
+    };
 
     // Welcome form
     document.getElementById("welcomeForm").onsubmit = (e) => {
@@ -4551,6 +4939,15 @@ Reglas:
       document.getElementById("histModePort").className = "pill-choice";
       renderPortHistory(getPortfolioMetrics());
     };
+    document.getElementById("histRangePills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-hr]");
+      if (!btn) return;
+      portHistRange = btn.dataset.hr;
+      document.querySelectorAll("#histRangePills [data-hr]").forEach(b => {
+        b.className = "pill-choice" + (b.dataset.hr === portHistRange ? " active-neutral" : "");
+      });
+      renderPortHistory(getPortfolioMetrics());
+    });
 
     // Sortable Portfolio Table headers
     document.querySelectorAll("th.sortable").forEach(th => {
@@ -4570,7 +4967,9 @@ Reglas:
 
     document.getElementById("entryForm").onsubmit = (e) => {
       e.preventDefault();
-      const id = document.getElementById("entryId").value || uid("tx");
+      const existingId = document.getElementById("entryId").value;
+      const existingTx = existingId ? transactions.find(t => t.id === existingId) : null;
+      const id = existingId || uid("tx");
       const item = normalizeTx({
         id,
         tipo: document.getElementById("entryTipo").value,
@@ -4579,7 +4978,8 @@ Reglas:
         importe: document.getElementById("entryImporte").value,
         categoria: document.getElementById("entryCategoria").value,
         concepto: document.getElementById("entryConcepto").value,
-        nota: document.getElementById("entryNota").value
+        nota: document.getElementById("entryNota").value,
+        creado_en: existingTx ? existingTx.creado_en : new Date().toISOString()
       });
       if (!item) return;
       const idx = transactions.findIndex(t => t.id === id);
@@ -4613,6 +5013,7 @@ Reglas:
         categoria: document.getElementById("posCategoria").value,
         broker: document.getElementById("posBroker").value,
         cantidad: document.getElementById("posCantidad").value,
+        fechaCompra: document.getElementById("posFechaCompra").value,
         pnlCantidad: document.getElementById("posPnlCantidad").value,
         coste: document.getElementById("posCoste").value,
         valorActual: document.getElementById("posValor").value,
@@ -4652,10 +5053,21 @@ Reglas:
     };
     document.getElementById("realVentaImporte").oninput = recalcSellModal;
     document.getElementById("realImporte").oninput = () => {
-      if (!document.getElementById("realClosePosId").value && document.getElementById("realTipo").value === "Dividendo") {
+      const rt = document.getElementById("realTipo").value;
+      if (!document.getElementById("realClosePosId").value && (rt === "Dividendo" || rt === "Interés" || rt === "Cashback")) {
         document.getElementById("realManualCash").value = document.getElementById("realImporte").value;
       }
     };
+
+    document.getElementById("realFilterPills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-rf]");
+      if (!btn) return;
+      realizedFilter = btn.dataset.rf;
+      document.querySelectorAll("#realFilterPills [data-rf]").forEach(b => {
+        b.className = "pill-choice" + (b.dataset.rf === realizedFilter ? " active-neutral" : "");
+      });
+      renderRealizedTable(getPortfolioMetrics());
+    });
 
     document.getElementById("realizedForm").onsubmit = (e) => {
       e.preventDefault();
@@ -4713,12 +5125,14 @@ Reglas:
         cutoffAt: isToday ? new Date().toISOString() : "",
         configured: true
       };
+      config.portfolioCutoffDate = cutoffDate;
+      saveConfig();
       recordPortfolioSnapshot(false);
       savePortfolioLocal();
       document.getElementById("cashModal").classList.remove("open");
       renderAll();
       pushPortfolioToSheets();
-      showActiveToast(`Efectivo cuadrado a <strong class="sensitive">${fmtEur(realBal)}</strong> (corte ${fmtDateEs(cutoffDate)}).`, "ok");
+      showActiveToast(`Efectivo cuadrado a <strong class="sensitive">${fmtEur(realBal)}</strong> (desde ${fmtDateEs(cutoffDate)}${fmtCutoffTimeLocal(portfolio.cash.cutoffAt)}).`, "ok");
     };
 
     // Batch Review Modal interactions
@@ -4852,8 +5266,8 @@ Reglas:
 
     document.getElementById("exportPortCsvBtn").onclick = () => {
       const P = getPortfolioMetrics();
-      const header = "Activo;Ticker;QuoteSymbol;Broker;Categoria;Titulos;Coste_EUR;Valor_Actual_EUR;Peso_Pct;PnL_Real_EUR\n";
-      const rows = P.positions.map(p => `"${p.nombre.replace(/"/g,'""')}";"${p.ticker}";"${p.quoteSymbol || ''}";"${p.broker}";"${p.categoria}";${String(p.cantidad).replace(".",",")};${p.coste.toFixed(2).replace(".",",")};${p.valorActual.toFixed(2).replace(".",",")};${p.weight.toFixed(2).replace(".",",")};${p.pnl.toFixed(2).replace(".",",")}`).join("\n");
+      const header = "Activo;Ticker;QuoteSymbol;Broker;Categoria;Fecha_Compra;Titulos;Coste_EUR;Valor_Actual_EUR;Peso_Pct;PnL_Real_EUR;TAE_Pct\n";
+      const rows = P.positions.map(p => `"${p.nombre.replace(/"/g,'""')}";"${p.ticker}";"${p.quoteSymbol || ''}";"${p.broker}";"${p.categoria}";"${p.fechaCompra || ''}";${String(p.cantidad).replace(".",",")};${p.coste.toFixed(2).replace(".",",")};${p.valorActual.toFixed(2).replace(".",",")};${p.weight.toFixed(2).replace(".",",")};${p.pnl.toFixed(2).replace(".",",")};${p.tae !== null ? p.tae.toFixed(2).replace(".",",") : ''}`).join("\n");
       const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `fintelec_cartera_${getTodayISO()}.csv`; a.click();
     };
@@ -4868,7 +5282,7 @@ Reglas:
       try {
         await navigator.clipboard.writeText(APPS_SCRIPT_CODE);
         document.getElementById("copyScriptBtn").textContent = "✓ Código.gs copiado";
-        setTimeout(() => { document.getElementById("copyScriptBtn").textContent = "Copiar Código.gs (v3)"; }, 2200);
+        setTimeout(() => { document.getElementById("copyScriptBtn").textContent = "Copiar Código.gs (v4.1)"; }, 2200);
       } catch {
         alert("No se pudo copiar automáticamente.");
       }
@@ -4877,15 +5291,19 @@ Reglas:
     document.getElementById("saveSettingsBtn").onclick = () => {
       config.salary = parseFloat(document.getElementById("cfgSalary").value) || 0;
       config.savingsGoal = parseFloat(document.getElementById("cfgSavingsGoal").value) || 30;
-      config.portfolioCutoffDate = document.getElementById("cfgCutoffDate").value || getTodayISO();
       const cashBaseRaw = document.getElementById("cfgCashBase").value.trim();
       const cashCutoff = document.getElementById("cfgCashCutoff").value || getTodayISO();
+      config.portfolioCutoffDate = cashCutoff;
       let cashChanged = false;
       if (cashBaseRaw !== "") {
         const newBase = Math.round((parseFloat(cashBaseRaw) || 0) * 100) / 100;
         const prev = portfolio.cash ? normalizeCash(portfolio.cash) : getDefaultCash();
         if (!prev.configured || prev.base !== newBase || prev.cutoffDate !== cashCutoff) {
-          portfolio.cash = { base: newBase, cutoffDate: cashCutoff, cutoffAt: prev.cutoffDate === cashCutoff ? prev.cutoffAt : "", configured: true };
+          const isToday = cashCutoff === getTodayISO();
+          const nextCutoffAt = prev.cutoffDate === cashCutoff
+            ? (prev.cutoffAt || (isToday ? new Date().toISOString() : ""))
+            : (isToday ? new Date().toISOString() : "");
+          portfolio.cash = { base: newBase, cutoffDate: cashCutoff, cutoffAt: nextCutoffAt, configured: true };
           savePortfolioLocal();
           cashChanged = true;
         }
