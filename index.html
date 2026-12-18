@@ -4218,15 +4218,30 @@ Reglas:
           const dCost = f1.coste - f0.coste;
           const lat0 = f0.valor - f0.coste;
           const lat1 = f1.valor - f1.coste;
-          const dLat = lat1 - lat0;
-          const relInPeriod = (portfolio.realized || [])
-            .filter(r => r && r.fecha && (portHistRange === "all" ? r.fecha <= f1.fecha : (r.fecha > f0.fecha && r.fecha <= f1.fecha)))
-            .reduce((s, r) => s + (Number(r.importe) || 0), 0);
-          const periodGain = portHistRange === "all" ? (lat1 + relInPeriod) : (dLat + relInPeriod);
+          const latDelta = portHistRange === "all" ? lat1 : (lat1 - lat0);
+          const relInRange = (portfolio.realized || [])
+            .filter(r => r && r.fecha && (portHistRange === "all" ? r.fecha <= f1.fecha : (r.fecha > f0.fecha && r.fecha <= f1.fecha)));
+          const isExtraYield = (r) => r.tipo === "Interés" || r.tipo === "Cashback";
+          const relPureInv = relInRange.filter(r => !isExtraYield(r)).reduce((s, r) => s + (Number(r.importe) || 0), 0);
+          const relInt = relInRange.filter(r => r.tipo === "Interés").reduce((s, r) => s + (Number(r.importe) || 0), 0);
+          const relCb = relInRange.filter(r => r.tipo === "Cashback").reduce((s, r) => s + (Number(r.importe) || 0), 0);
+          const relExtra = relInt + relCb;
+
+          const periodGain = latDelta + relPureInv;
+          const totalWithExtra = periodGain + relExtra;
           const avgCap = f0.valor + 0.5 * dCost;
           const dietzPct = avgCap > 0 ? (periodGain / avgCap) * 100 : 0;
-          const tipDetail = `<strong>Ganancia del periodo (${rLbl})</strong><br>Δ Latente: <span class=mono>${fmtEur(portHistRange === "all" ? lat1 : dLat, true)}</span><br>Realizado en periodo: <span class=mono>${fmtEur(relInPeriod, true)}</span><br>Capital neto añadido: <span class=mono>${fmtEur(dCost, true)}</span><br>Rendimiento s/ cap. medio: <span class=mono>${fmtPct(dietzPct, true)}</span>`;
-          subEl.innerHTML = `${rLbl} (${fmtDateEs(f0.fecha)} → ${fmtDateEs(f1.fecha)}) · Ganancia: <strong class="${periodGain >= 0 ? 'pos' : 'neg'}" data-tip="${tipDetail}" style="cursor:help; text-decoration:underline dotted;"><span class="sensitive">${fmtEur(periodGain, true)}</span> (${fmtPct(dietzPct, true)})</strong>`;
+          const totalPct = avgCap > 0 ? (totalWithExtra / avgCap) * 100 : 0;
+
+          const extraLines = [];
+          if (Math.abs(relCb) > 0.001) extraLines.push(`Cashback / Saveback: <span class=mono>${fmtEur(relCb, true)}</span>`);
+          if (Math.abs(relInt) > 0.001) extraLines.push(`Intereses cuenta: <span class=mono>${fmtEur(relInt, true)}</span>`);
+          const extraTip = extraLines.length
+            ? `<div style='border-top:1px solid var(--border);margin:6px 0 4px;padding-top:5px;'><strong>Aparte (fuera del %):</strong><br>${extraLines.join("<br>")}<br>Total con extras: <span class=mono>${fmtEur(totalWithExtra, true)} (${fmtPct(totalPct, true)})</span></div>`
+            : "";
+
+          const tipDetail = `<strong>Inversión pura (${rLbl})</strong><br>${portHistRange === "all" ? "Latente actual" : "Δ Latente"}: <span class=mono>${fmtEur(latDelta, true)}</span><br>Ventas + Dividendos: <span class=mono>${fmtEur(relPureInv, true)}</span><br>Capital neto añadido: <span class=mono>${fmtEur(dCost, true)}</span><br>Rentabilidad pura s/ cap. medio: <span class=mono>${fmtPct(dietzPct, true)}</span>${extraTip}`;
+          subEl.innerHTML = `${rLbl} (${fmtDateEs(f0.fecha)} → ${fmtDateEs(f1.fecha)}) · Inversión pura: <strong class="${periodGain >= 0 ? 'pos' : 'neg'}" data-tip="${tipDetail}" style="cursor:help; text-decoration:underline dotted;"><span class="sensitive">${fmtEur(periodGain, true)}</span> (${fmtPct(dietzPct, true)})</strong>`;
         }
       } else {
         subEl.textContent = isNet
