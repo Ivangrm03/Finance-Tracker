@@ -1068,7 +1068,89 @@
       .mnav-btn.mnav-primary { color: var(--gold); }
     }
 
-    /* Tooltip */
+    #donutModePills, #fiscalYearPills, #pnlModePills { gap: 4px; }
+    #donutModePills .pill-choice, #fiscalYearPills .pill-choice, #pnlModePills .pill-choice {
+      padding: 4px 8px;
+      font-size: 11px;
+      font-family: var(--mono);
+    }
+
+    .badge-exp-red {
+      color: var(--red);
+      border-color: color-mix(in srgb, var(--red) 55%, transparent);
+      background: var(--red-soft);
+    }
+    .badge-exp-warn {
+      color: var(--gold);
+      border-color: color-mix(in srgb, var(--gold) 55%, transparent);
+      background: var(--gold-soft);
+    }
+
+    .pro-metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+      margin: 12px 0;
+    }
+    @media (max-width: 520px) { .pro-metric-grid { grid-template-columns: 1fr; } }
+    .pro-metric {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+    .pro-metric-label {
+      font-family: var(--mono);
+      font-size: 9.8px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      margin-bottom: 3px;
+    }
+    .pro-metric-val {
+      font-family: var(--serif);
+      font-size: 21px;
+      font-weight: 500;
+      line-height: 1.15;
+    }
+    .pro-metric-sub {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--text-2);
+      margin-top: 3px;
+    }
+    .pro-callout {
+      background: color-mix(in srgb, var(--brand) 7%, var(--surface-2));
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--brand);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 12px;
+      color: var(--text-2);
+      line-height: 1.5;
+      margin-top: 10px;
+    }
+    .pro-callout.warn-box {
+      background: color-mix(in srgb, var(--gold) 8%, var(--surface-2));
+      border-left-color: var(--gold);
+    }
+    .rebal-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 520px) { .rebal-inputs { grid-template-columns: 1fr; } }
+    .rebal-inputs .field { margin-bottom: 0; }
+    .rebal-inputs .input { padding: 7px 10px; font-size: 13px; }
+    .rebal-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* Tooltip (Desktop hover + Mobile touch dock) */
     #tooltip {
       position: fixed;
       pointer-events: none;
@@ -1076,13 +1158,44 @@
       background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      padding: 8px 10px;
+      border-radius: 9px;
+      padding: 9px 11px;
       font-size: 12px;
+      line-height: 1.45;
       box-shadow: var(--shadow);
-      max-width: 290px;
+      max-width: 300px;
       opacity: 0;
-      transition: opacity 0.1s;
+      transition: opacity 0.12s ease;
+    }
+    #tooltip.touch-dock {
+      pointer-events: auto;
+      left: 12px !important;
+      right: 12px !important;
+      top: auto !important;
+      bottom: calc(70px + env(safe-area-inset-bottom, 0px)) !important;
+      max-width: none;
+      padding: 12px 34px 12px 14px;
+      border-color: color-mix(in srgb, var(--brand) 55%, var(--border-strong));
+      background: color-mix(in srgb, var(--surface) 96%, var(--bg));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .tip-close {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-2);
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     /* Modal */
@@ -1311,8 +1424,8 @@
         <button class="btn btn-icon-only" id="privacyBtn" title="Modo privacidad (ocultar importes)">👁️</button>
         <button class="btn" id="openManualBtn">+ Manual</button>
         <button class="btn" id="openSettingsBtn">Ajustes</button>
-        <button class="btn" id="shareBtn" title="Compartir Fintelec">Compartir</button>
-        <button class="btn" id="themeToggle" title="Cambiar tema">Papel</button>
+        <button class="btn btn-icon-only" id="shareBtn" title="Compartir Fintelec">↗</button>
+        <button class="btn btn-icon-only" id="themeToggle" title="Cambiar a modo Papel">☀</button>
       </div>
     </div>
   </header>
@@ -1588,11 +1701,13 @@
           <div class="chart-header">
             <div>
               <h3 class="chart-title">Distribución de la inversión</h3>
-              <div class="chart-sub">Acciones Spot unificadas · pasa el cursor para detalle</div>
+              <div class="chart-sub" id="donutSub">Acciones Spot unificadas · toca o pasa el cursor</div>
             </div>
-            <div class="mode-pills">
+            <div class="mode-pills" id="donutModePills">
               <button class="pill-choice active-neutral" id="donutModeCat" type="button">Categorías</button>
               <button class="pill-choice" id="donutModeAsset" type="button">Activos</button>
+              <button class="pill-choice" id="donutModeCurr" type="button">Divisa</button>
+              <button class="pill-choice" id="donutModeBroker" type="button">Bróker</button>
             </div>
           </div>
           <div class="donut-layout" id="chartPortDonut"></div>
@@ -1631,6 +1746,25 @@
             <div id="dataPortHistory"></div>
           </details>
         </article>
+      </section>
+
+      <!-- Diverging P&L Contribution Chart -->
+      <section class="card" style="margin-bottom: 24px;">
+        <div class="chart-header">
+          <div>
+            <h3 class="chart-title">Contribución al P&amp;L por activo</h3>
+            <div class="chart-sub" id="pnlContribSub">Ganadores (derecha) frente a lastres (izquierda) en € · inversión pura</div>
+          </div>
+          <div class="mode-pills" id="pnlModePills">
+            <button class="pill-choice active-neutral" id="pnlModeOpen" type="button">Solo abiertas</button>
+            <button class="pill-choice" id="pnlModeAll" type="button">Incl. cerradas</button>
+          </div>
+        </div>
+        <div class="svg-wrap" id="chartPnlContrib"></div>
+        <details class="data-toggle">
+          <summary>▸ Datos</summary>
+          <div id="dataPnlContrib"></div>
+        </details>
       </section>
 
       <!-- Consolidated Open Positions Table -->
@@ -1706,6 +1840,48 @@
             <tbody id="realizedTableBody"></tbody>
           </table>
         </div>
+      </section>
+
+      <!-- Pro Tools: Fiscal IRPF España + Rebalance Core-Satélite -->
+      <div class="section-row">
+        <h2 class="section-title">Fiscalidad IRPF y Rebalanceo</h2>
+        <span class="mono" style="font-size:11px; color:var(--text-3);">BASE DEL AHORRO ESPAÑA · CORE–SATÉLITE SIN VENDER</span>
+      </div>
+      <section class="charts-grid">
+        <article class="card">
+          <div class="chart-header">
+            <div>
+              <h3 class="chart-title">Módulo Fiscal IRPF (España)</h3>
+              <div class="chart-sub">Base del Ahorro · compensación 25% entre compartimentos</div>
+            </div>
+            <div class="mode-pills" id="fiscalYearPills"></div>
+          </div>
+          <div id="fiscalPanelBody"></div>
+          <details class="data-toggle">
+            <summary>▸ Desglose por tramos y metodología</summary>
+            <div id="dataFiscal"></div>
+          </details>
+        </article>
+
+        <article class="card">
+          <div class="chart-header">
+            <div>
+              <h3 class="chart-title">Asistente de Rebalanceo</h3>
+              <div class="chart-sub">Reparte tu próxima aportación sin vender ni tributar</div>
+            </div>
+          </div>
+          <div class="rebal-inputs">
+            <div class="field">
+              <label>Aportación a invertir (€)</label>
+              <input class="input mono" id="rebalAmountInput" type="number" step="10" min="0" value="500" />
+            </div>
+            <div class="field">
+              <label>Objetivo Core · Indexado (%)</label>
+              <input class="input mono" id="rebalCoreTargetInput" type="number" step="1" min="0" max="100" value="75" />
+            </div>
+          </div>
+          <div id="rebalPanelBody"></div>
+        </article>
       </section>
 
       <!-- Analyst Portfolio Box -->
@@ -1905,13 +2081,38 @@
             <small>Usada para calcular la TIR anualizada (XIRR) y reconstruir el histórico.</small>
           </div>
           <div class="field">
+            <label>Divisa de exposición (opcional)</label>
+            <select class="input" id="posDivisa">
+              <option value="">Automática</option>
+              <option value="EUR">EUR (Euro)</option>
+              <option value="USD">USD (Dólar EE.UU.)</option>
+              <option value="CAD">CAD (Dólar canadiense)</option>
+              <option value="GBP">GBP (Libra)</option>
+              <option value="CHF">CHF (Franco suizo)</option>
+              <option value="Cripto">Cripto</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row" id="derivFieldsRow" style="display:none;">
+          <div class="field">
+            <label>Fecha de vencimiento (derivados)</label>
+            <input class="input mono" id="posVencimiento" type="date" />
+            <small>Activa el semáforo de cuenta atrás en la tabla.</small>
+          </div>
+          <div class="field">
+            <label>Strike / Barrera KO (opcional)</label>
+            <input class="input mono" id="posBarrera" type="text" placeholder="Ej. Strike 240 $ · KO 141 $" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
             <label>Base P&amp;L (opcional, solo si difiere)</label>
             <input class="input mono" id="posPnlCantidad" type="number" step="any" min="0" placeholder="Vacío = todos los títulos" />
           </div>
-        </div>
-        <div class="field">
-          <label>Nota opcional</label>
-          <input class="input" id="posNota" type="text" placeholder="Ej. Compra 07/12/2026 @ 42,10 €" />
+          <div class="field">
+            <label>Nota opcional</label>
+            <input class="input" id="posNota" type="text" placeholder="Ej. Compra 07/12/2026 @ 42,10 €" />
+          </div>
         </div>
         <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
           <button class="btn" type="button" id="cancelPosBtn">Cancelar</button>
@@ -2356,6 +2557,8 @@
         sheetsToken: "",
         theme: "dark",
         privacyMode: false,
+        rebalAmount: 500,
+        rebalCoreTarget: 75,
         onboarded: false,
         isDemo: false
       };
@@ -2437,6 +2640,8 @@
     let activeView = location.hash === "#cartera" ? "portfolio" : "monthly";
     let captureMode = "gasto";
     let donutMode = "category";
+    let pnlContribMode = "open";
+    let fiscalYear = Number(getTodayISO().slice(0, 4));
     let portHistMode = "portfolio";
     let portHistRange = "all";
     let realizedFilter = "all";
@@ -2484,9 +2689,12 @@
     }
 
     function applyTheme() {
-      document.documentElement.setAttribute("data-theme", config.theme || "dark");
-      document.getElementById("themeToggle").textContent = config.theme === "dark" ? "Papel" : "Oscuro";
-      document.getElementById("metaThemeColor").setAttribute("content", config.theme === "dark" ? "#0B0D11" : "#F7F5EF");
+      const isDark = (config.theme || "dark") === "dark";
+      document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+      const tBtn = document.getElementById("themeToggle");
+      tBtn.textContent = isDark ? "☀" : "☾";
+      tBtn.title = isDark ? "Cambiar a modo Papel" : "Cambiar a modo Oscuro";
+      document.getElementById("metaThemeColor").setAttribute("content", isDark ? "#0B0D11" : "#F7F5EF");
     }
 
     function applyPrivacy() {
@@ -2519,22 +2727,54 @@
       renderAll();
     }
 
-    // Delegated Tooltip
+    // Delegated Tooltip (Desktop hover + Mobile/Touch native dock)
     const tooltipEl = document.getElementById("tooltip");
-    function showTooltip(evt, html) {
-      tooltipEl.innerHTML = html;
+    let tooltipTouchOpen = false;
+    const isCoarsePointer = () => window.matchMedia && (window.matchMedia("(max-width: 720px)").matches || window.matchMedia("(hover: none)").matches);
+
+    function showTooltip(evt, tipHtml, forceDock = false) {
+      if (forceDock || isCoarsePointer()) {
+        tooltipEl.classList.add("touch-dock");
+        tooltipEl.innerHTML = `<button type="button" class="tip-close" aria-label="Cerrar">×</button>${tipHtml}`;
+        tooltipEl.style.opacity = "1";
+        tooltipTouchOpen = true;
+        return;
+      }
+      tooltipEl.classList.remove("touch-dock");
+      tooltipEl.innerHTML = tipHtml;
       tooltipEl.style.opacity = "1";
-      const x = Math.min(window.innerWidth - 300, evt.clientX + 12);
-      const y = Math.min(window.innerHeight - 120, evt.clientY + 12);
+      const x = Math.min(window.innerWidth - 310, (evt.clientX || 16) + 12);
+      const y = Math.min(window.innerHeight - 130, (evt.clientY || 16) + 12);
       tooltipEl.style.left = Math.max(8, x) + "px";
       tooltipEl.style.top = Math.max(8, y) + "px";
     }
-    function hideTooltip() { tooltipEl.style.opacity = "0"; }
+    function hideTooltip() {
+      tooltipEl.style.opacity = "0";
+      tooltipEl.classList.remove("touch-dock");
+      tooltipTouchOpen = false;
+    }
     document.addEventListener("mousemove", (e) => {
+      if (tooltipTouchOpen || isCoarsePointer()) return;
       const target = e.target.closest("[data-tip]");
-      if (target) showTooltip(e, target.getAttribute("data-tip"));
+      if (target) showTooltip(e, target.getAttribute("data-tip"), false);
       else hideTooltip();
     });
+    document.addEventListener("click", (e) => {
+      if (e.target.closest(".tip-close")) { hideTooltip(); return; }
+      const target = e.target.closest("[data-tip]");
+      if (target && isCoarsePointer()) {
+        const donutEl = target.closest("#chartPortDonut");
+        if (donutEl && target.dataset && target.dataset.clabel) {
+          setDonutCenter(target.dataset.clabel, target.dataset.cval, target.dataset.csub);
+        }
+        showTooltip(e, target.getAttribute("data-tip"), true);
+        return;
+      }
+      if (tooltipTouchOpen && !e.target.closest("#tooltip")) {
+        hideTooltip();
+      }
+    });
+    window.addEventListener("scroll", () => { if (tooltipTouchOpen) hideTooltip(); }, { passive: true });
 
     // Month helpers
     function shiftMonth(ym, delta) {
@@ -2782,6 +3022,10 @@
         if (mDate) fechaCompra = `${mDate[3]}-${mDate[2]}-${mDate[1]}`;
         else fechaCompra = "";
       }
+      let vencimiento = String(raw.vencimiento || "").trim().slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(vencimiento)) vencimiento = "";
+      const barrera = String(raw.barrera || "").trim();
+      const divisa = String(raw.divisa || "").trim();
       return {
         id: String(raw.id || uid("pos")),
         nombre: String(raw.nombre).trim(),
@@ -2789,6 +3033,9 @@
         quoteSymbol: String(raw.quoteSymbol || "").trim(),
         broker: String(raw.broker || "Otro").trim(),
         categoria: cat,
+        divisa,
+        vencimiento,
+        barrera,
         cantidad,
         pnlCantidad: (pnlCantidad && !isNaN(pnlCantidad) && pnlCantidad > 0) ? pnlCantidad : null,
         coste: Math.round(coste * 100) / 100,
@@ -4089,21 +4336,115 @@ Reglas:
 
       renderPortDonut(P);
       renderPortHistory(P);
+      renderPnlContribChart(P);
       renderPortTable(P);
       renderRealizedTable(P);
+      renderFiscalPanel(P);
+      renderRebalancePanel(P);
       renderPortAnalystBox(P, M);
     }
 
+    const CURR_COLORS = {
+      "USD": "#38BDF8",
+      "EUR": "#009B5D",
+      "CAD": "#F59E0B",
+      "GBP": "#A855F7",
+      "CHF": "#EF4444",
+      "Cripto": "#F97316",
+      "Otra": "#9CA3AF"
+    };
+
+    function inferPositionCurrency(p) {
+      if (p.divisa) return p.divisa;
+      if (p.categoria === "Criptomonedas") return "Cripto";
+      const qs = String(p.quoteSymbol || "").toUpperCase();
+      const nm = String(p.nombre || "").toLowerCase();
+      if (qs.startsWith("NYSE:") || qs.startsWith("NASDAQ:") || qs.startsWith("NYSEARCA:") || qs.startsWith("NYSEAMERICAN:")) return "USD";
+      if (qs.startsWith("TSE:") || qs.startsWith("TSX:")) return "CAD";
+      if (qs.startsWith("LON:")) return "GBP";
+      if (qs.startsWith("SWX:")) return "CHF";
+      if (p.categoria === "Fondo Indexado") {
+        if ((nm.includes("s&p") || nm.includes("nasdaq") || nm.includes("usa") || nm.includes("us ") || nm.includes("msci world")) && !nm.includes("hedged") && !nm.includes("cubiert")) {
+          return "USD";
+        }
+        return "EUR";
+      }
+      if (p.categoria === "Derivados") {
+        if (nm.includes("$") || nm.includes("usd")) return "USD";
+        return "EUR";
+      }
+      if (qs.startsWith("AMS:") || qs.startsWith("ETR:") || qs.startsWith("FRA:") || qs.startsWith("BME:") || qs.startsWith("EPA:") || qs.startsWith("BIT:")) return "EUR";
+      if (qs.startsWith("YF:")) {
+        const sym = qs.slice(3);
+        if (sym.endsWith(".TO")) return "CAD";
+        if (sym.endsWith(".L")) return "GBP";
+        if (sym.endsWith(".SW")) return "CHF";
+        if (sym.endsWith(".F") || sym.endsWith(".DE") || sym.endsWith(".AS") || sym.endsWith(".MC") || sym.endsWith(".PA") || sym.endsWith(".MI")) return "EUR";
+        if (sym.endsWith("-EUR") || sym.endsWith("-USD")) return "Cripto";
+        return "USD";
+      }
+      return "EUR";
+    }
+
     function renderPortDonut(P) {
-      const slices = donutMode === "category"
-        ? P.categories.map(c => ({
-            id: c.name, label: c.name, value: c.value, cost: c.cost, pnl: c.pnl, weight: c.weight, color: c.color,
+      const totalVal = P.totalValue || 0;
+      const subMap = {
+        category: "Acciones Spot unificadas · toca o pasa el cursor",
+        asset: "Desglose por activo individual · excluye efectivo",
+        currency: "Exposición subyacente por divisa (editable por posición)",
+        broker: "Concentración de capital por bróker o plataforma"
+      };
+      const dSub = document.getElementById("donutSub");
+      if (dSub) dSub.textContent = subMap[donutMode] || subMap.category;
+
+      let slices = [];
+      if (donutMode === "category") {
+        slices = P.categories.map(c => ({
+          id: c.name, label: c.name, value: c.value, cost: c.cost, pnl: c.pnl, weight: c.weight, color: c.color,
+          sub: `${c.count} ${c.count === 1 ? 'activo' : 'activos'}`
+        }));
+      } else if (donutMode === "currency") {
+        const cmap = {};
+        P.positions.forEach(p => {
+          const cur = inferPositionCurrency(p);
+          if (!cmap[cur]) cmap[cur] = { name: cur, value: 0, cost: 0, pnl: 0, count: 0 };
+          cmap[cur].value += p.valorActual;
+          cmap[cur].cost += p.coste;
+          cmap[cur].pnl += p.pnl;
+          cmap[cur].count += 1;
+        });
+        slices = Object.values(cmap)
+          .sort((a, b) => b.value - a.value)
+          .map((c, idx) => ({
+            id: c.name, label: c.name, value: c.value, cost: c.cost, pnl: c.pnl,
+            weight: totalVal > 0 ? (c.value / totalVal) * 100 : 0,
+            color: CURR_COLORS[c.name] || ASSET_PALETTE[idx % ASSET_PALETTE.length],
             sub: `${c.count} ${c.count === 1 ? 'activo' : 'activos'}`
-          }))
-        : P.positions.map((p, idx) => ({
-            id: p.id, label: p.ticker || p.nombre, fullName: p.nombre, value: p.valorActual, cost: p.coste, pnl: p.pnl, weight: p.weight,
-            color: ASSET_PALETTE[idx % ASSET_PALETTE.length], sub: p.categoria
           }));
+      } else if (donutMode === "broker") {
+        const bmap = {};
+        P.positions.forEach(p => {
+          const br = p.broker || "Otro";
+          if (!bmap[br]) bmap[br] = { name: br, value: 0, cost: 0, pnl: 0, count: 0 };
+          bmap[br].value += p.valorActual;
+          bmap[br].cost += p.coste;
+          bmap[br].pnl += p.pnl;
+          bmap[br].count += 1;
+        });
+        slices = Object.values(bmap)
+          .sort((a, b) => b.value - a.value)
+          .map((b, idx) => ({
+            id: b.name, label: b.name, value: b.value, cost: b.cost, pnl: b.pnl,
+            weight: totalVal > 0 ? (b.value / totalVal) * 100 : 0,
+            color: ASSET_PALETTE[idx % ASSET_PALETTE.length],
+            sub: `${b.count} ${b.count === 1 ? 'activo' : 'activos'}`
+          }));
+      } else {
+        slices = P.positions.map((p, idx) => ({
+          id: p.id, label: p.ticker || p.nombre, fullName: p.nombre, value: p.valorActual, cost: p.coste, pnl: p.pnl, weight: p.weight,
+          color: ASSET_PALETTE[idx % ASSET_PALETTE.length], sub: p.categoria
+        }));
+      }
 
       const total = P.totalValue || 1;
       const size = 220, cx = 110, cy = 110, r = 82, strokeW = 28;
@@ -4515,6 +4856,287 @@ Reglas:
       }
     }
 
+    function renderPnlContribChart(P) {
+      const includeClosed = pnlContribMode === "all";
+      const subEl = document.getElementById("pnlContribSub");
+      if (subEl) {
+        subEl.textContent = includeClosed
+          ? "Posiciones abiertas + ventas/vencimientos cerrados y dividendos (sin cashback ni intereses)"
+          : "Ganadores (derecha) frente a lastres (izquierda) en posiciones abiertas";
+      }
+
+      const rows = P.positions.map(p => ({
+        name: p.nombre,
+        short: p.nombre.length > 22 ? p.nombre.slice(0, 21) + "…" : p.nombre,
+        pnl: Math.round(p.pnl * 100) / 100,
+        pct: p.pct,
+        cost: p.coste,
+        tag: "Abierta"
+      }));
+
+      if (includeClosed) {
+        const closedTrades = (P.realizedList || []).filter(r => r && r.tipo !== "Interés" && r.tipo !== "Cashback");
+        const agg = {};
+        closedTrades.forEach(r => {
+          const key = r.tipo === "Dividendo" ? "Dividendos cobrados" : String(r.nombre || "Cerrada").replace(/\s*\([^()]*Vencido[^()]*\)/i, " (Venc.)");
+          if (!agg[key]) agg[key] = { name: key, pnl: 0, tag: r.tipo === "Dividendo" ? "Dividendos" : "Cerrada" };
+          agg[key].pnl = Math.round((agg[key].pnl + (Number(r.importe) || 0)) * 100) / 100;
+        });
+        Object.values(agg).forEach(item => {
+          if (Math.abs(item.pnl) >= 0.01) {
+            rows.push({
+              name: item.name,
+              short: item.name.length > 22 ? item.name.slice(0, 21) + "…" : item.name,
+              pnl: item.pnl,
+              pct: null,
+              cost: null,
+              tag: item.tag
+            });
+          }
+        });
+      }
+
+      const winners = rows.filter(r => r.pnl > 0.005).sort((a, b) => b.pnl - a.pnl);
+      const losers = rows.filter(r => r.pnl < -0.005).sort((a, b) => a.pnl - b.pnl);
+      const ordered = rows.length <= 14
+        ? [...winners, ...losers]
+        : [...winners.slice(0, 7), ...losers.slice(0, 7)];
+
+      if (!ordered.length) {
+        document.getElementById("chartPnlContrib").innerHTML = `<div style="padding:32px 12px; text-align:center; color:var(--text-3); font-size:13px;">Sin variaciones de P&amp;L registradas todavía.</div>`;
+        document.getElementById("dataPnlContrib").innerHTML = `<div class="card-note" style="padding:8px 0;">Sin datos todavía.</div>`;
+        return;
+      }
+
+      const maxAbs = Math.max(10, ...ordered.map(r => Math.abs(r.pnl))) * 1.15;
+      const W = 920, labelW = 190, rightPad = 92, leftBarPad = 76;
+      const plotW = W - labelW - rightPad - leftBarPad;
+      const zeroX = labelW + leftBarPad + plotW / 2;
+      const halfW = plotW / 2;
+      const rowH = 27, padT = 10, padB = 14;
+      const H = padT + ordered.length * rowH + padB;
+
+      let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}">`;
+      svg += `<line x1="${zeroX.toFixed(1)}" y1="4" x2="${zeroX.toFixed(1)}" y2="${H - 6}" stroke="var(--border-strong)" stroke-width="1.2" />`;
+
+      ordered.forEach((r, idx) => {
+        const y = padT + idx * rowH;
+        const isPos = r.pnl >= 0;
+        const bw = Math.max(3, (Math.abs(r.pnl) / maxAbs) * halfW);
+        const bx = isPos ? zeroX : (zeroX - bw);
+        const col = isPos ? (r.tag === "Abierta" ? "var(--brand)" : "var(--green)") : "var(--red)";
+        const valX = isPos ? (bx + bw + 7) : (bx - 7);
+        const valAnchor = isPos ? "start" : "end";
+        const tip = `<strong>${escapeHtml(r.name)}</strong> (${r.tag})<br>Contribución P&amp;L: <span class=mono>${fmtEur(r.pnl, true)}</span>${r.pct !== null ? `<br>Rentabilidad posición: <span class=mono>${fmtPct(r.pct, true)}</span>` : ""}`;
+
+        svg += `<text x="${labelW - 10}" y="${y + 15}" text-anchor="end" fill="var(--text-2)" font-family="Inter" font-size="11.5">${escapeHtml(r.short)}</text>`;
+        svg += `<rect x="${bx.toFixed(1)}" y="${y + 4}" width="${bw.toFixed(1)}" height="14" rx="3" fill="${col}" opacity="${r.tag === 'Abierta' ? '0.95' : '0.72'}" data-tip="${tip}" style="cursor:pointer;" />`;
+        svg += `<text class="sensitive" x="${valX.toFixed(1)}" y="${y + 15}" text-anchor="${valAnchor}" fill="${isPos ? 'var(--green)' : 'var(--red)'}" font-family="JetBrains Mono" font-size="10.5">${fmtEur(r.pnl, true)}</text>`;
+      });
+
+      svg += `</svg>`;
+      document.getElementById("chartPnlContrib").innerHTML = svg;
+
+      const allSorted = [...winners, ...losers];
+      document.getElementById("dataPnlContrib").innerHTML = `<table class="mini-table">
+        <thead><tr><th>Activo</th><th>Estado</th><th>P&amp;L (€)</th></tr></thead>
+        <tbody>${allSorted.map(r => `<tr><td>${escapeHtml(r.name)}</td><td>${r.tag}</td><td class="sensitive ${r.pnl >= 0 ? 'pos' : 'neg'}">${fmtEur(r.pnl, true)}</td></tr>`).join("")}</tbody>
+      </table>`;
+    }
+
+    function calcSpainSavingsTax(base) {
+      const brackets = [
+        { label: "Hasta 6.000 €", width: 6000, rate: 0.19 },
+        { label: "6.000 € – 50.000 €", width: 44000, rate: 0.21 },
+        { label: "50.000 € – 200.000 €", width: 150000, rate: 0.23 },
+        { label: "200.000 € – 300.000 €", width: 100000, rate: 0.27 },
+        { label: "Más de 300.000 €", width: Infinity, rate: 0.30 }
+      ];
+      let rem = Math.max(0, Number(base) || 0);
+      let tax = 0;
+      const detail = [];
+      for (const b of brackets) {
+        if (rem <= 0) break;
+        const chunk = Math.min(rem, b.width);
+        const cuota = chunk * b.rate;
+        tax += cuota;
+        detail.push({ label: b.label, rate: b.rate * 100, chunk: Math.round(chunk * 100) / 100, cuota: Math.round(cuota * 100) / 100 });
+        rem -= chunk;
+      }
+      return { tax: Math.round(tax * 100) / 100, detail };
+    }
+
+    function renderFiscalPanel(P) {
+      const curYr = Number(getTodayISO().slice(0, 4));
+      const yearsSet = new Set([curYr]);
+      (P.realizedList || []).forEach(r => {
+        const y = parseInt(String(r.fecha || "").slice(0, 4), 10);
+        if (y >= 2020 && y <= 2100) yearsSet.add(y);
+      });
+      const years = Array.from(yearsSet).sort((a, b) => b - a);
+      if (!years.includes(fiscalYear)) fiscalYear = years[0];
+
+      document.getElementById("fiscalYearPills").innerHTML = years.map(y =>
+        `<button class="pill-choice${y === fiscalYear ? ' active-neutral' : ''}" data-fy="${y}" type="button">${y}</button>`
+      ).join("");
+
+      const yrStr = String(fiscalYear);
+      const inYr = (P.realizedList || []).filter(r => String(r.fecha || "").startsWith(yrStr));
+      const gpp = Math.round(inYr.filter(r => r.tipo === "Venta cerrada" || r.tipo === "Venta parcial").reduce((s, r) => s + (Number(r.importe) || 0), 0) * 100) / 100;
+      const divs = Math.round(inYr.filter(r => r.tipo === "Dividendo").reduce((s, r) => s + (Number(r.importe) || 0), 0) * 100) / 100;
+      const ints = Math.round(inYr.filter(r => r.tipo === "Interés").reduce((s, r) => s + (Number(r.importe) || 0), 0) * 100) / 100;
+      const rcm = Math.round((divs + ints) * 100) / 100;
+      const cb = Math.round(inYr.filter(r => r.tipo === "Cashback").reduce((s, r) => s + (Number(r.importe) || 0), 0) * 100) / 100;
+
+      let comp = 0, base = 0, pend4 = 0, compDir = "";
+      if (gpp >= 0 && rcm >= 0) {
+        base = Math.round((gpp + rcm) * 100) / 100;
+      } else if (gpp < 0 && rcm > 0) {
+        comp = Math.round(Math.min(Math.abs(gpp), rcm * 0.25) * 100) / 100;
+        base = Math.round((rcm - comp) * 100) / 100;
+        pend4 = Math.round((Math.abs(gpp) - comp) * 100) / 100;
+        compDir = "Pérdidas patrimoniales compensan hasta el 25% de RCM";
+      } else if (gpp > 0 && rcm < 0) {
+        comp = Math.round(Math.min(Math.abs(rcm), gpp * 0.25) * 100) / 100;
+        base = Math.round((gpp - comp) * 100) / 100;
+        pend4 = Math.round((Math.abs(rcm) - comp) * 100) / 100;
+        compDir = "RCM negativo compensa hasta el 25% de GPP";
+      } else {
+        base = 0;
+        pend4 = Math.round((Math.abs(gpp) + Math.abs(rcm)) * 100) / 100;
+      }
+
+      const taxObj = calcSpainSavingsTax(base);
+      const effRate = base > 0 ? (taxObj.tax / base) * 100 : 0;
+
+      const openLosses = P.positions.filter(p => p.pnl < -1).reduce((s, p) => s + Math.abs(p.pnl), 0);
+      const openGains = P.positions.filter(p => p.pnl > 1).reduce((s, p) => s + p.pnl, 0);
+      let tlhHtml = "";
+      if (fiscalYear === curYr) {
+        if (gpp > 5 && openLosses > 5) {
+          const potentialSave = Math.min(gpp, openLosses) * 0.19;
+          tlhHtml = `<div class="pro-callout warn-box"><strong>Oportunidad Tax-Loss Harvesting (${fiscalYear}):</strong> tienes <span class="mono sensitive">${fmtEur(openLosses)}</span> en minusvalías latentes abiertas. Realizarlas antes del 31/12 podría reducir tu cuota hasta <strong class="sensitive">${fmtEur(potentialSave)}</strong> (vigila la regla antiaplicación de 2 meses).</div>`;
+        } else if (pend4 > 5 && openGains > 5) {
+          tlhHtml = `<div class="pro-callout"><strong>Colchón fiscal (${fiscalYear}–${fiscalYear + 4}):</strong> conservas <strong class="mono sensitive">${fmtEur(pend4)}</strong> en pérdidas pendientes de compensar durante los próximos 4 ejercicios (o podrías aflorar hasta <span class="mono sensitive">${fmtEur(Math.min(pend4, openGains))}</span> de plusvalías latentes sin tributar).</div>`;
+        }
+      }
+
+      document.getElementById("fiscalPanelBody").innerHTML = `
+        <div class="pro-metric-grid">
+          <div class="pro-metric">
+            <div class="pro-metric-label">Ganancias / Pérdidas (GPP)</div>
+            <div class="pro-metric-val ${gpp >= 0 ? 'pos' : 'neg'} sensitive">${fmtEur(gpp, true)}</div>
+            <div class="pro-metric-sub">Ventas cerradas y vencimientos</div>
+          </div>
+          <div class="pro-metric">
+            <div class="pro-metric-label">Capital Mobiliario (RCM)</div>
+            <div class="pro-metric-val ${rcm >= 0 ? 'pos' : 'neg'} sensitive">${fmtEur(rcm, true)}</div>
+            <div class="pro-metric-sub">Div. <span class="sensitive">${fmtEur(divs)}</span> · Int. <span class="sensitive">${fmtEur(ints)}</span></div>
+          </div>
+          <div class="pro-metric">
+            <div class="pro-metric-label">Base Imponible Ahorro</div>
+            <div class="pro-metric-val sensitive">${fmtEur(base)}</div>
+            <div class="pro-metric-sub">${comp > 0 ? `Compensado 25%: −${fmtEur(comp)}` : "Sin compensación cruzada"}</div>
+          </div>
+          <div class="pro-metric">
+            <div class="pro-metric-label">Cuota IRPF Estimada</div>
+            <div class="pro-metric-val ${taxObj.tax > 0 ? 'warn' : 'pos'} sensitive">${fmtEur(taxObj.tax)}</div>
+            <div class="pro-metric-sub">${base > 0 ? `Tipo efectivo ${fmtPct(effRate)}` : (pend4 > 0 ? `Saldo a compensar 4 años: ${fmtEur(pend4)}` : "Cuota 0,00 €")}</div>
+          </div>
+        </div>
+        ${cb > 0 ? `<div class="card-note" style="font-size:11.5px; margin-top:4px;">Nota: Cashback / Saveback en ${fiscalYear} (<strong class="mono sensitive">${fmtEur(cb)}</strong>) queda fuera del cálculo estándar de la Base del Ahorro.</div>` : ""}
+        ${tlhHtml}
+      `;
+
+      document.getElementById("dataFiscal").innerHTML = `
+        <table class="mini-table">
+          <thead><tr><th>Tramo Base del Ahorro</th><th>Tipo</th><th>Base</th><th>Cuota</th></tr></thead>
+          <tbody>${taxObj.detail.length
+            ? taxObj.detail.map(d => `<tr><td>${d.label}</td><td>${d.rate.toFixed(0)}%</td><td class="sensitive">${fmtEur(d.chunk)}</td><td class="sensitive">${fmtEur(d.cuota)}</td></tr>`).join("")
+            : `<tr><td colspan="4" style="text-align:center; color:var(--text-3);">Base imponible 0,00 € en ${fiscalYear}${pend4 > 0 ? ` · Pérdidas pendientes 4 años: ${fmtEur(pend4)}` : ""}</td></tr>`
+          }</tbody>
+        </table>
+        <div class="card-note" style="margin-top:8px; font-size:11px;">${compDir ? compDir + ". " : ""}Cálculo orientativo según escala estatal+autonómica IRPF España 2025/2026 (19%–30%), sin considerar retenciones ya practicadas en origen ni la regla antiaplicación de 2 meses.</div>
+      `;
+    }
+
+    function renderRebalancePanel(P) {
+      const amtInput = document.getElementById("rebalAmountInput");
+      const tgtInput = document.getElementById("rebalCoreTargetInput");
+      if (document.activeElement !== amtInput) amtInput.value = config.rebalAmount ?? 500;
+      if (document.activeElement !== tgtInput) tgtInput.value = config.rebalCoreTarget ?? 75;
+
+      const addAmt = Math.max(0, parseFloat(amtInput.value) || 0);
+      const coreTgtPct = Math.max(0, Math.min(100, parseFloat(tgtInput.value) || 75));
+      const satTgtPct = 100 - coreTgtPct;
+
+      const curTotal = P.totalValue || 0;
+      const curCore = P.coreVal || 0;
+      const curSat = P.satVal || 0;
+      const newTotal = curTotal + addAmt;
+
+      let toCore = 0, toSat = 0;
+      if (addAmt > 0) {
+        const idealCoreAfter = newTotal * (coreTgtPct / 100);
+        toCore = Math.max(0, Math.min(addAmt, Math.round((idealCoreAfter - curCore) * 100) / 100));
+        toSat = Math.round((addAmt - toCore) * 100) / 100;
+      }
+
+      const afterCore = curCore + toCore;
+      const afterSat = curSat + toSat;
+      const afterCorePct = newTotal > 0 ? (afterCore / newTotal) * 100 : coreTgtPct;
+      const afterSatPct = newTotal > 0 ? (afterSat / newTotal) * 100 : satTgtPct;
+      const corePctShare = addAmt > 0 ? (toCore / addAmt) * 100 : 0;
+      const satPctShare = addAmt > 0 ? (toSat / addAmt) * 100 : 0;
+
+      let extraMsg = "";
+      if (addAmt > 0 && Math.abs(afterCorePct - coreTgtPct) > 0.15) {
+        if (afterCorePct > coreTgtPct && satTgtPct > 0) {
+          const extraSat = Math.max(0, (afterCore / (coreTgtPct / 100)) - newTotal);
+          extraMsg = `Destina el <strong>100%</strong> a <strong>Satélite</strong> (faltarían <span class="mono sensitive">${fmtEur(extraSat)}</span> adicionales para clavar el ${coreTgtPct}/${satTgtPct} sin vender Core).`;
+        } else if (afterCorePct < coreTgtPct && coreTgtPct > 0) {
+          const extraCore = Math.max(0, (afterSat / (satTgtPct / 100)) - newTotal);
+          extraMsg = `Destina el <strong>100%</strong> a <strong>Core</strong> (faltarían <span class="mono sensitive">${fmtEur(extraCore)}</span> adicionales para clavar el ${coreTgtPct}/${satTgtPct} sin vender Satélite).`;
+        }
+      } else if (addAmt > 0) {
+        extraMsg = `Con esta aportación de <strong class="sensitive">${fmtEur(addAmt)}</strong> clavas tu objetivo exacto <strong>${coreTgtPct}% Core / ${satTgtPct}% Satélite</strong> sin realizar ventas ni generar peaje fiscal.`;
+      } else {
+        extraMsg = `Introduce el importe que vas a invertir este mes para calcular el reparto óptimo sin vender posiciones.`;
+      }
+
+      document.getElementById("rebalPanelBody").innerHTML = `
+        <div class="pro-metric-grid">
+          <div class="pro-metric">
+            <div class="pro-metric-label">Aportar a Core (Indexado)</div>
+            <div class="pro-metric-val pos sensitive">${fmtEur(toCore)}</div>
+            <div class="pro-metric-sub">${fmtPct(corePctShare)} de la aportación · peso ${fmtPct(P.corePct)} → <strong>${fmtPct(afterCorePct)}</strong></div>
+          </div>
+          <div class="pro-metric">
+            <div class="pro-metric-label">Aportar a Satélite</div>
+            <div class="pro-metric-val" style="color:var(--gold);"><span class="sensitive">${fmtEur(toSat)}</span></div>
+            <div class="pro-metric-sub">${fmtPct(satPctShare)} de la aportación · peso ${fmtPct(P.satPct)} → <strong>${fmtPct(afterSatPct)}</strong></div>
+          </div>
+        </div>
+        <div class="rebal-bars">
+          <div>
+            <div class="core-bar-head" style="margin-bottom:4px;"><span>ACTUAL</span><span>Core ${fmtPct(P.corePct)} · Satélite ${fmtPct(P.satPct)}</span></div>
+            <div class="core-track" style="height:7px;">
+              <div style="width:${P.corePct.toFixed(1)}%; background:var(--brand);"></div>
+              <div style="width:${P.satPct.toFixed(1)}%; background:var(--gold);"></div>
+            </div>
+          </div>
+          <div>
+            <div class="core-bar-head" style="margin-bottom:4px;"><span>TRAS APORTACIÓN (${fmtShortEur(addAmt)})</span><span>Core ${fmtPct(afterCorePct)} · Satélite ${fmtPct(afterSatPct)}</span></div>
+            <div class="core-track" style="height:7px;">
+              <div style="width:${afterCorePct.toFixed(1)}%; background:var(--brand);"></div>
+              <div style="width:${afterSatPct.toFixed(1)}%; background:var(--gold);"></div>
+            </div>
+          </div>
+        </div>
+        <div class="pro-callout">${extraMsg}</div>
+      `;
+    }
+
     function renderPortTable(P) {
       // Populate dynamic broker filter
       const bSel = document.getElementById("filterPortBroker");
@@ -4554,18 +5176,32 @@ Reglas:
         return;
       }
 
+      const todayMs = parseIsoDayMs(getTodayISO());
       tbody.innerHTML = list.map(p => {
         const col = PORT_CAT_COLORS[p.categoria] || "#9CA3AF";
         const pnlCls = p.pnl > 0.005 ? "pos" : (p.pnl < -0.005 ? "neg" : "neu");
         const initials = (p.ticker && p.ticker.length <= 5 ? p.ticker : p.nombre.slice(0, 3)).toUpperCase();
         const autoTag = p.quoteSymbol ? ` · ↻` : "";
+        let expBadge = "";
+        if (p.vencimiento) {
+          const expMs = parseIsoDayMs(p.vencimiento);
+          if (!isNaN(expMs)) {
+            const dLeft = Math.round((expMs - todayMs) / 86400000);
+            if (dLeft < 0) expBadge = ` <span class="badge badge-exp-red" data-tip="Vencimiento superado el ${fmtDateEs(p.vencimiento)}. Usa el botón 0 € si venció sin valor.">Vencido</span>`;
+            else if (dLeft <= 14) expBadge = ` <span class="badge badge-exp-red" data-tip="Vence el ${fmtDateEs(p.vencimiento)} (${dLeft} días)">Vence ${dLeft}d</span>`;
+            else if (dLeft <= 45) expBadge = ` <span class="badge badge-exp-warn" data-tip="Vence el ${fmtDateEs(p.vencimiento)} (${dLeft} días)">Vence ${dLeft}d</span>`;
+            else expBadge = ` <span class="badge badge-gasto" data-tip="Vencimiento: ${fmtDateEs(p.vencimiento)} (${dLeft} días)">Vto. ${p.vencimiento.slice(8,10)}/${p.vencimiento.slice(5,7)}/${p.vencimiento.slice(2,4)}</span>`;
+          }
+        }
+        const barreraTag = p.barrera ? ` · ${escapeHtml(p.barrera)}` : "";
+        const isDeriv = p.categoria === "Derivados";
         return `<tr>
           <td>
             <div class="asset-cell">
               <span class="asset-avatar" style="border-color:${col}55; color:${col};">${escapeHtml(initials.slice(0,4))}</span>
               <div>
-                <div style="font-weight:500;">${escapeHtml(p.nombre)}</div>
-                <div class="mono" style="font-size:11px; color:var(--text-3);">${escapeHtml(p.ticker)} · ${escapeHtml(p.broker)}${p.fechaCompra ? ` · ${fmtDateEs(p.fechaCompra)}` : ""}${autoTag}${p.isAdjusted ? ` · base ${fmtQty(p.pnlCantidad)}` : ""}</div>
+                <div style="font-weight:500;">${escapeHtml(p.nombre)}${expBadge}</div>
+                <div class="mono" style="font-size:11px; color:var(--text-3);">${escapeHtml(p.ticker)} · ${escapeHtml(p.broker)}${p.fechaCompra ? ` · ${fmtDateEs(p.fechaCompra)}` : ""}${barreraTag}${autoTag}${p.isAdjusted ? ` · base ${fmtQty(p.pnlCantidad)}` : ""}</div>
               </div>
             </div>
           </td>
@@ -4585,6 +5221,7 @@ Reglas:
             <div class="row-actions">
               <button class="icon-btn" onclick="openPosModal('${p.id}')">Editar</button>
               <button class="icon-btn" onclick="openClosePosModal('${p.id}')">Vender</button>
+              ${isDeriv ? `<button class="icon-btn del" onclick="expireDerivativeAtZero('${p.id}')" title="Cerrar derivado vencido a 0 € (sin comisión de venta ni cobro en efectivo)">0 €</button>` : ""}
               <button class="icon-btn del" onclick="deletePosition('${p.id}')">Borrar</button>
             </div>
           </td>
@@ -4712,6 +5349,12 @@ Reglas:
       pushDeleteToSheets(id);
     };
 
+    function syncDerivFieldsVisibility() {
+      const cat = document.getElementById("posCategoria").value;
+      const hasVal = Boolean(document.getElementById("posVencimiento").value || document.getElementById("posBarrera").value);
+      document.getElementById("derivFieldsRow").style.display = (cat === "Derivados" || hasVal) ? "grid" : "none";
+    }
+
     window.openPosModal = function(id = null, addAmount = 0, defaultName = "", sourceTxId = "", defaultFecha = "") {
       const p = id ? portfolio.positions.find(x => x.id === id) : null;
       document.getElementById("posModalTitle").textContent = p ? (addAmount ? `Aportar a ${p.nombre}` : "Editar posición") : "Nueva posición";
@@ -4722,13 +5365,40 @@ Reglas:
       document.getElementById("posQuoteSymbol").value = p ? (p.quoteSymbol || "") : "";
       document.getElementById("posCategoria").value = p ? p.categoria : "Acciones Spot";
       document.getElementById("posBroker").value = p ? p.broker : "Trade Republic";
+      document.getElementById("posDivisa").value = p ? (p.divisa || "") : "";
+      document.getElementById("posVencimiento").value = p ? (p.vencimiento || "") : "";
+      document.getElementById("posBarrera").value = p ? (p.barrera || "") : "";
       document.getElementById("posCantidad").value = p ? p.cantidad : 1;
       document.getElementById("posFechaCompra").value = p ? (p.fechaCompra || "") : (defaultFecha || getTodayISO());
       document.getElementById("posPnlCantidad").value = (p && p.pnlCantidad) ? p.pnlCantidad : "";
       document.getElementById("posCoste").value = p ? (Math.round((p.coste + addAmount) * 100) / 100) : (addAmount || "");
       document.getElementById("posValor").value = p ? (Math.round((p.valorActual + addAmount) * 100) / 100) : (addAmount || "");
       document.getElementById("posNota").value = p ? (p.nota || "") : "";
+      syncDerivFieldsVisibility();
       document.getElementById("posModal").classList.add("open");
+    };
+
+    window.expireDerivativeAtZero = function(id) {
+      const p = portfolio.positions.find(x => x.id === id);
+      if (!p) return;
+      const loss = Math.round(Math.abs(p.coste) * 100) / 100;
+      if (!confirm(`¿Cerrar "${p.nombre}" como vencido a 0 €?\n\nSe registrará una pérdida realizada de −${loss.toFixed(2).replace(".", ",")} € (sin comisión de venta y sin modificar tu efectivo).`)) return;
+      portfolio.positions = portfolio.positions.filter(x => x.id !== p.id);
+      portfolio.realized.unshift({
+        id: uid("real"),
+        fecha: p.vencimiento || getTodayISO(),
+        nombre: `${p.nombre} (${p.ticker} · Vencido a 0)`,
+        tipo: "Venta cerrada",
+        importe: -loss,
+        cashFlow: 0,
+        addToCash: false,
+        creado_en: new Date().toISOString()
+      });
+      recordPortfolioSnapshot(false);
+      savePortfolioLocal();
+      renderAll();
+      pushPortfolioToSheets();
+      showPortToast(`Derivado cerrado a 0 €: <strong>${escapeHtml(p.nombre)}</strong> (<span class="neg sensitive">−${fmtEur(loss)}</span> realizado · sin efecto en efectivo).`, "ok");
     };
 
     window.deletePosition = function(id) {
@@ -5064,7 +5734,7 @@ Reglas:
         if (e.target === mb && mb.id !== "welcomeModal") mb.classList.remove("open");
       });
     });
-    window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAllModals(); });
+    window.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeAllModals(); hideTooltip(); } });
 
     document.getElementById("closeEntryModal").onclick = () => document.getElementById("entryModal").classList.remove("open");
     document.getElementById("cancelEntryBtn").onclick = () => document.getElementById("entryModal").classList.remove("open");
@@ -5175,18 +5845,50 @@ Reglas:
     document.getElementById("pillInversion").onclick = () => setCaptureMode("inversion");
     document.getElementById("pillIngreso").onclick = () => setCaptureMode("ingreso");
 
-    document.getElementById("donutModeCat").onclick = () => {
-      donutMode = "category";
-      document.getElementById("donutModeCat").className = "pill-choice active-neutral";
-      document.getElementById("donutModeAsset").className = "pill-choice";
+    function setDonutMode(mode) {
+      donutMode = mode;
+      document.getElementById("donutModeCat").className = "pill-choice" + (mode === "category" ? " active-neutral" : "");
+      document.getElementById("donutModeAsset").className = "pill-choice" + (mode === "asset" ? " active-neutral" : "");
+      document.getElementById("donutModeCurr").className = "pill-choice" + (mode === "currency" ? " active-neutral" : "");
+      document.getElementById("donutModeBroker").className = "pill-choice" + (mode === "broker" ? " active-neutral" : "");
       renderPortDonut(getPortfolioMetrics());
+    }
+    document.getElementById("donutModeCat").onclick = () => setDonutMode("category");
+    document.getElementById("donutModeAsset").onclick = () => setDonutMode("asset");
+    document.getElementById("donutModeCurr").onclick = () => setDonutMode("currency");
+    document.getElementById("donutModeBroker").onclick = () => setDonutMode("broker");
+
+    document.getElementById("pnlModeOpen").onclick = () => {
+      pnlContribMode = "open";
+      document.getElementById("pnlModeOpen").className = "pill-choice active-neutral";
+      document.getElementById("pnlModeAll").className = "pill-choice";
+      renderPnlContribChart(getPortfolioMetrics());
     };
-    document.getElementById("donutModeAsset").onclick = () => {
-      donutMode = "asset";
-      document.getElementById("donutModeAsset").className = "pill-choice active-neutral";
-      document.getElementById("donutModeCat").className = "pill-choice";
-      renderPortDonut(getPortfolioMetrics());
+    document.getElementById("pnlModeAll").onclick = () => {
+      pnlContribMode = "all";
+      document.getElementById("pnlModeAll").className = "pill-choice active-neutral";
+      document.getElementById("pnlModeOpen").className = "pill-choice";
+      renderPnlContribChart(getPortfolioMetrics());
     };
+
+    document.getElementById("fiscalYearPills").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-fy]");
+      if (!btn) return;
+      fiscalYear = parseInt(btn.dataset.fy, 10) || fiscalYear;
+      renderFiscalPanel(getPortfolioMetrics());
+    });
+
+    document.getElementById("rebalAmountInput").oninput = () => {
+      config.rebalAmount = Math.max(0, parseFloat(document.getElementById("rebalAmountInput").value) || 0);
+      saveConfig();
+      renderRebalancePanel(getPortfolioMetrics());
+    };
+    document.getElementById("rebalCoreTargetInput").oninput = () => {
+      config.rebalCoreTarget = Math.max(0, Math.min(100, parseFloat(document.getElementById("rebalCoreTargetInput").value) || 0));
+      saveConfig();
+      renderRebalancePanel(getPortfolioMetrics());
+    };
+    document.getElementById("posCategoria").onchange = syncDerivFieldsVisibility;
 
     function setPortHistMode(mode) {
       portHistMode = mode;
@@ -5271,6 +5973,9 @@ Reglas:
         quoteSymbol: document.getElementById("posQuoteSymbol").value,
         categoria: document.getElementById("posCategoria").value,
         broker: document.getElementById("posBroker").value,
+        divisa: document.getElementById("posDivisa").value,
+        vencimiento: document.getElementById("posVencimiento").value,
+        barrera: document.getElementById("posBarrera").value,
         cantidad: document.getElementById("posCantidad").value,
         fechaCompra: document.getElementById("posFechaCompra").value,
         pnlCantidad: document.getElementById("posPnlCantidad").value,
