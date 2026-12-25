@@ -1068,6 +1068,163 @@
       .mnav-btn.mnav-primary { color: var(--gold); }
     }
 
+    /* Period Mode Toggle (Mes | Año) */
+    .period-nav-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .period-toggle {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .ptog-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-3);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .ptog-btn:hover { color: var(--text); }
+    .ptog-btn.active {
+      background: var(--brand-soft);
+      color: var(--text);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 65%, transparent);
+    }
+
+    /* Recurring Templates Compact Card */
+    .recurring-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 16px;
+      margin-bottom: 18px;
+      box-shadow: inset 0 1px 0 var(--card-highlight);
+    }
+    .recurring-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .recurring-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .rec-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text);
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .rec-chip.pending {
+      cursor: pointer;
+    }
+    .rec-chip.pending:hover {
+      border-color: var(--brand);
+      background: var(--brand-soft);
+    }
+    .rec-chip.done {
+      opacity: 0.72;
+      border-color: color-mix(in srgb, var(--green) 35%, var(--border));
+    }
+    .rec-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .rec-plus {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--brand);
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: var(--brand-soft);
+    }
+    .rec-check {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--green);
+    }
+    .rec-list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    /* Category Budgets Progress Bars */
+    .cat-budgets-wrap {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .cat-budget-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .cat-budget-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 11.5px;
+    }
+    .cat-budget-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+    .cat-budget-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+    .budget-input-row {
+      display: grid;
+      grid-template-columns: 1fr 120px 110px;
+      gap: 10px;
+      align-items: center;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    @media (max-width: 520px) {
+      .budget-input-row { grid-template-columns: 1fr 100px; }
+      .budget-ref-col { display: none; }
+    }
+
     #donutModePills, #fiscalYearPills, #pnlModePills { gap: 4px; }
     #donutModePills .pill-choice, #fiscalYearPills .pill-choice, #pnlModePills .pill-choice {
       padding: 4px 8px;
@@ -1412,10 +1569,16 @@
         </nav>
       </div>
       <div class="topbar-controls">
-        <div class="month-nav" id="monthNavWrap">
-          <button id="prevMonth" title="Mes anterior">‹</button>
-          <span class="month-label" id="monthLabel">DIC 2026</span>
-          <button id="nextMonth" title="Mes siguiente">›</button>
+        <div class="period-nav-group" id="monthNavWrap">
+          <div class="period-toggle" id="periodToggle" title="Alternar vista Mensual o Anual">
+            <button class="ptog-btn active" id="modeMesBtn" type="button">Mes</button>
+            <button class="ptog-btn" id="modeAnoBtn" type="button">Año</button>
+          </div>
+          <div class="month-nav">
+            <button id="prevMonth" title="Periodo anterior">‹</button>
+            <span class="month-label" id="monthLabel">DIC 2026</span>
+            <button id="nextMonth" title="Periodo siguiente">›</button>
+          </div>
         </div>
         <button class="sync-pill" id="syncBtn" title="Sincronizar con Google Sheets">
           <span class="sync-dot"></span>
@@ -1499,6 +1662,21 @@
         </div>
       </section>
 
+      <!-- Recurring Templates 1-Click Bar -->
+      <section class="recurring-card" id="recurringCard">
+        <div class="recurring-head">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="capture-title" style="margin:0;">Plantillas recurrentes (fijos y DCA)</span>
+            <span class="mono" style="font-size:11px; color:var(--text-3);" id="recurringStatusText"></span>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-primary hidden" id="applyAllRecBtn" type="button">Aplicar pendientes</button>
+            <button class="btn" id="openRecModalBtn" type="button">⚙ Plantillas</button>
+          </div>
+        </div>
+        <div class="recurring-chips" id="recurringChips"></div>
+      </section>
+
       <!-- 4 Thesis Diagnostic Cards -->
       <section class="thesis-grid" id="thesisGrid"></section>
 
@@ -1511,8 +1689,8 @@
         <article class="card">
           <div class="chart-header">
             <div>
-              <h3 class="chart-title">Flujo de caja mensual</h3>
-              <div class="chart-sub">Ingresos, gasto consumo, inversión y liquidez</div>
+              <h3 class="chart-title" id="cfChartTitle">Flujo de caja mensual</h3>
+              <div class="chart-sub" id="cfChartSub">Ingresos, gasto consumo, inversión y liquidez</div>
             </div>
             <div class="chart-legend">
               <span class="legend-item"><span class="swatch" style="background:var(--brand)"></span>Real</span>
@@ -1529,11 +1707,13 @@
         <article class="card">
           <div class="chart-header">
             <div>
-              <h3 class="chart-title">Distribución de gasto consumo</h3>
-              <div class="chart-sub">Peso sobre gastos del mes y % sobre ingresos base</div>
+              <h3 class="chart-title" id="catChartTitle">Distribución de gasto consumo</h3>
+              <div class="chart-sub" id="catChartSub">Peso sobre gastos del mes y % sobre ingresos base</div>
             </div>
+            <button class="btn" id="openBudgetsBtn" type="button" style="padding:4px 9px; font-size:11px;">⚙ Topes</button>
           </div>
           <div class="svg-wrap" id="chartCategories"></div>
+          <div id="catBudgetsWrap"></div>
           <details class="data-toggle">
             <summary>▸ Datos</summary>
             <div id="dataCategories"></div>
@@ -1543,10 +1723,10 @@
         <article class="card">
           <div class="chart-header">
             <div>
-              <h3 class="chart-title">Ritmo diario de gasto</h3>
-              <div class="chart-sub">Barras sólidas hasta hoy · barra hueca de margen diario</div>
+              <h3 class="chart-title" id="dailyChartTitle">Ritmo diario de gasto</h3>
+              <div class="chart-sub" id="dailyChartSub">Barras sólidas hasta hoy · barra hueca de margen diario</div>
             </div>
-            <div class="chart-legend">
+            <div class="chart-legend" id="dailyChartLegend">
               <span class="legend-item"><span class="swatch" style="background:var(--red)"></span>Sobre techo</span>
               <span class="legend-item"><span class="swatch hollow"></span>Límite/día</span>
             </div>
@@ -1561,8 +1741,8 @@
         <article class="card">
           <div class="chart-header">
             <div>
-              <h3 class="chart-title">Histórico últimos 6 meses</h3>
-              <div class="chart-sub">Gasto consumo, aportado a inversión y ahorro neto</div>
+              <h3 class="chart-title" id="histChartTitle">Histórico últimos 6 meses</h3>
+              <div class="chart-sub" id="histChartSub">Gasto consumo, aportado a inversión y ahorro neto</div>
             </div>
             <div class="chart-legend">
               <span class="legend-item"><span class="swatch" style="background:var(--orange)"></span>Gasto</span>
@@ -1579,13 +1759,15 @@
       </section>
 
       <!-- Timeline -->
-      <h2 class="section-title">El mes hasta ahora, y qué vigilar</h2>
-      <section class="timeline-card">
-        <div class="svg-wrap" id="chartTimeline"></div>
-      </section>
+      <div id="timelineSection">
+        <h2 class="section-title">El mes hasta ahora, y qué vigilar</h2>
+        <section class="timeline-card">
+          <div class="svg-wrap" id="chartTimeline"></div>
+        </section>
+      </div>
 
       <!-- Ledger -->
-      <h2 class="section-title">Libro mayor del mes</h2>
+      <h2 class="section-title" id="ledgerTitle">Libro mayor del mes</h2>
       <section>
         <div class="ledger-controls">
           <div class="ledger-filters">
@@ -2426,6 +2608,89 @@
     </div>
   </div>
 
+
+  <!-- Modal 8: Recurring Templates Manager -->
+  <div class="modal-backdrop" id="recurringModal">
+    <div class="modal modal-wide">
+      <div class="modal-head">
+        <h3>Plantillas recurrentes (fijos y DCA)</h3>
+        <button class="btn" id="closeRecModal" type="button">Cerrar</button>
+      </div>
+      <p style="color:var(--text-2); margin-top:0; font-size:13px;">
+        Define tus gastos fijos (gimnasio, suscripciones, alquiler) o tus aportaciones mensuales de inversión (DCA) para registrarlos en 1 clic cada mes. Se sincronizan con Google Sheets.
+      </p>
+
+      <form id="recForm" class="hist-box">
+        <input type="hidden" id="recEditId" />
+        <div class="card-kicker" style="margin-bottom:10px;" id="recFormKicker">NUEVA PLANTILLA RECURRENTE</div>
+        <div class="field-row">
+          <div class="field">
+            <label>Tipo</label>
+            <select class="input" id="recTipo" required>
+              <option value="gasto">Gasto fijo / Suscripción</option>
+              <option value="inversion">Inversión (DCA mensual)</option>
+              <option value="ingreso">Ingreso recurrente extra</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Comercio / Activo</label>
+            <input class="input" id="recComercio" type="text" placeholder="Ej. Gimnasio, Spotify, Fidelity S&P 500..." required />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Categoría</label>
+            <select class="input" id="recCategoria"></select>
+          </div>
+          <div class="field-row" style="gap:8px;">
+            <div class="field" style="margin-bottom:0;">
+              <label>Importe (€)</label>
+              <input class="input mono" id="recImporte" type="number" step="0.01" min="0.01" placeholder="0.00" required />
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>Día del mes</label>
+              <input class="input mono" id="recDia" type="number" step="1" min="1" max="28" value="1" required />
+            </div>
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label>Concepto breve (opcional)</label>
+          <input class="input" id="recConcepto" type="text" placeholder="Ej. Cuota mensual o aportación periódica" />
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button class="btn hidden" type="button" id="cancelRecEditBtn">Cancelar edición</button>
+          <button class="btn btn-primary" type="submit" id="saveRecBtn">+ Añadir plantilla</button>
+        </div>
+      </form>
+
+      <div class="card-kicker" style="margin:12px 0 8px;">PLANTILLAS GUARDADAS</div>
+      <div id="recModalList" style="display:flex; flex-direction:column; gap:7px; max-height:36vh; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- Modal 9: Category Budgets (Topes mensuales) -->
+  <div class="modal-backdrop" id="budgetsModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Topes mensuales por categoría</h3>
+        <button class="btn" id="closeBudgetsModal" type="button">Cerrar</button>
+      </div>
+      <p style="color:var(--text-2); margin-top:0; font-size:13px;">
+        Fija un límite mensual (€) opcional en las partidas que quieras vigilar. Déjalo vacío en las categorías sin tope. En la vista <strong>Año</strong> el tope se escala automáticamente por los meses transcurridos.
+      </p>
+      <form id="budgetsForm">
+        <div id="budgetsInputsList" style="display:flex; flex-direction:column; gap:7px; max-height:52vh; overflow-y:auto; margin-bottom:16px;"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-danger" type="button" id="clearBudgetsBtn">Quitar topes</button>
+          <div style="display:flex; gap:8px;">
+            <button class="btn" type="button" id="cancelBudgetsBtn">Cancelar</button>
+            <button class="btn btn-primary" type="submit">Guardar topes</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     const APPS_SCRIPT_CODE = "/**\n * Fintelec \u00b7 powered by IGR Data\n * Google Apps Script Backend v4.2\n * (Movimientos + Cartera + Precios Diarios sin errores de idioma + Reconstrucci\u00f3n Hist\u00f3rica)\n */\n\nconst SECRET_TOKEN = \"CAMBIA-ESTA-CLAVE-SECRETA\"; // <-- Pon aqu\u00ed tu misma clave de Ajustes en Fintelec\n\nconst SHEET_TX = \"Movimientos\";\nconst SHEET_PORT = \"Cartera\";\nconst SHEET_PRICES = \"Precios\";\nconst SHEET_HIST = \"Historico_Tmp\";\n\nfunction getSS() {\n  return SpreadsheetApp.getActiveSpreadsheet();\n}\n\nfunction getOrCreateTxSheet() {\n  const ss = getSS();\n  let sh = ss.getSheetByName(SHEET_TX);\n  if (!sh) {\n    sh = ss.insertSheet(SHEET_TX);\n    sh.appendRow([\"id\", \"fecha\", \"tipo\", \"comercio\", \"concepto\", \"categoria\", \"importe\", \"nota\", \"creado_en\"]);\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction getOrCreatePortfolioSheet() {\n  const ss = getSS();\n  let sh = ss.getSheetByName(SHEET_PORT);\n  if (!sh) {\n    sh = ss.insertSheet(SHEET_PORT);\n    sh.getRange(\"A1:B1\").setValues([[\"key\", \"json\"]]);\n    sh.getRange(\"A2:B2\").setValues([[\"portfolio_v1\", \"\"]]);\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction readPortfolioObj() {\n  const sh = getOrCreatePortfolioSheet();\n  const raw = sh.getRange(\"B2\").getValue();\n  if (!raw) return null;\n  try { return JSON.parse(raw); } catch (e) { return null; }\n}\n\nfunction writePortfolioObj(obj) {\n  const sh = getOrCreatePortfolioSheet();\n  obj.updatedAt = new Date().toISOString();\n  sh.getRange(\"A2\").setValue(\"portfolio_v1\");\n  sh.getRange(\"B2\").setValue(JSON.stringify(obj));\n}\n\nfunction readAllTx() {\n  const sh = getOrCreateTxSheet();\n  const values = sh.getDataRange().getValues();\n  if (values.length <= 1) return [];\n  const headers = values[0].map(String);\n  const items = [];\n  for (let i = 1; i < values.length; i++) {\n    const row = values[i];\n    if (!row[0]) continue;\n    const obj = {};\n    headers.forEach((h, idx) => {\n      let v = row[idx];\n      if (h === \"fecha\" && v instanceof Date) {\n        v = Utilities.formatDate(v, Session.getScriptTimeZone(), \"yyyy-MM-dd\");\n      }\n      obj[h] = v;\n    });\n    items.push(obj);\n  }\n  return items;\n}\n\nfunction upsertTx(item) {\n  const sh = getOrCreateTxSheet();\n  const values = sh.getDataRange().getValues();\n  const rowData = [\n    String(item.id || \"\"),\n    String(item.fecha || \"\"),\n    String(item.tipo || \"gasto\"),\n    String(item.comercio || \"\"),\n    String(item.concepto || \"\"),\n    String(item.categoria || \"Otros\"),\n    Number(item.importe) || 0,\n    String(item.nota || \"\"),\n    String(item.creado_en || new Date().toISOString())\n  ];\n  for (let i = 1; i < values.length; i++) {\n    if (String(values[i][0]) === rowData[0]) {\n      sh.getRange(i + 1, 1, 1, rowData.length).setValues([rowData]);\n      return;\n    }\n  }\n  sh.appendRow(rowData);\n}\n\nfunction deleteTx(id) {\n  const sh = getOrCreateTxSheet();\n  const values = sh.getDataRange().getValues();\n  for (let i = values.length - 1; i >= 1; i--) {\n    if (String(values[i][0]) === String(id)) {\n      sh.deleteRow(i + 1);\n    }\n  }\n}\n\n/**\n * Detecta en vivo si la hoja usa ';' (Espa\u00f1a/Europa) o ',' (EE.UU./UK) como separador de f\u00f3rmulas\n */\nfunction detectFormulaSeparator(sh) {\n  const probe = sh.getRange(\"Z1\");\n  try {\n    probe.setFormula(\"=SUM(1;1)\");\n    SpreadsheetApp.flush();\n    const val = probe.getValue();\n    probe.clearContent();\n    if (val === 2) return \";\";\n  } catch (e) {\n    try { probe.clearContent(); } catch (_) {}\n  }\n  return \",\";\n}\n\n/**\n * Convierte s\u00edmbolos de Google Finance a su equivalente en Yahoo Finance\n */\nfunction toYahooSymbol(quoteSymbol) {\n  const s = String(quoteSymbol || \"\").trim();\n  if (!s) return \"\";\n  if (s.toUpperCase().startsWith(\"YF:\")) return s.slice(3).trim();\n  const up = s.toUpperCase();\n  if (up === \"CURRENCY:BTCEUR\") return \"BTC-EUR\";\n  if (up === \"CURRENCY:ETHEUR\") return \"ETH-EUR\";\n  if (up === \"CURRENCY:SOLEUR\") return \"SOL-EUR\";\n  if (up === \"CURRENCY:USDEUR\") return \"EUR=X\";\n  if (up === \"CURRENCY:CADEUR\") return \"CADEUR=X\";\n  if (up.indexOf(\":\") > 0) {\n    const parts = s.split(\":\");\n    const ex = parts[0].toUpperCase();\n    const tk = parts[1].trim();\n    if (ex === \"NYSE\" || ex === \"NASDAQ\" || ex === \"NYSEARCA\" || ex === \"NYSEAMERICAN\") return tk;\n    if (ex === \"AMS\" || ex === \"EPA\") return tk + (ex === \"AMS\" ? \".AS\" : \".PA\");\n    if (ex === \"TSE\" || ex === \"TSX\") return tk + \".TO\";\n    if (ex === \"BME\") return tk + \".MC\";\n    if (ex === \"ETR\" || ex === \"FRA\") return tk + (ex === \"ETR\" ? \".DE\" : \".F\");\n    if (ex === \"LON\") return tk + \".L\";\n    if (ex === \"BIT\") return tk + \".MI\";\n    if (ex === \"SWX\") return tk + \".SW\";\n    return tk;\n  }\n  return s;\n}\n\n/**\n * Obtiene precio diario actual en divisa nativa de Yahoo Finance\n */\nfunction fetchYahooPriceEur(yfSymbol) {\n  try {\n    const url = \"https://query1.finance.yahoo.com/v8/finance/chart/\" + encodeURIComponent(yfSymbol) + \"?interval=1d&range=5d\";\n    const resp = UrlFetchApp.fetch(url, {\n      muteHttpExceptions: true,\n      headers: { \"User-Agent\": \"Mozilla/5.0\" }\n    });\n    if (resp.getResponseCode() !== 200) return null;\n    const data = JSON.parse(resp.getContentText());\n    const meta = data && data.chart && data.chart.result && data.chart.result[0] && data.chart.result[0].meta;\n    if (!meta || !meta.regularMarketPrice) return null;\n    return {\n      price: Number(meta.regularMarketPrice),\n      currency: String(meta.currency || \"EUR\").toUpperCase()\n    };\n  } catch (e) {\n    return null;\n  }\n}\n\n/**\n * Descarga serie diaria hist\u00f3rica { currency, prices: { \"YYYY-MM-DD\": close } } desde Yahoo Finance\n */\nfunction fetchYahooHistory(yfSymbol, startDateObj, endDateObj) {\n  try {\n    const p1 = Math.floor((startDateObj.getTime() - 7 * 86400000) / 1000);\n    const p2 = Math.floor((endDateObj.getTime() + 2 * 86400000) / 1000);\n    const url = \"https://query1.finance.yahoo.com/v8/finance/chart/\" + encodeURIComponent(yfSymbol) +\n      \"?period1=\" + p1 + \"&period2=\" + p2 + \"&interval=1d\";\n    const resp = UrlFetchApp.fetch(url, {\n      muteHttpExceptions: true,\n      headers: { \"User-Agent\": \"Mozilla/5.0\" }\n    });\n    if (resp.getResponseCode() !== 200) return null;\n    const data = JSON.parse(resp.getContentText());\n    const result = data && data.chart && data.chart.result && data.chart.result[0];\n    if (!result || !result.timestamp || !result.indicators || !result.indicators.quote || !result.indicators.quote[0]) {\n      return null;\n    }\n    const tz = Session.getScriptTimeZone();\n    const ts = result.timestamp;\n    const closes = result.indicators.quote[0].close || [];\n    const cur = String((result.meta && result.meta.currency) || \"EUR\").toUpperCase();\n    const map = {};\n    for (let i = 0; i < ts.length; i++) {\n      const c = Number(closes[i]);\n      if (!isNaN(c) && c > 0) {\n        const dStr = Utilities.formatDate(new Date(ts[i] * 1000), tz, \"yyyy-MM-dd\");\n        map[dStr] = c;\n      }\n    }\n    return { currency: cur, prices: map };\n  } catch (e) {\n    return null;\n  }\n}\n\n/**\n * Busca el precio m\u00e1s reciente en un mapa { \"YYYY-MM-DD\": val } para fecha <= targetIso\n */\nfunction lookupPriceOnDate(priceMap, targetIso) {\n  if (!priceMap) return null;\n  if (priceMap[targetIso] > 0) return priceMap[targetIso];\n  const keys = Object.keys(priceMap).sort();\n  if (!keys.length) return null;\n  let last = null;\n  for (let i = 0; i < keys.length; i++) {\n    if (keys[i] <= targetIso) last = priceMap[keys[i]];\n    else break;\n  }\n  return last !== null ? last : priceMap[keys[0]];\n}\n\n/**\n * Convierte un precio nativo a EUR usando fxUsdEur / fxCadEur / fxGbpEur\n */\nfunction convertToEur(price, currency, fx) {\n  const cur = String(currency || \"EUR\").toUpperCase();\n  if (cur === \"USD\") return price * fx.USD;\n  if (cur === \"CAD\") return price * fx.CAD;\n  if (cur === \"GBP\") return price * fx.GBP;\n  if (cur === \"GBX\" || cur === \"GBP0.01\") return (price / 100) * fx.GBP;\n  if (cur === \"CHF\") return price * fx.CHF;\n  return price;\n}\n\n/**\n * Actualiza diariamente el valorActual de las posiciones que tengan quoteSymbol.\n * Usa Yahoo Finance en JavaScript puro (inmune a errores de idioma en Sheets) y\n * deja GOOGLEFINANCE con separador autodetectado \u00fanicamente como respaldo.\n */\nfunction actualizarPreciosDiarios() {\n  const portfolio = readPortfolioObj();\n  if (!portfolio || !Array.isArray(portfolio.positions) || !portfolio.positions.length) {\n    return { updated: 0, skipped: 0, portfolio: portfolio };\n  }\n\n  const ss = getSS();\n  let sh = ss.getSheetByName(SHEET_PRICES);\n  if (!sh) sh = ss.insertSheet(SHEET_PRICES);\n  sh.clear();\n\n  // 1. Obtener tipos de cambio reales v\u00eda Yahoo Finance (sin f\u00f3rmulas propensas a #ERROR!)\n  const fxUsdRes = fetchYahooPriceEur(\"EUR=X\");\n  const fxCadRes = fetchYahooPriceEur(\"CADEUR=X\");\n  const fxGbpRes = fetchYahooPriceEur(\"GBPEUR=X\");\n  const fxChfRes = fetchYahooPriceEur(\"CHFEUR=X\");\n  const fx = {\n    USD: (fxUsdRes && fxUsdRes.price > 0) ? fxUsdRes.price : 0.92,\n    CAD: (fxCadRes && fxCadRes.price > 0) ? fxCadRes.price : 0.66,\n    GBP: (fxGbpRes && fxGbpRes.price > 0) ? fxGbpRes.price : 1.18,\n    CHF: (fxChfRes && fxChfRes.price > 0) ? fxChfRes.price : 1.06\n  };\n\n  // 2. Consultar cotizaciones v\u00eda Yahoo Finance primero\n  const priceMap = {}; // id -> { nativePrice, currency, priceEur, source }\n  const gfFallback = [];\n\n  portfolio.positions.forEach(p => {\n    const sym = String(p.quoteSymbol || \"\").trim();\n    if (!sym || !(Number(p.cantidad) > 0)) return;\n    const yfSym = toYahooSymbol(sym);\n    const res = yfSym ? fetchYahooPriceEur(yfSym) : null;\n    if (res && res.price > 0) {\n      const pEur = convertToEur(res.price, res.currency, fx);\n      priceMap[p.id] = {\n        nativePrice: res.price,\n        currency: res.currency,\n        priceEur: pEur,\n        source: \"Yahoo\"\n      };\n    } else if (!sym.toUpperCase().startsWith(\"YF:\")) {\n      gfFallback.push(p);\n    }\n  });\n\n  // 3. Respaldo con GOOGLEFINANCE solo si alg\u00fan ticker fall\u00f3 en Yahoo (con separador autodetectado)\n  if (gfFallback.length > 0) {\n    const sep = detectFormulaSeparator(sh);\n    const tmpFormulas = gfFallback.map(p => {\n      const sym = String(p.quoteSymbol).trim();\n      const isEur = sym.toUpperCase().endsWith(\"EUR\");\n      return [\n        `=GOOGLEFINANCE(\"${sym}\"${sep}\"price\")`,\n        isEur ? \"EUR\" : `=GOOGLEFINANCE(\"${sym}\"${sep}\"currency\")`\n      ];\n    });\n    sh.getRange(3, 8, tmpFormulas.length, 2).setValues(tmpFormulas);\n    SpreadsheetApp.flush();\n    Utilities.sleep(1800);\n    SpreadsheetApp.flush();\n\n    const vals = sh.getRange(3, 8, tmpFormulas.length, 2).getValues();\n    gfFallback.forEach((p, idx) => {\n      const pNat = Number(vals[idx][0]);\n      const cur = String(vals[idx][1] || \"EUR\").toUpperCase();\n      if (!isNaN(pNat) && pNat > 0) {\n        const cleanCur = (cur.length === 3 && cur.indexOf(\"#\") < 0) ? cur : \"EUR\";\n        priceMap[p.id] = {\n          nativePrice: pNat,\n          currency: cleanCur,\n          priceEur: convertToEur(pNat, cleanCur, fx),\n          source: \"GoogleFinance\"\n        };\n      }\n    });\n    sh.getRange(3, 8, tmpFormulas.length, 2).clearContent();\n  }\n\n  // 4. Escribir tabla limpia (solo valores num\u00e9ricos, sin #ERROR!) en la pesta\u00f1a Precios\n  sh.getRange(\"A1:F1\").setValues([[\"FX_USDEUR\", fx.USD, \"FX_CADEUR\", fx.CAD, \"Actualizado\", new Date()]]);\n  sh.getRange(\"A2:G2\").setValues([[\"posId\", \"quoteSymbol\", \"precio_nativo\", \"divisa\", \"precio_eur\", \"cantidad\", \"fuente\"]]);\n\n  const outRows = [];\n  let updated = 0;\n  let skipped = 0;\n  let totalValue = 0;\n  let totalCost = 0;\n\n  portfolio.positions.forEach(p => {\n    const info = priceMap[p.id];\n    if (info && info.priceEur > 0 && Number(p.cantidad) > 0) {\n      p.valorActual = Math.round(info.priceEur * Number(p.cantidad) * 100) / 100;\n      updated++;\n      outRows.push([\n        p.id,\n        String(p.quoteSymbol || \"\"),\n        Math.round(info.nativePrice * 10000) / 10000,\n        info.currency,\n        Math.round(info.priceEur * 10000) / 10000,\n        Number(p.cantidad),\n        info.source\n      ]);\n    } else {\n      skipped++;\n      if (String(p.quoteSymbol || \"\").trim()) {\n        outRows.push([p.id, String(p.quoteSymbol), \"\", \"\", \"\", Number(p.cantidad) || 0, \"Sin datos (conservado)\"]);\n      }\n    }\n    totalValue += Number(p.valorActual) || 0;\n    totalCost += Number(p.coste) || 0;\n  });\n\n  if (outRows.length > 0) {\n    sh.getRange(3, 1, outRows.length, 7).setValues(outRows);\n  }\n\n  const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), \"yyyy-MM-dd\");\n  portfolio.snapshots = Array.isArray(portfolio.snapshots) ? portfolio.snapshots : [];\n  const idx = portfolio.snapshots.findIndex(s => s.fecha === today);\n  const existingEf = (idx >= 0 && typeof portfolio.snapshots[idx].efectivo === \"number\")\n    ? portfolio.snapshots[idx].efectivo\n    : undefined;\n  let spBench = (idx >= 0 && typeof portfolio.snapshots[idx].sp500 === \"number\")\n    ? portfolio.snapshots[idx].sp500\n    : undefined;\n  const spPos = portfolio.positions.find(p =>\n    p.id === \"pos_sp500\" ||\n    String(p.quoteSymbol || \"\").toUpperCase().indexOf(\"0P0001CLDM\") >= 0 ||\n    String(p.ticker || \"\").toUpperCase() === \"IE00BYX5MX67\"\n  );\n  if (spPos && priceMap[spPos.id] && priceMap[spPos.id].priceEur > 0) {\n    spBench = Math.round(priceMap[spPos.id].priceEur * 10000) / 10000;\n  } else {\n    const spRes = fetchYahooPriceEur(\"0P0001CLDM.F\");\n    if (spRes && spRes.price > 0) {\n      spBench = Math.round(convertToEur(spRes.price, spRes.currency, fx) * 10000) / 10000;\n    }\n  }\n  const snap = {\n    fecha: today,\n    valor: Math.round(totalValue * 100) / 100,\n    coste: Math.round(totalCost * 100) / 100\n  };\n  if (typeof existingEf === \"number\") snap.efectivo = existingEf;\n  if (typeof spBench === \"number\" && spBench > 0) snap.sp500 = spBench;\n  if (idx >= 0) portfolio.snapshots[idx] = snap;\n  else portfolio.snapshots.push(snap);\n  portfolio.snapshots.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\n  portfolio.lastPriceSync = new Date().toISOString();\n\n  writePortfolioObj(portfolio);\n  return { updated: updated, skipped: skipped, portfolio: portfolio };\n}\n\n/**\n * Reconstruye la serie hist\u00f3rica diaria de la cartera desde startDateStr hasta hoy\n * respetando la fechaCompra de cada posici\u00f3n y usando Yahoo Finance + respaldo Google Finance.\n */\nfunction reconstruirHistorico(startDateStr) {\n  const portfolio = readPortfolioObj();\n  if (!portfolio || !Array.isArray(portfolio.positions) || !portfolio.positions.length) {\n    return { days: 0, startDate: startDateStr || \"\", portfolio: portfolio };\n  }\n\n  const tz = Session.getScriptTimeZone();\n  const todayObj = new Date();\n  const todayIso = Utilities.formatDate(todayObj, tz, \"yyyy-MM-dd\");\n\n  let startIso = String(startDateStr || \"\").slice(0, 10);\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(startIso)) {\n    const dated = portfolio.positions\n      .map(p => String(p.fechaCompra || \"\").slice(0, 10))\n      .filter(d => /^\\d{4}-\\d{2}-\\d{2}$/.test(d))\n      .sort();\n    const fallbackObj = new Date(todayObj.getTime() - 45 * 86400000);\n    startIso = dated.length ? dated[0] : Utilities.formatDate(fallbackObj, tz, \"yyyy-MM-dd\");\n  }\n\n  const minAllowedObj = new Date(todayObj.getTime() - 180 * 86400000);\n  const minAllowedIso = Utilities.formatDate(minAllowedObj, tz, \"yyyy-MM-dd\");\n  if (startIso < minAllowedIso) startIso = minAllowedIso;\n  if (startIso > todayIso) startIso = todayIso;\n\n  const startParts = startIso.split(\"-\").map(Number);\n  const startDateObj = new Date(startParts[0], startParts[1] - 1, startParts[2]);\n\n  // 1. Descargar tipos de cambio hist\u00f3ricos\n  const fxUsdHist = fetchYahooHistory(\"EUR=X\", startDateObj, todayObj);\n  const fxCadHist = fetchYahooHistory(\"CADEUR=X\", startDateObj, todayObj);\n  const fxUsdMap = (fxUsdHist && fxUsdHist.prices) ? fxUsdHist.prices : {};\n  const fxCadMap = (fxCadHist && fxCadHist.prices) ? fxCadHist.prices : {};\n\n  let spotUsdEur = 0.92;\n  let spotCadEur = 0.66;\n  const priceSh = getSS().getSheetByName(SHEET_PRICES);\n  if (priceSh) {\n    const u = Number(priceSh.getRange(\"B1\").getValue());\n    const c = Number(priceSh.getRange(\"D1\").getValue());\n    if (!isNaN(u) && u > 0) spotUsdEur = u;\n    if (!isNaN(c) && c > 0) spotCadEur = c;\n  }\n\n  // 2. Descargar series hist\u00f3ricas por posici\u00f3n\n  const histByPos = {};\n  const gfFallback = [];\n\n  portfolio.positions.forEach(p => {\n    const sym = String(p.quoteSymbol || \"\").trim();\n    if (!sym || !(Number(p.cantidad) > 0)) return;\n    const yfSym = toYahooSymbol(sym);\n    const res = yfSym ? fetchYahooHistory(yfSym, startDateObj, todayObj) : null;\n    if (res && Object.keys(res.prices).length > 0) {\n      histByPos[p.id] = res;\n    } else if (!sym.toUpperCase().startsWith(\"YF:\")) {\n      gfFallback.push(p);\n    }\n  });\n\n  if (gfFallback.length > 0) {\n    const ss = getSS();\n    let hsh = ss.getSheetByName(SHEET_HIST);\n    if (!hsh) hsh = ss.insertSheet(SHEET_HIST);\n    hsh.clear();\n    const sep = detectFormulaSeparator(hsh);\n\n    const sY = startParts[0], sM = startParts[1], sD = startParts[2];\n    gfFallback.forEach((p, idx) => {\n      const col = idx * 3 + 1;\n      const sym = String(p.quoteSymbol).trim();\n      const isEur = sym.toUpperCase().endsWith(\"EUR\");\n      hsh.getRange(1, col).setValue(p.id);\n      hsh.getRange(1, col + 1).setValue(isEur ? \"EUR\" : `=GOOGLEFINANCE(\"${sym}\"${sep}\"currency\")`);\n      hsh.getRange(2, col).setFormula(`=GOOGLEFINANCE(\"${sym}\"${sep}\"price\"${sep}DATE(${sY}${sep}${sM}${sep}${sD})${sep}TODAY()${sep}\"DAILY\")`);\n    });\n    SpreadsheetApp.flush();\n    Utilities.sleep(2500);\n    SpreadsheetApp.flush();\n\n    const maxR = hsh.getLastRow();\n    if (maxR >= 3) {\n      gfFallback.forEach((p, idx) => {\n        const col = idx * 3 + 1;\n        const curRaw = String(hsh.getRange(1, col + 1).getValue() || \"EUR\").toUpperCase();\n        const cur = (curRaw.length === 3 && curRaw.indexOf(\"#\") < 0) ? curRaw : \"EUR\";\n        const block = hsh.getRange(3, col, maxR - 2, 2).getValues();\n        const map = {};\n        block.forEach(row => {\n          if (row[0] instanceof Date && Number(row[1]) > 0) {\n            const dIso = Utilities.formatDate(row[0], tz, \"yyyy-MM-dd\");\n            map[dIso] = Number(row[1]);\n          }\n        });\n        if (Object.keys(map).length > 0) {\n          histByPos[p.id] = { currency: cur, prices: map };\n        }\n      });\n    }\n  }\n\n  // 3. Conservar efectivo existente por fecha y fotos anteriores a startIso\n  const prevSnaps = Array.isArray(portfolio.snapshots) ? portfolio.snapshots : [];\n  const existingEfectivoByDate = {};\n  const preservedOlder = [];\n  prevSnaps.forEach(s => {\n    if (!s || !s.fecha) return;\n    if (typeof s.efectivo === \"number\") existingEfectivoByDate[s.fecha] = s.efectivo;\n    if (String(s.fecha) < startIso) preservedOlder.push(s);\n  });\n\n  // 4. Construir d\u00edas h\u00e1biles (L-V) desde startIso hasta todayIso\n  const targetDates = [];\n  const curD = new Date(startDateObj.getTime());\n  while (true) {\n    const iso = Utilities.formatDate(curD, tz, \"yyyy-MM-dd\");\n    const dow = curD.getDay();\n    if ((dow !== 0 && dow !== 6) || iso === todayIso || iso === startIso || existingEfectivoByDate[iso] !== undefined) {\n      targetDates.push(iso);\n    }\n    if (iso >= todayIso) break;\n    curD.setDate(curD.getDate() + 1);\n  }\n\n  const rebuilt = [];\n  targetDates.forEach(dIso => {\n    let dayVal = 0;\n    let dayCost = 0;\n    let activeCount = 0;\n\n    const fxUsd = lookupPriceOnDate(fxUsdMap, dIso) || spotUsdEur;\n    const fxCad = lookupPriceOnDate(fxCadMap, dIso) || spotCadEur;\n\n    portfolio.positions.forEach(p => {\n      const buyDate = String(p.fechaCompra || \"\").slice(0, 10);\n      if (/^\\d{4}-\\d{2}-\\d{2}$/.test(buyDate) && buyDate > dIso) {\n        return;\n      }\n      activeCount++;\n      dayCost += Number(p.coste) || 0;\n\n      if (dIso === todayIso) {\n        dayVal += Number(p.valorActual) || 0;\n        return;\n      }\n\n      const hist = histByPos[p.id];\n      const nativePrice = hist ? lookupPriceOnDate(hist.prices, dIso) : null;\n      if (nativePrice && nativePrice > 0 && Number(p.cantidad) > 0) {\n        let pEur = nativePrice;\n        if (hist.currency === \"USD\") pEur = nativePrice * fxUsd;\n        else if (hist.currency === \"CAD\") pEur = nativePrice * fxCad;\n        dayVal += pEur * Number(p.cantidad);\n      } else {\n        dayVal += Number(p.valorActual) || Number(p.coste) || 0;\n      }\n    });\n\n    if (activeCount > 0 || dIso === todayIso) {\n      const snap = {\n        fecha: dIso,\n        valor: Math.round(dayVal * 100) / 100,\n        coste: Math.round(dayCost * 100) / 100\n      };\n      if (typeof existingEfectivoByDate[dIso] === \"number\") {\n        snap.efectivo = existingEfectivoByDate[dIso];\n      }\n      rebuilt.push(snap);\n    }\n  });\n\n  portfolio.snapshots = preservedOlder.concat(rebuilt).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\n  portfolio.lastHistoryRebuild = new Date().toISOString();\n  writePortfolioObj(portfolio);\n\n  return {\n    days: rebuilt.length,\n    startDate: startIso,\n    symbolsFound: Object.keys(histByPos).length,\n    portfolio: portfolio\n  };\n}\n\n/**\n * Rellena el valor hist\u00f3rico del benchmark S&P 500 EUR Acc (0P0001CLDM.F) en todas las fotos\n * existentes (snapshots) sin modificar valor, coste ni efectivo.\n */\nfunction sincronizarBenchmarkSP500() {\n  const portfolio = readPortfolioObj();\n  if (!portfolio || !Array.isArray(portfolio.snapshots) || !portfolio.snapshots.length) {\n    return { updated: 0, portfolio: portfolio };\n  }\n  const snaps = portfolio.snapshots.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\n  const firstIso = String(snaps[0].fecha || \"\").slice(0, 10);\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(firstIso)) return { updated: 0, portfolio: portfolio };\n  const parts = firstIso.split(\"-\").map(Number);\n  const startObj = new Date(parts[0], parts[1] - 1, parts[2]);\n  const todayObj = new Date();\n\n  const hist = fetchYahooHistory(\"0P0001CLDM.F\", startObj, todayObj);\n  if (!hist || !hist.prices || !Object.keys(hist.prices).length) {\n    return { updated: 0, portfolio: portfolio };\n  }\n  let updated = 0;\n  snaps.forEach(s => {\n    const p = lookupPriceOnDate(hist.prices, String(s.fecha || \"\").slice(0, 10));\n    if (p && p > 0) {\n      s.sp500 = Math.round(p * 10000) / 10000;\n      updated++;\n    }\n  });\n  portfolio.snapshots = snaps;\n  writePortfolioObj(portfolio);\n  return { updated: updated, portfolio: portfolio };\n}\n\nfunction jsonOut(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction checkToken(token) {\n  return !SECRET_TOKEN || String(token || \"\") === String(SECRET_TOKEN);\n}\n\nfunction doGet(e) {\n  try {\n    const token = e && e.parameter ? e.parameter.token : \"\";\n    if (!checkToken(token)) return jsonOut({ ok: false, error: \"Token inv\u00e1lido\" });\n    return jsonOut({\n      ok: true,\n      items: readAllTx(),\n      portfolio: readPortfolioObj()\n    });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n\nfunction doPost(e) {\n  try {\n    const body = JSON.parse(e.postData.contents || \"{}\");\n    if (!checkToken(body.token)) return jsonOut({ ok: false, error: \"Token inv\u00e1lido\" });\n\n    const action = body.action;\n    if (action === \"ping\") {\n      return jsonOut({ ok: true, message: \"Fintelec Sheets v4.2 OK\" });\n    }\n    if (action === \"upsert\" && body.item) {\n      upsertTx(body.item);\n      return jsonOut({ ok: true });\n    }\n    if (action === \"delete\" && body.id) {\n      deleteTx(body.id);\n      return jsonOut({ ok: true });\n    }\n    if (action === \"bulk_sync\" && Array.isArray(body.items)) {\n      body.items.forEach(upsertTx);\n      return jsonOut({ ok: true, count: body.items.length });\n    }\n    if (action === \"save_portfolio\" && body.portfolio) {\n      writePortfolioObj(body.portfolio);\n      return jsonOut({ ok: true });\n    }\n    if (action === \"refresh_prices\") {\n      const res = actualizarPreciosDiarios();\n      return jsonOut({ ok: true, updated: res.updated, skipped: res.skipped, portfolio: res.portfolio });\n    }\n    if (action === \"rebuild_history\") {\n      const res = reconstruirHistorico(body.startDate || \"\");\n      return jsonOut({ ok: true, days: res.days, startDate: res.startDate, symbolsFound: res.symbolsFound, portfolio: res.portfolio });\n    }\n    if (action === \"sync_benchmark\") {\n      const res = sincronizarBenchmarkSP500();\n      return jsonOut({ ok: true, updated: res.updated, portfolio: res.portfolio });\n    }\n    return jsonOut({ ok: false, error: \"Acci\u00f3n no reconocida: \" + action });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n";
 
@@ -2559,6 +2824,8 @@
         privacyMode: false,
         rebalAmount: 500,
         rebalCoreTarget: 75,
+        recurringTemplates: [],
+        categoryBudgets: {},
         onboarded: false,
         isDemo: false
       };
@@ -2620,6 +2887,7 @@
           realized: Array.isArray(parsed.realized) ? parsed.realized : [],
           snapshots: Array.isArray(parsed.snapshots) ? parsed.snapshots : [],
           cash: parsed.cash ? normalizeCash(parsed.cash) : getDefaultCash(),
+          monthlyMeta: parsed.monthlyMeta || null,
           lastPriceSync: parsed.lastPriceSync || "",
           updatedAt: parsed.updatedAt || new Date().toISOString()
         };
@@ -2637,6 +2905,7 @@
     let transactions = loadTransactions();
     let portfolio = loadPortfolio();
     let currentMonth = getTodayMonthKey();
+    let monthlyPeriodMode = "month";
     let activeView = location.hash === "#cartera" ? "portfolio" : "monthly";
     let captureMode = "gasto";
     let donutMode = "category";
@@ -2845,9 +3114,19 @@
               realized: Array.isArray(rp.realized) ? rp.realized : portfolio.realized,
               snapshots: Array.isArray(rp.snapshots) && rp.snapshots.length ? rp.snapshots : portfolio.snapshots,
               cash: rp.cash ? normalizeCash(rp.cash) : (portfolio.cash ? normalizeCash(portfolio.cash) : getDefaultCash()),
+              monthlyMeta: rp.monthlyMeta || portfolio.monthlyMeta || null,
               lastPriceSync: rp.lastPriceSync || "",
               updatedAt: rp.updatedAt || new Date().toISOString()
             };
+            if (rp.monthlyMeta && typeof rp.monthlyMeta === "object") {
+              if (Array.isArray(rp.monthlyMeta.recurringTemplates)) {
+                config.recurringTemplates = rp.monthlyMeta.recurringTemplates;
+              }
+              if (rp.monthlyMeta.categoryBudgets && typeof rp.monthlyMeta.categoryBudgets === "object") {
+                config.categoryBudgets = rp.monthlyMeta.categoryBudgets;
+              }
+              saveConfig();
+            }
             savePortfolioLocal();
           } else if (portfolio.positions.length > 0 && !config.isDemo) {
             await pushPortfolioToSheets(true);
@@ -2954,6 +3233,7 @@
             realized: Array.isArray(res.portfolio.realized) ? res.portfolio.realized : portfolio.realized,
             snapshots: Array.isArray(res.portfolio.snapshots) ? res.portfolio.snapshots : portfolio.snapshots,
             cash: keepCash,
+            monthlyMeta: res.portfolio.monthlyMeta || portfolio.monthlyMeta || null,
             lastPriceSync: res.portfolio.lastPriceSync || new Date().toISOString(),
             updatedAt: new Date().toISOString()
           };
@@ -3546,6 +3826,212 @@ Reglas:
       };
     }
 
+    function syncMonthlyMetaToCloud() {
+      portfolio.monthlyMeta = {
+        recurringTemplates: Array.isArray(config.recurringTemplates) ? config.recurringTemplates : [],
+        categoryBudgets: (config.categoryBudgets && typeof config.categoryBudgets === "object") ? config.categoryBudgets : {}
+      };
+      savePortfolioLocal();
+      pushPortfolioToSheets(true);
+    }
+
+    function getYearMetrics(yearStr) {
+      const y = parseInt(yearStr, 10) || Number(getTodayISO().slice(0, 4));
+      const yPrefix = `${y}-`;
+      const todayY = Number(getTodayISO().slice(0, 4));
+      const todayM = Number(getTodayISO().slice(5, 7));
+      const monthsElapsed = y < todayY ? 12 : (y > todayY ? 0 : todayM);
+      const monthsRemaining = Math.max(0, 12 - monthsElapsed);
+
+      const yearTx = transactions.filter(t => t.fecha.startsWith(yPrefix));
+      const gastos = yearTx.filter(t => t.tipo === "gasto");
+      const inversiones = yearTx.filter(t => t.tipo === "inversion");
+      const ingresosExtra = yearTx.filter(t => t.tipo === "ingreso");
+
+      const totalGasto = gastos.reduce((s, t) => s + t.importe, 0);
+      const totalInvertido = inversiones.reduce((s, t) => s + t.importe, 0);
+      const totalExtra = ingresosExtra.reduce((s, t) => s + t.importe, 0);
+      const monthlySalary = Math.max(0, Number(config.salary) || 0);
+      const salary = monthlySalary * monthsElapsed;
+      const totalIngreso = salary + totalExtra;
+
+      const ahorroTotal = totalIngreso - totalGasto;
+      const liquidezLibre = totalIngreso - totalGasto - totalInvertido;
+      const savingsRate = totalIngreso > 0 ? (ahorroTotal / totalIngreso) * 100 : 0;
+
+      const avgMonthlySpend = monthsElapsed > 0 ? totalGasto / monthsElapsed : 0;
+      const projectedSpend = (y === todayY && monthsElapsed > 0) ? avgMonthlySpend * 12 : totalGasto;
+      const projectedIncome = (y === todayY && monthsElapsed > 0) ? (monthlySalary * 12 + totalExtra) : totalIngreso;
+      const projectedSavings = projectedIncome - projectedSpend;
+      const projectedSavingsRate = projectedIncome > 0 ? (projectedSavings / projectedIncome) * 100 : 0;
+
+      const goalPct = Math.max(0, Math.min(95, Number(config.savingsGoal) || 30));
+      const maxBudget = totalIngreso * (1 - goalPct / 100);
+      const budgetRemaining = maxBudget - totalGasto;
+      const idealMonthlyBudget = monthsElapsed > 0 ? maxBudget / monthsElapsed : monthlySalary * (1 - goalPct / 100);
+
+      const catMap = {};
+      gastos.forEach(t => { catMap[t.categoria] = (catMap[t.categoria] || 0) + t.importe; });
+      const categories = Object.entries(catMap)
+        .map(([name, amount]) => ({
+          name, amount,
+          pctSpend: totalGasto ? (amount / totalGasto) * 100 : 0,
+          pctSalary: salary ? (amount / salary) * 100 : 0
+        }))
+        .sort((a, b) => b.amount - a.amount);
+
+      const monthlyBreakdown = Array.from({ length: 12 }, (_, idx) => {
+        const ym = `${y}-${String(idx + 1).padStart(2, "0")}`;
+        const m = getMonthMetrics(ym);
+        const isFuture = (y > todayY) || (y === todayY && (idx + 1) > todayM);
+        return {
+          ym, label: MONTHS_SHORT[idx], full: MONTHS_ES[idx], isFuture,
+          spend: m.totalGasto, inv: m.totalInvertido, extra: m.totalExtra,
+          income: isFuture ? 0 : m.totalIngreso,
+          save: isFuture ? 0 : m.ahorroTotal,
+          rate: isFuture ? null : m.savingsRate
+        };
+      });
+
+      const activeMonths = monthlyBreakdown.filter(m => !m.isFuture && (m.spend > 0 || m.inv > 0 || m.income > 0));
+      const peakSpendMonth = activeMonths.length ? [...activeMonths].sort((a, b) => b.spend - a.spend)[0] : null;
+      const bestSaveMonth = activeMonths.length ? [...activeMonths].sort((a, b) => b.save - a.save)[0] : null;
+
+      return {
+        isAnnual: true, year: y, ym: String(y), monthTx: yearTx,
+        gastos, inversiones, ingresosExtra, monthlySalary, salary, totalExtra, totalIngreso,
+        totalGasto, totalInvertido, ahorroTotal, liquidezLibre, savingsRate,
+        monthsElapsed, monthsRemaining, avgMonthlySpend, idealMonthlyBudget,
+        projectedSpend, projectedIncome, projectedSavings, projectedSavingsRate,
+        goalPct, maxBudget, budgetRemaining, categories,
+        monthlyBreakdown, peakSpendMonth, bestSaveMonth
+      };
+    }
+
+    function getActiveMonthlyData() {
+      if (monthlyPeriodMode === "year") return getYearMetrics(currentMonth.slice(0, 4));
+      return getMonthMetrics(currentMonth);
+    }
+
+    function isRecurringAppliedInMonth(tpl, ym) {
+      const targetCom = String(tpl.comercio || "").trim().toLowerCase();
+      const recTag = `[Rec:${tpl.id}]`;
+      return transactions.some(t =>
+        t.fecha.startsWith(ym + "-") &&
+        t.tipo === tpl.tipo &&
+        (String(t.nota || "").includes(recTag) ||
+          (Math.abs((Number(t.importe) || 0) - (Number(tpl.importe) || 0)) < 0.02 &&
+           String(t.comercio || "").trim().toLowerCase() === targetCom))
+      );
+    }
+
+    function buildTxFromRecurring(tpl, ym) {
+      const maxDay = getDaysInMonth(ym);
+      const day = Math.max(1, Math.min(maxDay, parseInt(tpl.dia, 10) || 1));
+      const fecha = `${ym}-${String(day).padStart(2, "0")}`;
+      return normalizeTx({
+        id: uid("tx"),
+        fecha,
+        tipo: tpl.tipo,
+        comercio: tpl.comercio,
+        concepto: tpl.concepto || "Recurrente",
+        categoria: tpl.categoria,
+        importe: tpl.importe,
+        nota: `Recurrente [Rec:${tpl.id}]`,
+        creado_en: new Date().toISOString()
+      });
+    }
+
+    function renderRecurringBar() {
+      const card = document.getElementById("recurringCard");
+      if (monthlyPeriodMode === "year") {
+        card.classList.add("hidden");
+        return;
+      }
+      card.classList.remove("hidden");
+      const list = Array.isArray(config.recurringTemplates) ? config.recurringTemplates : [];
+      const chipsEl = document.getElementById("recurringChips");
+      const statusEl = document.getElementById("recurringStatusText");
+      const applyAllBtn = document.getElementById("applyAllRecBtn");
+
+      if (!list.length) {
+        statusEl.textContent = "Sin configurar";
+        applyAllBtn.classList.add("hidden");
+        chipsEl.innerHTML = `<span style="font-size:12.5px; color:var(--text-3);">Guarda tus gastos fijos, suscripciones o DCA mensual para registrarlos en 1 clic cada mes.</span>`;
+        return;
+      }
+
+      const enriched = list.map(tpl => ({ ...tpl, applied: isRecurringAppliedInMonth(tpl, currentMonth) }));
+      const pending = enriched.filter(x => !x.applied);
+      const doneCount = enriched.length - pending.length;
+
+      statusEl.textContent = pending.length
+        ? `${pending.length} pendiente${pending.length === 1 ? "" : "s"} · ${doneCount} aplicado${doneCount === 1 ? "" : "s"}`
+        : `Todo aplicado en ${MONTHS_SHORT[Number(currentMonth.slice(5,7)) - 1]} (${doneCount}/${enriched.length})`;
+
+      if (pending.length > 0) {
+        applyAllBtn.classList.remove("hidden");
+        applyAllBtn.textContent = `Aplicar pendientes (${pending.length})`;
+      } else {
+        applyAllBtn.classList.add("hidden");
+      }
+
+      chipsEl.innerHTML = enriched.map(tpl => {
+        const dotCol = tpl.tipo === "ingreso" ? "var(--green)" : (tpl.tipo === "inversion" ? "var(--blue)" : "var(--orange)");
+        const tip = `<strong>${escapeHtml(tpl.comercio)}</strong> (${escapeHtml(tpl.categoria)})<br>Importe: <span class=mono>${fmtEur(tpl.importe)}</span> · Día ${tpl.dia}<br>${tpl.applied ? "Ya registrado en este mes" : "Pulsa para registrar este mes"}`;
+        if (tpl.applied) {
+          return `<span class="rec-chip done" data-tip="${tip}">
+            <span class="rec-dot" style="background:${dotCol};"></span>
+            <span>${escapeHtml(tpl.comercio)}</span>
+            <span class="mono sensitive" style="color:var(--text-2);">${fmtEur(tpl.importe)}</span>
+            <span class="rec-check">✓</span>
+          </span>`;
+        }
+        return `<button class="rec-chip pending" type="button" onclick="applySingleRecurring('${tpl.id}')" data-tip="${tip}">
+          <span class="rec-dot" style="background:${dotCol};"></span>
+          <span>${escapeHtml(tpl.comercio)}</span>
+          <span class="mono sensitive" style="color:var(--text-2);">${fmtEur(tpl.importe)}</span>
+          <span class="rec-plus">+</span>
+        </button>`;
+      }).join("");
+    }
+
+    window.applySingleRecurring = function(tplId) {
+      const list = Array.isArray(config.recurringTemplates) ? config.recurringTemplates : [];
+      const tpl = list.find(x => x.id === tplId);
+      if (!tpl) return;
+      if (isRecurringAppliedInMonth(tpl, currentMonth)) {
+        showToast(`<strong>${escapeHtml(tpl.comercio)}</strong> ya está registrado en este mes.`, "ok");
+        return;
+      }
+      const item = buildTxFromRecurring(tpl, currentMonth);
+      if (!item) return;
+      transactions.unshift(item);
+      transactions.sort((a, b) => b.fecha.localeCompare(a.fecha));
+      saveTransactions();
+      renderAll();
+      pushUpsertToSheets(item);
+      const actions = [{ label: "Deshacer", fn: () => { deleteTransaction(item.id, true); showToast("Movimiento deshecho.", "ok"); } }];
+      if (item.tipo === "inversion" && canSyncInvToPortfolio(item)) {
+        actions.unshift({ label: "Sumar a Cartera →", fn: () => openPrefilledPositionFromInv(item) });
+      }
+      showToast(`Plantilla aplicada: <strong>${escapeHtml(item.comercio)}</strong> (<span class="mono sensitive">${fmtEur(item.importe)}</span>).`, "ok", actions);
+    };
+
+    function applyAllPendingRecurring() {
+      const list = Array.isArray(config.recurringTemplates) ? config.recurringTemplates : [];
+      const pending = list.filter(tpl => !isRecurringAppliedInMonth(tpl, currentMonth));
+      if (!pending.length) return;
+      const created = pending.map(tpl => buildTxFromRecurring(tpl, currentMonth)).filter(Boolean);
+      created.forEach(it => transactions.unshift(it));
+      transactions.sort((a, b) => b.fecha.localeCompare(a.fecha));
+      saveTransactions();
+      renderAll();
+      pushBulkToSheets(created);
+      const totalAmt = created.reduce((s, x) => s + x.importe, 0);
+      showToast(`<strong>${created.length} movimientos recurrentes</strong> aplicados en ${currentMonth} (<span class="mono sensitive">${fmtEur(totalAmt)}</span>).`, "ok");
+    }
+
     function fmtMomChip(curr, prev, invertColor = false) {
       if (!prev || prev <= 0) return "";
       const diffPct = ((curr - prev) / prev) * 100;
@@ -3892,8 +4378,21 @@ Reglas:
       const prevM = getMonthMetrics(shiftMonth(currentMonth, -1));
       const P = getPortfolioMetrics();
 
-      if (activeView === "monthly") renderMonthlyView(M, prevM, P);
-      else renderPortfolioView(P, M);
+      document.getElementById("modeMesBtn").classList.toggle("active", monthlyPeriodMode === "month");
+      document.getElementById("modeAnoBtn").classList.toggle("active", monthlyPeriodMode === "year");
+
+      if (activeView === "monthly") {
+        if (monthlyPeriodMode === "year") {
+          const yStr = currentMonth.slice(0, 4);
+          const Y = getYearMetrics(yStr);
+          const prevY = getYearMetrics(String(Number(yStr) - 1));
+          renderYearView(Y, prevY, P, M);
+        } else {
+          renderMonthlyView(M, prevM, P);
+        }
+      } else {
+        renderPortfolioView(P, M);
+      }
     }
 
     function renderMonthlyView(M, prevM, P) {
@@ -3910,6 +4409,19 @@ Reglas:
       const C = getCashMetrics();
       document.getElementById("bridgeMetrics").innerHTML = buildNetWorthMetricsHtml(P, C, M, true);
 
+      document.getElementById("cfChartTitle").textContent = "Flujo de caja mensual";
+      document.getElementById("cfChartSub").textContent = "Ingresos, gasto consumo, inversión y liquidez";
+      document.getElementById("catChartTitle").textContent = "Distribución de gasto consumo";
+      document.getElementById("catChartSub").textContent = "Peso sobre gastos del mes y control de topes";
+      document.getElementById("dailyChartTitle").textContent = "Ritmo diario de gasto";
+      document.getElementById("dailyChartSub").textContent = "Barras sólidas hasta hoy · barra hueca de margen diario";
+      document.getElementById("dailyChartLegend").innerHTML = `<span class="legend-item"><span class="swatch" style="background:var(--red)"></span>Sobre techo</span><span class="legend-item"><span class="swatch hollow"></span>Límite/día</span>`;
+      document.getElementById("histChartTitle").textContent = "Histórico últimos 6 meses";
+      document.getElementById("histChartSub").textContent = "Gasto consumo, aportado a inversión y ahorro neto";
+      document.getElementById("timelineSection").classList.remove("hidden");
+      document.getElementById("ledgerTitle").textContent = "Libro mayor del mes";
+
+      renderRecurringBar();
       renderThesisCards(M);
       renderKpiCards(M, prevM);
       renderCashflowChart(M);
@@ -3919,6 +4431,198 @@ Reglas:
       renderTimeline(M);
       renderLedger(M);
       renderAnalystBox(M);
+    }
+
+    function renderYearView(Y, prevY, P, curM) {
+      document.getElementById("monthLabel").textContent = `AÑO ${Y.year}`;
+      document.getElementById("heroEyebrow").textContent = `FINTELEC · CONTROL ANUAL · EJERCICIO ${Y.year} (${Y.monthsElapsed} MESES)`;
+      document.getElementById("heroTitle").textContent = `Resumen anual · ${Y.year}`;
+
+      document.getElementById("heroSummary").innerHTML =
+        `Acumulado de <strong>${Y.monthsElapsed} meses</strong> en ${Y.year}: ingresos totales de <strong class="sensitive">${fmtEur(Y.totalIngreso)}</strong> (base <span class="sensitive">${fmtShortEur(Y.salary)}</span>${Y.totalExtra > 0 ? ` + <span class="sensitive">${fmtShortEur(Y.totalExtra)}</span> extras` : ""}), ` +
+        `gasto consumo de <strong class="sensitive">${fmtEur(Y.totalGasto)}</strong> (<span class="sensitive">${fmtEur(Y.avgMonthlySpend)}</span>/mes) y aportado a inversión <strong class="sensitive">${fmtEur(Y.totalInvertido)}</strong>, dejando un ahorro neto anual de <strong class="sensitive">${fmtEur(Y.ahorroTotal)}</strong> (${fmtPct(Y.savingsRate)}).`;
+
+      const C = getCashMetrics();
+      document.getElementById("bridgeMetrics").innerHTML = buildNetWorthMetricsHtml(P, C, curM, true);
+
+      document.getElementById("cfChartTitle").textContent = `Flujo de caja anual · ${Y.year}`;
+      document.getElementById("cfChartSub").textContent = "Acumulado de ingresos, gasto consumo, inversión y liquidez";
+      document.getElementById("catChartTitle").textContent = `Gasto consumo anual · ${Y.year}`;
+      document.getElementById("catChartSub").textContent = `Peso sobre el año y topes acumulados (${Y.monthsElapsed} meses)`;
+      document.getElementById("dailyChartTitle").textContent = `Tasa de ahorro mensual · ${Y.year}`;
+      document.getElementById("dailyChartSub").textContent = `% ahorrado mes a mes frente a tu objetivo (${Y.goalPct}%)`;
+      document.getElementById("dailyChartLegend").innerHTML = `<span class="legend-item"><span class="swatch" style="background:var(--brand)"></span>En objetivo</span><span class="legend-item"><span class="swatch" style="background:var(--gold)"></span>Meta ${Y.goalPct}%</span>`;
+      document.getElementById("histChartTitle").textContent = `Evolución 12 meses · ${Y.year}`;
+      document.getElementById("histChartSub").textContent = "Gasto consumo, aportado a inversión y ahorro (Ene–Dic)";
+      document.getElementById("timelineSection").classList.add("hidden");
+      document.getElementById("ledgerTitle").textContent = `Libro mayor anual · ${Y.year}`;
+
+      renderRecurringBar();
+      renderYearThesisCards(Y);
+      renderYearKpiCards(Y, prevY);
+      renderCashflowChart(Y);
+      renderCategoriesChart(Y);
+      renderYearSavingsRateChart(Y);
+      renderYearMonthlyBarsChart(Y);
+      renderLedger(Y);
+      renderYearAnalystBox(Y);
+    }
+
+    function renderYearThesisCards(Y) {
+      const onTrack = Y.savingsRate >= Y.goalPct;
+      const topCat = Y.categories[0];
+      const budgetPct = Y.maxBudget > 0 ? Math.min(100, (Y.totalGasto / Y.maxBudget) * 100) : 0;
+      const cards = [
+        {
+          kicker: `META ANUAL ${Y.year} (${Y.goalPct}%)`,
+          verdict: onTrack ? "En objetivo" : (Y.ahorroTotal > 0 ? "Ritmo ajustado" : "Déficit anual"),
+          cls: onTrack ? "pos" : (Y.ahorroTotal > 0 ? "warn" : "neg"),
+          barPct: budgetPct,
+          barCol: budgetPct > 100 ? "var(--red)" : (budgetPct > 80 ? "var(--gold)" : "var(--brand)"),
+          note: `Presupuesto consumo acumulado: <span class="sensitive">${fmtEur(Y.maxBudget)}</span>. ${Y.budgetRemaining >= 0 ? `Margen: <span class="sensitive">${fmtEur(Y.budgetRemaining)}</span>.` : `Superado en <span class="sensitive">${fmtEur(Math.abs(Y.budgetRemaining))}</span>.`}`
+        },
+        {
+          kicker: "GASTO MEDIO MENSUAL",
+          verdict: `<span class="sensitive">${fmtEur(Y.avgMonthlySpend)}</span> / mes`,
+          cls: Y.avgMonthlySpend <= Y.idealMonthlyBudget ? "pos" : "warn",
+          note: `Calculado sobre ${Y.monthsElapsed} meses. Techo mensual ideal: <span class="sensitive">${fmtEur(Y.idealMonthlyBudget)}</span>/mes.`
+        },
+        {
+          kicker: `INVERTIDO EN ${Y.year}`,
+          verdict: `<span class="sensitive">${fmtEur(Y.totalInvertido)}</span>`,
+          cls: Y.totalInvertido > 0 ? "blu" : "",
+          note: `${Y.inversiones.length} aportaciones (${fmtPct(Y.totalIngreso ? (Y.totalInvertido / Y.totalIngreso) * 100 : 0)} de tus ingresos anuales).`
+        },
+        {
+          kicker: "PARTIDA DOMINANTE DEL AÑO",
+          verdict: topCat ? escapeHtml(topCat.name) : "Sin gastos",
+          cls: "",
+          note: topCat
+            ? `<span class="sensitive">${fmtEur(topCat.amount)}</span> (${fmtPct(topCat.pctSpend)} del gasto anual · <span class="sensitive">${fmtEur(Y.monthsElapsed ? topCat.amount / Y.monthsElapsed : 0)}</span>/mes).`
+            : `No hay gastos de consumo registrados en ${Y.year}.`
+        }
+      ];
+      document.getElementById("thesisGrid").innerHTML = cards.map(c => `
+        <article class="card">
+          <div class="card-kicker">${c.kicker}</div>
+          <div class="thesis-verdict ${c.cls}">${c.verdict}</div>
+          ${typeof c.barPct === "number" ? `<div class="kpi-bar-track"><div class="kpi-bar-fill" style="width:${c.barPct.toFixed(1)}%; background:${c.barCol};"></div></div>` : ""}
+          <div class="card-note">${c.note}</div>
+        </article>
+      `).join("");
+    }
+
+    function renderYearKpiCards(Y, prevY) {
+      const spendPctIncome = Y.totalIngreso > 0 ? (Y.totalGasto / Y.totalIngreso) * 100 : 0;
+      const kpis = [
+        { k: `INGRESOS TOTALES ${Y.year}`, v: fmtEur(Y.totalIngreso), d: `${Y.monthsElapsed} nóminas · ${Y.ingresosExtra.length} extras`, cls: "pos", n: "Suma de ingresos fijos mensuales acumulados más ingresos extra." },
+        { k: "GASTO CONSUMO ANUAL", chip: fmtMomChip(Y.totalGasto, prevY.totalGasto, true), v: fmtEur(Y.totalGasto), d: `${fmtPct(spendPctIncome)} de ingresos`, cls: spendPctIncome <= (100 - Y.goalPct) ? "neu" : "neg", n: `Repartido en ${Y.gastos.length} movimientos de consumo en ${Y.year}.` },
+        { k: "APORTADO A INVERSIÓN", chip: fmtMomChip(Y.totalInvertido, prevY.totalInvertido, false), v: fmtEur(Y.totalInvertido), d: `${Y.inversiones.length} aportaciones`, cls: "blu", n: `Media de ${fmtEur(Y.monthsElapsed ? Y.totalInvertido / Y.monthsElapsed : 0)}/mes destinados a cartera.` },
+        { k: "LIQUIDEZ GENERADA AÑO", v: fmtEur(Y.liquidezLibre), d: Y.liquidezLibre >= 0 ? "Superávit en caja" : "Retirado de ahorros", cls: Y.liquidezLibre >= 0 ? "pos" : "neg", n: "Ingresos anuales menos gasto consumo y menos aportaciones." },
+        { k: `AHORRO NETO ${Y.year}`, hero: true, chip: fmtMomChip(Y.ahorroTotal, prevY.ahorroTotal, false), v: fmtEur(Y.ahorroTotal), d: `Tasa anual: ${fmtPct(Y.savingsRate)}`, cls: Y.savingsRate >= Y.goalPct ? "pos" : "warn", n: "Total ahorrado en el ejercicio (liquidez libre + capital invertido)." },
+        { k: "EXTRAS DEL EJERCICIO", v: fmtEur(Y.totalExtra), d: Y.totalExtra > 0 ? `${Y.ingresosExtra.length} abonos extra` : "Sin extras este año", cls: Y.totalExtra > 0 ? "pos" : "neu", n: "Cashback, reembolsos, Bizums, bonus o ventas." },
+        { k: "MES CON MAYOR GASTO", v: Y.peakSpendMonth ? fmtEur(Y.peakSpendMonth.spend) : "—", d: Y.peakSpendMonth ? Y.peakSpendMonth.full : "Sin datos", cls: "warn", n: "Mes con mayor desembolso en gasto consumo del año." },
+        { k: "MES CON MAYOR AHORRO", v: Y.bestSaveMonth ? fmtEur(Y.bestSaveMonth.save) : "—", d: Y.bestSaveMonth ? `${Y.bestSaveMonth.full} (${fmtPct(Y.bestSaveMonth.rate || 0)})` : "Sin datos", cls: "pos", n: "Mejor mes de generación de ahorro neto en el año." }
+      ];
+      document.getElementById("kpiGrid").innerHTML = kpis.map(x => `
+        <article class="card ${x.hero ? 'card-hero' : ''}">
+          <div class="card-kicker"><span>${x.k}</span>${x.chip || ""}</div>
+          <div class="kpi-value sensitive">${x.v}</div>
+          <div class="kpi-delta ${x.cls}">${x.d}</div>
+          <div class="card-note">${x.n}</div>
+        </article>
+      `).join("");
+    }
+
+    function renderYearSavingsRateChart(Y) {
+      const list = Y.monthlyBreakdown;
+      const vals = list.map(m => m.rate === null ? 0 : m.rate);
+      const minV = Math.min(0, ...vals);
+      const maxV = Math.max(Y.goalPct + 12, ...vals, 40);
+      const range = Math.max(20, maxV - minV);
+      const W = 500, H = 205, padL = 44, padR = 12, padT = 18, padB = 26;
+      const cW = W - padL - padR, cH = H - padT - padB;
+      const step = cW / 12, bw = Math.max(12, step * 0.56);
+      const ptY = (v) => padT + cH - ((v - minV) / range) * cH;
+      const y0 = ptY(0), yGoal = ptY(Y.goalPct);
+
+      let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}">`;
+      svg += `<line x1="${padL}" y1="${y0.toFixed(1)}" x2="${W - padR}" y2="${y0.toFixed(1)}" stroke="var(--border-strong)" stroke-width="1" />`;
+      svg += `<line x1="${padL}" y1="${yGoal.toFixed(1)}" x2="${W - padR}" y2="${yGoal.toFixed(1)}" stroke="var(--gold)" stroke-dasharray="4,3" stroke-width="1.3" />`;
+      svg += `<text x="${W - padR}" y="${(yGoal - 4).toFixed(1)}" text-anchor="end" fill="var(--gold)" font-family="JetBrains Mono" font-size="9">Meta ${Y.goalPct}%</text>`;
+
+      list.forEach((m, idx) => {
+        const x = padL + idx * step + (step - bw) / 2;
+        if (m.isFuture || m.rate === null) {
+          svg += `<rect x="${x.toFixed(1)}" y="${(y0 - 8).toFixed(1)}" width="${bw.toFixed(1)}" height="8" rx="2" fill="transparent" stroke="var(--border)" stroke-dasharray="2,2" />`;
+        } else {
+          const yVal = ptY(m.rate);
+          const yTop = Math.min(y0, yVal);
+          const h = Math.max(2, Math.abs(y0 - yVal));
+          const col = m.rate >= Y.goalPct ? "var(--brand)" : (m.rate >= 0 ? "var(--gold)" : "var(--red)");
+          svg += `<rect x="${x.toFixed(1)}" y="${yTop.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${col}"
+            data-tip="<strong>${m.full} ${Y.year}</strong><br>Tasa ahorro: <span class=mono>${fmtPct(m.rate)}</span><br>Ahorro: <span class=mono>${fmtEur(m.save)}</span> · Gasto: <span class=mono>${fmtEur(m.spend)}</span>" style="cursor:pointer;" />`;
+        }
+        svg += `<text x="${(x + bw / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="var(--text-3)" font-family="JetBrains Mono" font-size="8.5">${m.label}</text>`;
+      });
+      svg += `</svg>`;
+      document.getElementById("chartDaily").innerHTML = svg;
+      const closed = list.filter(m => !m.isFuture);
+      document.getElementById("dataDaily").innerHTML = `<table class="mini-table">
+        <thead><tr><th>Mes</th><th>Ahorro</th><th>Tasa</th></tr></thead>
+        <tbody>${closed.map(m => `<tr><td>${m.full}</td><td class="sensitive">${fmtEur(m.save)}</td><td class="${m.rate >= Y.goalPct ? 'pos' : 'warn'}">${fmtPct(m.rate || 0)}</td></tr>`).join("")}</tbody>
+      </table>`;
+    }
+
+    function renderYearMonthlyBarsChart(Y) {
+      const months = Y.monthlyBreakdown;
+      const maxVal = Math.max(100, ...months.map(x => Math.max(x.spend, x.inv, Math.max(0, x.save)))) * 1.15;
+      const W = 500, H = 205, padL = 48, padR = 10, padT = 18, padB = 28;
+      const cW = W - padL - padR, cH = H - padT - padB;
+      const step = cW / 12, bw = Math.max(6, Math.floor((step - 6) / 3));
+
+      let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}">`;
+      for (let g = 0; g <= 3; g++) {
+        const y = padT + (cH / 3) * g;
+        const v = maxVal * (1 - g / 3);
+        svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="var(--border)" stroke-dasharray="2,3" />`;
+        svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="var(--text-3)" font-family="JetBrains Mono" font-size="9">${Math.round(v)}€</text>`;
+      }
+      months.forEach((m, idx) => {
+        const cx = padL + idx * step + step / 2;
+        if (!m.isFuture) {
+          const hSpend = (m.spend / maxVal) * cH, hInv = (m.inv / maxVal) * cH, hSave = (Math.max(0, m.save) / maxVal) * cH;
+          svg += `<rect x="${(cx - bw * 1.5 - 1).toFixed(1)}" y="${(padT + cH - hSpend).toFixed(1)}" width="${bw}" height="${Math.max(1.5, hSpend).toFixed(1)}" rx="1.5" fill="var(--orange)" data-tip="<strong>${m.full} ${Y.year} · Gasto</strong><br><span class=mono>${fmtEur(m.spend)}</span>" style="cursor:pointer;" />`;
+          svg += `<rect x="${(cx - bw * 0.5).toFixed(1)}" y="${(padT + cH - hInv).toFixed(1)}" width="${bw}" height="${Math.max(1.5, hInv).toFixed(1)}" rx="1.5" fill="var(--blue)" data-tip="<strong>${m.full} ${Y.year} · Invertido</strong><br><span class=mono>${fmtEur(m.inv)}</span>" style="cursor:pointer;" />`;
+          svg += `<rect x="${(cx + bw * 0.5 + 1).toFixed(1)}" y="${(padT + cH - hSave).toFixed(1)}" width="${bw}" height="${Math.max(1.5, hSave).toFixed(1)}" rx="1.5" fill="var(--brand)" data-tip="<strong>${m.full} ${Y.year} · Ahorro</strong><br><span class=mono>${fmtEur(m.save)}</span>" style="cursor:pointer;" />`;
+        }
+        svg += `<text x="${cx.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="${m.isFuture ? 'var(--text-3)' : 'var(--text-2)'}" font-family="JetBrains Mono" font-size="8.5">${m.label}</text>`;
+      });
+      svg += `</svg>`;
+      document.getElementById("chartHistory").innerHTML = svg;
+      document.getElementById("dataHistory").innerHTML = `<table class="mini-table">
+        <thead><tr><th>Mes</th><th>Gasto</th><th>Invertido</th><th>Ahorro</th></tr></thead>
+        <tbody>${months.filter(m => !m.isFuture).map(m => `<tr><td>${m.full}</td><td class="sensitive">${fmtEur(m.spend)}</td><td class="sensitive">${fmtEur(m.inv)}</td><td class="sensitive">${fmtEur(m.save)}</td></tr>`).join("")}</tbody>
+      </table>`;
+    }
+
+    function renderYearAnalystBox(Y) {
+      const top = Y.categories[0];
+      const budgets = config.categoryBudgets || {};
+      const mult = Math.max(1, Y.monthsElapsed || 1);
+      const exceeded = Object.entries(budgets)
+        .filter(([, lim]) => Number(lim) > 0)
+        .map(([cat, lim]) => {
+          const spent = (Y.categories.find(c => c.name === cat)?.amount) || 0;
+          return { cat, spent, limit: Number(lim) * mult };
+        })
+        .filter(x => x.spent > x.limit);
+
+      const p1 = `En lo que va de <strong>${Y.year}</strong> (${Y.monthsElapsed} meses) acumulas una tasa de ahorro del <strong>${fmtPct(Y.savingsRate)}</strong> (<strong class="sensitive">${fmtEur(Y.ahorroTotal)}</strong> ahorrados sobre <span class="sensitive">${fmtEur(Y.totalIngreso)}</span> de ingresos), con <strong class="sensitive">${fmtEur(Y.totalInvertido)}</strong> invertidos y un gasto medio de <strong class="sensitive">${fmtEur(Y.avgMonthlySpend)}/mes</strong>.`;
+      const p2 = top
+        ? `Tu mayor partida anual es <strong>${escapeHtml(top.name)}</strong> (<span class="sensitive">${fmtEur(top.amount)}</span>, ${fmtPct(top.pctSpend)} del consumo).${Y.bestSaveMonth ? ` Tu mejor mes de ahorro fue <strong>${Y.bestSaveMonth.full}</strong> (<span class="sensitive">${fmtEur(Y.bestSaveMonth.save)}</span>).` : ""}${exceeded.length ? ` <strong>Alerta de topes:</strong> has superado el límite anual en ${exceeded.map(e => escapeHtml(e.cat)).join(", ")}.` : ""}`
+        : `Registra tus movimientos mensuales o utiliza las plantillas recurrentes para construir tu radiografía anual completa.`;
+      document.getElementById("analystText").innerHTML = `<p>${p1}</p><p>${p2}</p>`;
     }
 
     function renderThesisCards(M) {
@@ -4027,33 +4731,80 @@ Reglas:
     }
 
     function renderCategoriesChart(M) {
+      const budgets = config.categoryBudgets || {};
+      const mult = M.isAnnual ? Math.max(1, M.monthsElapsed || 1) : 1;
       const cats = M.categories.slice(0, 7);
+
       if (!cats.length) {
-        document.getElementById("chartCategories").innerHTML = `<div style="padding:48px 12px; text-align:center; color:var(--text-3); font-size:13px;">Sin gastos de consumo registrados en este mes.</div>`;
+        document.getElementById("chartCategories").innerHTML = `<div style="padding:36px 12px; text-align:center; color:var(--text-3); font-size:13px;">Sin gastos de consumo registrados en este ${M.isAnnual ? "año" : "mes"}.</div>`;
         document.getElementById("dataCategories").innerHTML = `<div class="card-note" style="padding:8px 0;">Sin datos todavía.</div>`;
+      } else {
+        const maxVal = Math.max(...cats.map(c => c.amount)) * 1.15;
+        const rowH = 29, W = 500, labelW = 148, rightPad = 76;
+        const H = cats.length * rowH + 14, barArea = W - labelW - rightPad;
+
+        let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}">`;
+        cats.forEach((c, idx) => {
+          const y = 6 + idx * rowH;
+          const bw = Math.max(3, (c.amount / maxVal) * barArea);
+          const rawLim = Number(budgets[c.name]) || 0;
+          const lim = rawLim > 0 ? rawLim * mult : 0;
+          const overLim = lim > 0 && c.amount > lim;
+          const nearLim = lim > 0 && !overLim && c.amount >= lim * 0.8;
+          const col = overLim ? "var(--red)" : (nearLim ? "var(--gold)" : (idx === 0 ? "var(--brand)" : idx === 1 ? "var(--gold)" : "var(--text-2)"));
+          const limTip = lim > 0 ? `<br>Tope ${M.isAnnual ? `(${mult}m)` : "mes"}: <span class=mono>${fmtEur(lim)} (${fmtPct((c.amount / lim) * 100)})</span>` : "";
+          svg += `<text x="${labelW - 8}" y="${y + 15}" text-anchor="end" fill="var(--text-2)" font-family="Inter" font-size="11">${escapeHtml(c.name.slice(0, 20))}</text>`;
+          svg += `<rect x="${labelW}" y="${y + 4}" width="${barArea}" height="14" rx="3" fill="var(--surface-2)" />`;
+          svg += `<rect x="${labelW}" y="${y + 4}" width="${bw}" height="14" rx="3" fill="${col}"
+            data-tip="<strong>${escapeHtml(c.name)}</strong><br><span class=mono>${fmtEur(c.amount)}</span><br>${fmtPct(c.pctSpend)} del gasto · ${fmtPct(c.pctSalary)} ingresos${limTip}" style="cursor:pointer;" />`;
+          svg += `<text class="sensitive" x="${W - 4}" y="${y + 15}" text-anchor="end" fill="${overLim ? 'var(--red)' : 'var(--text)'}" font-family="JetBrains Mono" font-size="10.5">${fmtShortEur(c.amount)}</text>`;
+        });
+        svg += `</svg>`;
+        document.getElementById("chartCategories").innerHTML = svg;
+        document.getElementById("dataCategories").innerHTML = `<table class="mini-table">
+          <thead><tr><th>Categoría</th><th>% Base</th><th>Tope</th><th>Importe</th></tr></thead>
+          <tbody>${M.categories.map(c => {
+            const lim = (Number(budgets[c.name]) || 0) * mult;
+            return `<tr><td>${escapeHtml(c.name)}</td><td>${fmtPct(c.pctSalary)}</td><td class="sensitive">${lim > 0 ? fmtEur(lim) : "—"}</td><td class="sensitive">${fmtEur(c.amount)}</td></tr>`;
+          }).join("")}</tbody>
+        </table>`;
+      }
+
+      // Render configured Category Budget semaphore progress bars
+      const activeBudgets = Object.entries(budgets)
+        .filter(([, lim]) => Number(lim) > 0)
+        .map(([cat, rawLim]) => {
+          const lim = Math.round(Number(rawLim) * mult * 100) / 100;
+          const spent = Math.round(((M.categories.find(c => c.name === cat)?.amount) || 0) * 100) / 100;
+          const pct = lim > 0 ? (spent / lim) * 100 : 0;
+          return { cat, lim, spent, pct, diff: Math.round((lim - spent) * 100) / 100 };
+        })
+        .sort((a, b) => b.pct - a.pct);
+
+      const wrap = document.getElementById("catBudgetsWrap");
+      if (!activeBudgets.length) {
+        wrap.innerHTML = "";
         return;
       }
-      const maxVal = Math.max(...cats.map(c => c.amount)) * 1.15;
-      const rowH = 29, W = 500, labelW = 148, rightPad = 76;
-      const H = cats.length * rowH + 14, barArea = W - labelW - rightPad;
-
-      let svg = `<svg class="chart-svg" viewBox="0 0 ${W} ${H}">`;
-      cats.forEach((c, idx) => {
-        const y = 6 + idx * rowH;
-        const bw = Math.max(3, (c.amount / maxVal) * barArea);
-        const col = idx === 0 ? "var(--brand)" : idx === 1 ? "var(--gold)" : "var(--text-2)";
-        svg += `<text x="${labelW - 8}" y="${y + 15}" text-anchor="end" fill="var(--text-2)" font-family="Inter" font-size="11">${escapeHtml(c.name.slice(0, 20))}</text>`;
-        svg += `<rect x="${labelW}" y="${y + 4}" width="${barArea}" height="14" rx="3" fill="var(--surface-2)" />`;
-        svg += `<rect x="${labelW}" y="${y + 4}" width="${bw}" height="14" rx="3" fill="${col}"
-          data-tip="<strong>${escapeHtml(c.name)}</strong><br><span class=mono>${fmtEur(c.amount)}</span><br>${fmtPct(c.pctSpend)} del gasto · ${fmtPct(c.pctSalary)} ingresos" style="cursor:pointer;" />`;
-        svg += `<text class="sensitive" x="${W - 4}" y="${y + 15}" text-anchor="end" fill="var(--text)" font-family="JetBrains Mono" font-size="10.5">${fmtShortEur(c.amount)}</text>`;
-      });
-      svg += `</svg>`;
-      document.getElementById("chartCategories").innerHTML = svg;
-      document.getElementById("dataCategories").innerHTML = `<table class="mini-table">
-        <thead><tr><th>Categoría</th><th>% Base</th><th>Importe</th></tr></thead>
-        <tbody>${M.categories.map(c => `<tr><td>${escapeHtml(c.name)}</td><td>${fmtPct(c.pctSalary)}</td><td class="sensitive">${fmtEur(c.amount)}</td></tr>`).join("")}</tbody>
-      </table>`;
+      wrap.innerHTML = `<div class="cat-budgets-wrap">
+        <div class="card-kicker" style="margin:0;">CONTROL DE TOPES ${M.isAnnual ? `ANUALES (${mult} MESES)` : "DEL MES"}</div>
+        ${activeBudgets.map(b => {
+          const isOver = b.pct > 100;
+          const isWarn = !isOver && b.pct >= 80;
+          const col = isOver ? "var(--red)" : (isWarn ? "var(--gold)" : "var(--brand)");
+          const cls = isOver ? "neg" : (isWarn ? "warn" : "pos");
+          const statusTxt = isOver ? `+${fmtEur(Math.abs(b.diff))} exceso` : `Quedan ${fmtEur(b.diff)}`;
+          return `<div class="cat-budget-row" data-tip="<strong>Tope · ${escapeHtml(b.cat)}</strong><br>Gastado: <span class=mono>${fmtEur(b.spent)}</span> / <span class=mono>${fmtEur(b.lim)}</span> (${fmtPct(b.pct)})<br>${statusTxt}">
+            <div class="cat-budget-top">
+              <span style="font-weight:500;">${escapeHtml(b.cat)}</span>
+              <span class="mono"><span class="sensitive ${cls}">${fmtEur(b.spent)}</span> / <span class="sensitive" style="color:var(--text-3);">${fmtEur(b.lim)}</span> <span class="${cls}" style="font-size:10.5px;">(${fmtPct(b.pct)})</span></span>
+            </div>
+            <div class="cat-budget-track">
+              <div class="cat-budget-fill" style="width:${Math.min(100, b.pct).toFixed(1)}%; background:${col};"></div>
+            </div>
+          </div>`;
+        }).join("")}
+      </div>`;
     }
 
     function renderDailyChart(M) {
@@ -4232,7 +4983,16 @@ Reglas:
       const fCat = catSel.value;
 
       const salaryRow = M.salary > 0
-        ? [{ id: "__salary__", fecha: `${M.ym}-01`, tipo: "ingreso", comercio: "Ingresos fijos mensuales", concepto: "Ingreso recurrente base", categoria: "Nómina", importe: M.salary, fixed: true }]
+        ? [{
+            id: "__salary__",
+            fecha: M.isAnnual ? `${M.year}-01..${String(Math.max(1, M.monthsElapsed)).padStart(2, "0")}` : `${M.ym}-01`,
+            tipo: "ingreso",
+            comercio: M.isAnnual ? `Ingresos fijos (${M.monthsElapsed} meses)` : "Ingresos fijos mensuales",
+            concepto: M.isAnnual ? `${fmtEur(M.monthlySalary)}/mes × ${M.monthsElapsed} meses` : "Ingreso recurrente base",
+            categoria: "Nómina",
+            importe: M.salary,
+            fixed: true
+          }]
         : [];
       const filtered = [...salaryRow, ...M.monthTx].filter(t => {
         if (fType !== "all" && t.tipo !== fType) return false;
@@ -5707,8 +6467,10 @@ Reglas:
     document.getElementById("mnavAdd").onclick = openManualModal;
     document.getElementById("mnavSettings").onclick = openSettingsModal;
 
-    document.getElementById("prevMonth").onclick = () => { currentMonth = shiftMonth(currentMonth, -1); renderAll(); };
-    document.getElementById("nextMonth").onclick = () => { currentMonth = shiftMonth(currentMonth, 1); renderAll(); };
+    document.getElementById("modeMesBtn").onclick = () => { monthlyPeriodMode = "month"; renderAll(); };
+    document.getElementById("modeAnoBtn").onclick = () => { monthlyPeriodMode = "year"; renderAll(); };
+    document.getElementById("prevMonth").onclick = () => { currentMonth = shiftMonth(currentMonth, monthlyPeriodMode === "year" ? -12 : -1); renderAll(); };
+    document.getElementById("nextMonth").onclick = () => { currentMonth = shiftMonth(currentMonth, monthlyPeriodMode === "year" ? 12 : 1); renderAll(); };
     document.getElementById("themeToggle").onclick = () => { config.theme = config.theme === "dark" ? "light" : "dark"; saveConfig(); applyTheme(); };
     document.getElementById("privacyBtn").onclick = () => { config.privacyMode = !config.privacyMode; saveConfig(); applyPrivacy(); };
     document.getElementById("syncBtn").onclick = () => config.sheetsUrl ? syncFromSheets(false) : openSettingsModal();
@@ -6212,20 +6974,20 @@ Reglas:
     document.getElementById("portCommandInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); handlePortCaptureSubmit(); } });
 
     // Filters
-    document.getElementById("searchLedger").oninput = () => renderLedger(getMonthMetrics(currentMonth));
-    document.getElementById("filterType").onchange = () => renderLedger(getMonthMetrics(currentMonth));
-    document.getElementById("filterCategory").onchange = () => renderLedger(getMonthMetrics(currentMonth));
+    document.getElementById("searchLedger").oninput = () => renderLedger(getActiveMonthlyData());
+    document.getElementById("filterType").onchange = () => renderLedger(getActiveMonthlyData());
+    document.getElementById("filterCategory").onchange = () => renderLedger(getActiveMonthlyData());
     document.getElementById("searchPort").oninput = () => renderPortTable(getPortfolioMetrics());
     document.getElementById("filterPortCat").onchange = () => renderPortTable(getPortfolioMetrics());
     document.getElementById("filterPortBroker").onchange = () => renderPortTable(getPortfolioMetrics());
 
     // CSV Exports
     document.getElementById("exportCsvBtn").onclick = () => {
-      const M = getMonthMetrics(currentMonth);
+      const M = getActiveMonthlyData();
       const header = "Fecha;Tipo;Comercio;Concepto;Categoria;Importe_EUR;Nota\n";
       const rows = M.monthTx.map(t => `${t.fecha};${t.tipo};"${t.comercio.replace(/"/g,'""')}";"${t.concepto.replace(/"/g,'""')}";"${t.categoria}";${(t.tipo === "gasto" ? -t.importe : t.importe).toFixed(2).replace(".",",")};"${(t.nota||"").replace(/"/g,'""')}"`).join("\n");
       const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `fintelec_mensual_${currentMonth}.csv`; a.click();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = M.isAnnual ? `fintelec_anual_${M.year}.csv` : `fintelec_mensual_${currentMonth}.csv`; a.click();
     };
 
     document.getElementById("exportPortCsvBtn").onclick = () => {
@@ -6329,7 +7091,7 @@ Reglas:
       const payload = {
         version: 3,
         app: "Fintelec",
-        config: { salary: config.salary, savingsGoal: config.savingsGoal, portfolioCutoffDate: config.portfolioCutoffDate },
+        config: { salary: config.salary, savingsGoal: config.savingsGoal, portfolioCutoffDate: config.portfolioCutoffDate, recurringTemplates: config.recurringTemplates || [], categoryBudgets: config.categoryBudgets || {} },
         transactions,
         portfolio
       };
@@ -6348,6 +7110,8 @@ Reglas:
             if (typeof data.config.salary === "number") config.salary = data.config.salary;
             if (typeof data.config.savingsGoal === "number") config.savingsGoal = data.config.savingsGoal;
             if (data.config.portfolioCutoffDate) config.portfolioCutoffDate = data.config.portfolioCutoffDate;
+            if (Array.isArray(data.config.recurringTemplates)) config.recurringTemplates = data.config.recurringTemplates;
+            if (data.config.categoryBudgets && typeof data.config.categoryBudgets === "object") config.categoryBudgets = data.config.categoryBudgets;
           }
           config.onboarded = true;
           config.isDemo = false;
@@ -6392,6 +7156,157 @@ Reglas:
       saveConfig(); saveTransactions(); savePortfolioLocal();
       renderAll();
       document.getElementById("settingsModal").classList.remove("open");
+    };
+
+    // ==================== RECURRING TEMPLATES MODAL ====================
+    function populateRecCategorySelect(tipo, selected = "") {
+      const list = getCategoriesForType(tipo);
+      const sel = document.getElementById("recCategoria");
+      sel.innerHTML = list.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      if (selected && list.includes(selected)) sel.value = selected;
+    }
+
+    function resetRecForm() {
+      document.getElementById("recEditId").value = "";
+      document.getElementById("recFormKicker").textContent = "NUEVA PLANTILLA RECURRENTE";
+      document.getElementById("recTipo").value = "gasto";
+      document.getElementById("recComercio").value = "";
+      document.getElementById("recImporte").value = "";
+      document.getElementById("recDia").value = "1";
+      document.getElementById("recConcepto").value = "";
+      document.getElementById("saveRecBtn").textContent = "+ Añadir plantilla";
+      document.getElementById("cancelRecEditBtn").classList.add("hidden");
+      populateRecCategorySelect("gasto");
+    }
+
+    function renderRecModalList() {
+      const list = Array.isArray(config.recurringTemplates) ? config.recurringTemplates : [];
+      const wrap = document.getElementById("recModalList");
+      if (!list.length) {
+        wrap.innerHTML = `<div style="padding:16px; text-align:center; color:var(--text-3); font-size:12.5px;">Aún no tienes plantillas guardadas. Crea la primera arriba.</div>`;
+        return;
+      }
+      wrap.innerHTML = list.map(tpl => {
+        const badgeCls = tpl.tipo === "ingreso" ? "badge-extra" : (tpl.tipo === "inversion" ? "badge-inv" : "badge-gasto");
+        return `<div class="rec-list-row">
+          <div style="min-width:0;">
+            <div style="font-weight:500; font-size:13px;">${escapeHtml(tpl.comercio)} <span class="badge ${badgeCls}" style="margin-left:4px;">${tpl.tipo}</span></div>
+            <div class="mono" style="font-size:11px; color:var(--text-3);">${escapeHtml(tpl.categoria)} · Día ${tpl.dia}${tpl.concepto ? ` · ${escapeHtml(tpl.concepto)}` : ""}</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+            <span class="mono sensitive" style="font-weight:500;">${fmtEur(tpl.importe)}</span>
+            <button class="icon-btn" type="button" onclick="editRecurringTemplate('${tpl.id}')">Editar</button>
+            <button class="icon-btn del" type="button" onclick="deleteRecurringTemplate('${tpl.id}')">×</button>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    function openRecurringModal() {
+      resetRecForm();
+      renderRecModalList();
+      document.getElementById("recurringModal").classList.add("open");
+    }
+
+    window.editRecurringTemplate = function(id) {
+      const tpl = (config.recurringTemplates || []).find(x => x.id === id);
+      if (!tpl) return;
+      document.getElementById("recEditId").value = tpl.id;
+      document.getElementById("recFormKicker").textContent = "EDITANDO PLANTILLA";
+      document.getElementById("recTipo").value = tpl.tipo;
+      populateRecCategorySelect(tpl.tipo, tpl.categoria);
+      document.getElementById("recComercio").value = tpl.comercio;
+      document.getElementById("recImporte").value = tpl.importe;
+      document.getElementById("recDia").value = tpl.dia || 1;
+      document.getElementById("recConcepto").value = tpl.concepto || "";
+      document.getElementById("saveRecBtn").textContent = "Guardar cambios";
+      document.getElementById("cancelRecEditBtn").classList.remove("hidden");
+    };
+
+    window.deleteRecurringTemplate = function(id) {
+      if (!confirm("¿Eliminar esta plantilla recurrente?")) return;
+      config.recurringTemplates = (config.recurringTemplates || []).filter(x => x.id !== id);
+      saveConfig();
+      syncMonthlyMetaToCloud();
+      renderRecModalList();
+      renderAll();
+    };
+
+    document.getElementById("openRecModalBtn").onclick = openRecurringModal;
+    document.getElementById("applyAllRecBtn").onclick = applyAllPendingRecurring;
+    document.getElementById("closeRecModal").onclick = () => document.getElementById("recurringModal").classList.remove("open");
+    document.getElementById("cancelRecEditBtn").onclick = resetRecForm;
+    document.getElementById("recTipo").onchange = (e) => populateRecCategorySelect(e.target.value);
+
+    document.getElementById("recForm").onsubmit = (e) => {
+      e.preventDefault();
+      const editId = document.getElementById("recEditId").value;
+      const imp = Math.round(Math.abs(parseFloat(document.getElementById("recImporte").value) || 0) * 100) / 100;
+      if (imp <= 0) return;
+      const tpl = {
+        id: editId || uid("rec"),
+        tipo: document.getElementById("recTipo").value,
+        comercio: document.getElementById("recComercio").value.trim(),
+        categoria: document.getElementById("recCategoria").value,
+        importe: imp,
+        dia: Math.max(1, Math.min(28, parseInt(document.getElementById("recDia").value, 10) || 1)),
+        concepto: document.getElementById("recConcepto").value.trim()
+      };
+      config.recurringTemplates = Array.isArray(config.recurringTemplates) ? config.recurringTemplates : [];
+      const idx = config.recurringTemplates.findIndex(x => x.id === tpl.id);
+      if (idx >= 0) config.recurringTemplates[idx] = tpl;
+      else config.recurringTemplates.push(tpl);
+      saveConfig();
+      syncMonthlyMetaToCloud();
+      resetRecForm();
+      renderRecModalList();
+      renderAll();
+    };
+
+    // ==================== CATEGORY BUDGETS MODAL ====================
+    function openBudgetsModal() {
+      const curM = getMonthMetrics(currentMonth);
+      const budgets = config.categoryBudgets || {};
+      const wrap = document.getElementById("budgetsInputsList");
+      wrap.innerHTML = CATEGORIES_GASTO.map(cat => {
+        const spent = (curM.categories.find(c => c.name === cat)?.amount) || 0;
+        const val = Number(budgets[cat]) > 0 ? Number(budgets[cat]).toFixed(2) : "";
+        return `<div class="budget-input-row">
+          <span style="font-size:12.5px; font-weight:500;">${escapeHtml(cat)}</span>
+          <span class="mono budget-ref-col" style="font-size:11px; color:var(--text-3); text-align:right;">Mes: <span class="sensitive">${fmtShortEur(spent)}</span></span>
+          <input class="input mono cat-bud-inp" data-bcat="${escapeHtml(cat)}" type="number" step="5" min="0" placeholder="Sin tope" value="${val}" style="padding:6px 8px; font-size:12.5px;" />
+        </div>`;
+      }).join("");
+      document.getElementById("budgetsModal").classList.add("open");
+    }
+
+    document.getElementById("openBudgetsBtn").onclick = openBudgetsModal;
+    document.getElementById("closeBudgetsModal").onclick = () => document.getElementById("budgetsModal").classList.remove("open");
+    document.getElementById("cancelBudgetsBtn").onclick = () => document.getElementById("budgetsModal").classList.remove("open");
+    document.getElementById("clearBudgetsBtn").onclick = () => {
+      if (!confirm("¿Quitar todos los topes por categoría?")) return;
+      config.categoryBudgets = {};
+      saveConfig();
+      syncMonthlyMetaToCloud();
+      document.getElementById("budgetsModal").classList.remove("open");
+      renderAll();
+      showToast("Topes por categoría eliminados.", "ok");
+    };
+    document.getElementById("budgetsForm").onsubmit = (e) => {
+      e.preventDefault();
+      const next = {};
+      document.querySelectorAll("#budgetsInputsList .cat-bud-inp").forEach(inp => {
+        const cat = inp.dataset.bcat;
+        const v = Math.round((parseFloat(inp.value) || 0) * 100) / 100;
+        if (cat && v > 0) next[cat] = v;
+      });
+      config.categoryBudgets = next;
+      saveConfig();
+      syncMonthlyMetaToCloud();
+      document.getElementById("budgetsModal").classList.remove("open");
+      renderAll();
+      const n = Object.keys(next).length;
+      showToast(n ? `Topes guardados en <strong>${n}</strong> categoría${n === 1 ? "" : "s"}.` : "Topes limpiados.", "ok");
     };
 
     // Init
