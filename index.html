@@ -1225,6 +1225,46 @@
       .budget-ref-col { display: none; }
     }
 
+    /* Collapsible Portfolio History Card (Realized Operations) */
+    .collapsible-card {
+      background: linear-gradient(180deg, color-mix(in srgb, var(--surface-2) 40%, var(--surface)), var(--surface));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 18px;
+      margin-top: 26px;
+      box-shadow: inset 0 1px 0 var(--card-highlight);
+      transition: border-color 0.15s;
+    }
+    .collapsible-card:hover { border-color: var(--border-strong); }
+    .collapsible-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      cursor: pointer;
+      user-select: none;
+    }
+    .collapsible-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .collapsible-title {
+      font-family: var(--serif);
+      font-size: 21px;
+      font-weight: 500;
+      margin: 0;
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+    .collapsible-body {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
     #donutModePills, #fiscalYearPills, #pnlModePills { gap: 4px; }
     #donutModePills .pill-choice, #fiscalYearPills .pill-choice, #pnlModePills .pill-choice {
       padding: 4px 8px;
@@ -1993,34 +2033,39 @@
         </div>
       </section>
 
-      <!-- Realized Gains, Dividends, Interest & Cashback -->
-      <div class="section-row">
-        <h2 class="section-title">Operaciones cerradas, dividendos y rendimientos</h2>
-        <span class="mono" style="font-size:12px;" id="realizedTotalLabel"></span>
-      </div>
-      <section>
-        <div class="ledger-controls" style="margin-bottom:10px;">
-          <div class="mode-pills" id="realFilterPills">
-            <button class="pill-choice active-neutral" data-rf="all" type="button">Todos</button>
-            <button class="pill-choice" data-rf="ventas" type="button">Ventas</button>
-            <button class="pill-choice" data-rf="Dividendo" type="button">Dividendos</button>
-            <button class="pill-choice" data-rf="Interés" type="button">Intereses</button>
-            <button class="pill-choice" data-rf="Cashback" type="button">Cashback / Saveback</button>
+      <!-- Realized Gains, Dividends, Interest & Cashback (Collapsible, closed by default) -->
+      <section class="collapsible-card" id="realizedCollapsibleCard">
+        <div class="collapsible-head" id="realizedCollapsibleHead" role="button" tabindex="0" aria-expanded="false">
+          <div class="collapsible-title-wrap">
+            <h2 class="collapsible-title">Operaciones cerradas, dividendos y rendimientos</h2>
+            <span class="mono" style="font-size:11.5px; color:var(--text-2);" id="realizedTotalLabel"></span>
           </div>
+          <button class="btn" id="toggleRealizedBtn" type="button" aria-expanded="false">▾ Ver historial</button>
         </div>
-        <div class="table-scroll">
-          <table class="ledger">
-            <thead>
-              <tr>
-                <th>Fecha</th>
-                <th>Activo / Concepto</th>
-                <th>Tipo</th>
-                <th style="text-align:right;">Resultado bruto</th>
-                <th style="text-align:right;">Acciones</th>
-              </tr>
-            </thead>
-            <tbody id="realizedTableBody"></tbody>
-          </table>
+        <div class="collapsible-body hidden" id="realizedCollapsibleBody">
+          <div class="ledger-controls" style="margin-bottom:10px;">
+            <div class="mode-pills" id="realFilterPills">
+              <button class="pill-choice active-neutral" data-rf="all" type="button">Todos</button>
+              <button class="pill-choice" data-rf="ventas" type="button">Ventas</button>
+              <button class="pill-choice" data-rf="Dividendo" type="button">Dividendos</button>
+              <button class="pill-choice" data-rf="Interés" type="button">Intereses</button>
+              <button class="pill-choice" data-rf="Cashback" type="button">Cashback / Saveback</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="ledger">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Activo / Concepto</th>
+                  <th>Tipo</th>
+                  <th style="text-align:right;">Resultado bruto</th>
+                  <th style="text-align:right;">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="realizedTableBody"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -2914,6 +2959,7 @@
     let portHistMode = "portfolio";
     let portHistRange = "all";
     let realizedFilter = "all";
+    let realizedExpanded = false;
     let portSort = { key: "valorActual", dir: "desc" };
     let pendingBatchItems = [];
     let pendingImageBase64 = null;
@@ -5989,7 +6035,20 @@ Reglas:
       }).join("");
     }
 
+    function syncRealizedCollapseUI(totalCount) {
+      const body = document.getElementById("realizedCollapsibleBody");
+      const btn = document.getElementById("toggleRealizedBtn");
+      const head = document.getElementById("realizedCollapsibleHead");
+      if (!body || !btn) return;
+      body.classList.toggle("hidden", !realizedExpanded);
+      const count = typeof totalCount === "number" ? totalCount : ((portfolio.realized || []).length);
+      btn.textContent = realizedExpanded ? `▴ Ocultar historial (${count})` : `▾ Ver historial (${count})`;
+      btn.setAttribute("aria-expanded", realizedExpanded ? "true" : "false");
+      if (head) head.setAttribute("aria-expanded", realizedExpanded ? "true" : "false");
+    }
+
     function renderRealizedTable(P) {
+      syncRealizedCollapseUI(P.realizedList.length);
       const parts = [
         `Ventas <span class="sensitive">${fmtEur(P.closedTradesTotal, true)}</span>`,
         `Div. <span class="sensitive">${fmtEur(P.dividendsTotal, true)}</span>`
@@ -6784,6 +6843,22 @@ Reglas:
         document.getElementById("realManualCash").value = document.getElementById("realImporte").value;
       }
     };
+
+    function toggleRealizedSection() {
+      realizedExpanded = !realizedExpanded;
+      syncRealizedCollapseUI((portfolio.realized || []).length);
+    }
+    document.getElementById("toggleRealizedBtn").onclick = (e) => {
+      e.stopPropagation();
+      toggleRealizedSection();
+    };
+    document.getElementById("realizedCollapsibleHead").onclick = () => toggleRealizedSection();
+    document.getElementById("realizedCollapsibleHead").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        toggleRealizedSection();
+      }
+    });
 
     document.getElementById("realFilterPills").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-rf]");
