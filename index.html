@@ -1297,6 +1297,31 @@
     .batch-item.is-dup { border-color: color-mix(in srgb, var(--gold) 60%, var(--border)); background: color-mix(in srgb, var(--gold) 6%, var(--bg)); }
     .batch-item .input { padding: 6px 8px; font-size: 12px; border-radius: 9px; }
     .batch-dup-tag { grid-column: 2 / -1; font-family: var(--mono); font-size: 10.5px; color: var(--gold); margin-top: -2px; }
+    .batch-item.is-transfer { border-color: color-mix(in srgb, var(--blue) 55%, var(--border)); background: color-mix(in srgb, var(--blue) 6%, var(--bg)); }
+    .batch-transfer-tag { grid-column: 2 / -1; font-family: var(--mono); font-size: 10.5px; color: var(--blue); margin-top: -2px; }
+    .batch-recon {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 10px 14px; border-radius: 12px; margin-bottom: 10px; font-size: 12.5px; line-height: 1.45;
+      border: 1px solid var(--border);
+    }
+    .batch-recon.ok { background: var(--green-soft); border-color: color-mix(in srgb, var(--green) 45%, var(--border)); color: var(--text); }
+    .batch-recon.warn { background: var(--gold-soft); border-color: color-mix(in srgb, var(--gold) 50%, var(--border)); color: var(--text); }
+    .batch-recon.info { background: var(--blue-soft); border-color: color-mix(in srgb, var(--blue) 45%, var(--border)); color: var(--text); }
+    .file-badge-preview {
+      display: none; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+      padding: 6px 10px; max-width: 100%;
+    }
+    .file-pill-ext {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px;
+      font-family: var(--mono); font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em;
+      background: var(--brand-soft); color: var(--brand); border: 1px solid color-mix(in srgb, var(--brand) 45%, transparent);
+    }
+    .file-pill-ext.is-csv { background: var(--blue-soft); color: var(--blue); border-color: color-mix(in srgb, var(--blue) 45%, transparent); }
+    .file-badge-name {
+      font-size: 11.5px; font-weight: 500; color: var(--text); max-width: 195px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .file-badge-meta { font-family: var(--mono); font-size: 10px; color: var(--text-3); }
     @media (max-width: 720px) { .batch-item { grid-template-columns: 24px 1fr 1fr; } }
 
     .hist-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
@@ -1481,7 +1506,7 @@
       <!-- Portfolio Quick Capture -->
       <section class="capture-card">
         <div class="capture-header">
-          <span class="capture-title">Actualizar cartera, compra, venta o dividendo por captura (IA Gemini)</span>
+          <span class="capture-title">Actualizar cartera por PDF de orden, CSV, captura o texto</span>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="btn btn-gold" id="refreshPricesBtn" type="button" title="Actualizar cotizaciones diarias desde Google Sheets">↻ Precios</button>
             <button class="btn" id="addPosBtn" type="button">+ Posición</button>
@@ -1493,12 +1518,17 @@
 
         <div class="capture-grid">
           <div class="dropzone" id="portDropzone" tabindex="0">
-            <input type="file" id="portFileInput" accept="image/*" hidden />
-            <button class="remove-img" id="portRemoveImgBtn" type="button" title="Quitar imagen">×</button>
+            <input type="file" id="portFileInput" accept="image/*,.pdf,.csv,application/pdf,text/csv" hidden />
+            <button class="remove-img" id="portRemoveImgBtn" type="button" title="Quitar archivo">×</button>
             <img id="portPreviewImg" alt="Vista previa cartera" style="display:none;" />
+            <div class="file-badge-preview" id="portFileBadge">
+              <span class="file-pill-ext" id="portFileExt">PDF</span>
+              <span class="file-badge-name" id="portFileName"></span>
+              <span class="file-badge-meta" id="portFileMeta"></span>
+            </div>
             <div id="portDropzonePlaceholder">
-              <div class="dropzone-hint"><strong>Subir captura o extracto</strong></div>
-              <div class="dropzone-sub">Cartera, compra, venta o dividendo</div>
+              <div class="dropzone-hint"><strong>Subir captura, PDF o CSV</strong></div>
+              <div class="dropzone-sub">Orden Trade Republic, DCA, venta o dividendo</div>
             </div>
           </div>
 
@@ -1508,7 +1538,7 @@
               <button class="btn btn-primary" id="submitPortCaptureBtn" type="button" style="white-space:nowrap;">Actualizar</button>
             </div>
             <div class="capture-actions">
-              <span class="capture-status" id="portCaptureStatus">Lee capturas de cartera, compras, ventas parciales/totales o dividendos y actualiza caja.</span>
+              <span class="capture-status" id="portCaptureStatus">Lee PDFs de ejecución/DCA de Trade Republic, CSV o capturas y sincroniza Control Mensual.</span>
               <span class="mono" style="font-size:11px; color:var(--text-3);" id="lastPriceSyncLabel"></span>
             </div>
           </div>
@@ -1668,7 +1698,7 @@
       <!-- Capture Panel -->
       <section class="capture-card">
         <div class="capture-header">
-          <span class="capture-title">Captura rápida por pantallazo o texto (IA Gemini)</span>
+          <span class="capture-title">Captura rápida por extracto PDF, CSV, pantallazo o texto</span>
           <div class="mode-pills">
             <button class="pill-choice active-gasto" id="pillGasto" type="button">Gasto</button>
             <button class="pill-choice" id="pillInversion" type="button">Inversión</button>
@@ -1678,12 +1708,17 @@
 
         <div class="capture-grid">
           <div class="dropzone" id="dropzone" tabindex="0">
-            <input type="file" id="fileInput" accept="image/*" hidden />
-            <button class="remove-img" id="removeImgBtn" type="button" title="Quitar imagen">×</button>
+            <input type="file" id="fileInput" accept="image/*,.pdf,.csv,application/pdf,text/csv" hidden />
+            <button class="remove-img" id="removeImgBtn" type="button" title="Quitar archivo">×</button>
             <img id="previewImg" alt="Vista previa" style="display:none;" />
+            <div class="file-badge-preview" id="fileBadge">
+              <span class="file-pill-ext" id="fileExt">PDF</span>
+              <span class="file-badge-name" id="fileName"></span>
+              <span class="file-badge-meta" id="fileMeta"></span>
+            </div>
             <div id="dropzonePlaceholder">
-              <div class="dropzone-hint"><strong>Subir 1 o varios movimientos</strong></div>
-              <div class="dropzone-sub">Ticket, Bizum o pantalla del banco (lote)</div>
+              <div class="dropzone-hint"><strong>Subir captura, PDF o CSV</strong></div>
+              <div class="dropzone-sub">Extracto Trade Republic, CSV bancario o ticket</div>
             </div>
           </div>
 
@@ -1693,7 +1728,7 @@
               <button class="btn btn-primary" id="submitCaptureBtn" type="button" style="white-space:nowrap;">Registrar</button>
             </div>
             <div class="capture-actions">
-              <span class="capture-status" id="captureStatus">Lee 1 movimiento directo o varios a la vez con revisión y antiduplicados.</span>
+              <span class="capture-status" id="captureStatus">Lee extractos PDF/CSV completos con cuadre contable y antiduplicados (±3 días Apple Pay).</span>
               <span class="mono" style="font-size:11px; color:var(--text-3);">Enter para enviar</span>
             </div>
           </div>
@@ -2307,8 +2342,9 @@
           <li><strong>IA gratuita:</strong> entra en <em>aistudio.google.com</em> → <em>Get API key</em> → pégala arriba.</li>
           <li><strong>Nube privada:</strong> crea una Hoja de cálculo en Google Drive → menú <em>Extensiones → Apps Script</em> → pega el código de abajo, cambia <code>SECRET_TOKEN</code> y pulsa <em>Implementar → Aplicación web</em> (acceso: <em>Cualquier usuario</em>).</li>
           <li><strong>Precios diarios (opcional):</strong> en Apps Script ve a <em>Activadores</em> (reloj) → añade uno diario sobre <code>actualizarPreciosDiarios</code> a las 22:30.</li>
+          <li><strong>Apple Pay automático (iPhone):</strong> en <em>Atajos → Automation → Wallet</em> crea una regla <code>POST</code> JSON a tu URL <code>/exec</code> con <code>token</code>, <code>action: "apple_pay"</code>, <code>amount</code>, <code>merchant</code>, <code>name</code>, <code>walletCategory</code> y <code>card</code>.</li>
         </ol>
-        <button class="btn" type="button" id="copyScriptBtn">Copiar Código.gs (v4.2)</button>
+        <button class="btn" type="button" id="copyScriptBtn">Copiar Código.gs (v4.3)</button>
       </details>
 
       <div class="modal-divider"></div>
@@ -2365,6 +2401,7 @@
         <h3>Revisar movimientos detectados</h3>
         <button class="btn" id="closeBatchModal" type="button">Cerrar</button>
       </div>
+      <div class="batch-recon hidden" id="batchReconBanner"></div>
       <div class="batch-summary">
         <span id="batchSummaryText"></span>
         <div style="display:flex; gap:6px;">
@@ -2533,7 +2570,7 @@
   </div>
 
   <script>
-    const APPS_SCRIPT_CODE = "/**\n * Fintelec \u00b7 powered by IGR Data\n * Google Apps Script Backend v4.2\n * (Movimientos + Cartera + Precios Diarios sin errores de idioma + Reconstrucci\u00f3n Hist\u00f3rica)\n */\n\nconst SECRET_TOKEN = \"CAMBIA-ESTA-CLAVE-SECRETA\"; // <-- Pon aqu\u00ed tu misma clave de Ajustes en Fintelec\n\nconst SHEET_TX = \"Movimientos\";\nconst SHEET_PORT = \"Cartera\";\nconst SHEET_PRICES = \"Precios\";\nconst SHEET_HIST = \"Historico_Tmp\";\n\nfunction getSS() {\n  return SpreadsheetApp.getActiveSpreadsheet();\n}\n\nfunction getOrCreateTxSheet() {\n  const ss = getSS();\n  let sh = ss.getSheetByName(SHEET_TX);\n  if (!sh) {\n    sh = ss.insertSheet(SHEET_TX);\n    sh.appendRow([\"id\", \"fecha\", \"tipo\", \"comercio\", \"concepto\", \"categoria\", \"importe\", \"nota\", \"creado_en\"]);\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction getOrCreatePortfolioSheet() {\n  const ss = getSS();\n  let sh = ss.getSheetByName(SHEET_PORT);\n  if (!sh) {\n    sh = ss.insertSheet(SHEET_PORT);\n    sh.getRange(\"A1:B1\").setValues([[\"key\", \"json\"]]);\n    sh.getRange(\"A2:B2\").setValues([[\"portfolio_v1\", \"\"]]);\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction readPortfolioObj() {\n  const sh = getOrCreatePortfolioSheet();\n  const raw = sh.getRange(\"B2\").getValue();\n  if (!raw) return null;\n  try { return JSON.parse(raw); } catch (e) { return null; }\n}\n\nfunction writePortfolioObj(obj) {\n  const sh = getOrCreatePortfolioSheet();\n  obj.updatedAt = new Date().toISOString();\n  sh.getRange(\"A2\").setValue(\"portfolio_v1\");\n  sh.getRange(\"B2\").setValue(JSON.stringify(obj));\n}\n\nfunction readAllTx() {\n  const sh = getOrCreateTxSheet();\n  const values = sh.getDataRange().getValues();\n  if (values.length <= 1) return [];\n  const headers = values[0].map(String);\n  const items = [];\n  for (let i = 1; i < values.length; i++) {\n    const row = values[i];\n    if (!row[0]) continue;\n    const obj = {};\n    headers.forEach((h, idx) => {\n      let v = row[idx];\n      if (h === \"fecha\" && v instanceof Date) {\n        v = Utilities.formatDate(v, Session.getScriptTimeZone(), \"yyyy-MM-dd\");\n      }\n      obj[h] = v;\n    });\n    items.push(obj);\n  }\n  return items;\n}\n\nfunction upsertTx(item) {\n  const sh = getOrCreateTxSheet();\n  const values = sh.getDataRange().getValues();\n  const rowData = [\n    String(item.id || \"\"),\n    String(item.fecha || \"\"),\n    String(item.tipo || \"gasto\"),\n    String(item.comercio || \"\"),\n    String(item.concepto || \"\"),\n    String(item.categoria || \"Otros\"),\n    Number(item.importe) || 0,\n    String(item.nota || \"\"),\n    String(item.creado_en || new Date().toISOString())\n  ];\n  for (let i = 1; i < values.length; i++) {\n    if (String(values[i][0]) === rowData[0]) {\n      sh.getRange(i + 1, 1, 1, rowData.length).setValues([rowData]);\n      return;\n    }\n  }\n  sh.appendRow(rowData);\n}\n\nfunction deleteTx(id) {\n  const sh = getOrCreateTxSheet();\n  const values = sh.getDataRange().getValues();\n  for (let i = values.length - 1; i >= 1; i--) {\n    if (String(values[i][0]) === String(id)) {\n      sh.deleteRow(i + 1);\n    }\n  }\n}\n\n/**\n * Detecta en vivo si la hoja usa ';' (Espa\u00f1a/Europa) o ',' (EE.UU./UK) como separador de f\u00f3rmulas\n */\nfunction detectFormulaSeparator(sh) {\n  const probe = sh.getRange(\"Z1\");\n  try {\n    probe.setFormula(\"=SUM(1;1)\");\n    SpreadsheetApp.flush();\n    const val = probe.getValue();\n    probe.clearContent();\n    if (val === 2) return \";\";\n  } catch (e) {\n    try { probe.clearContent(); } catch (_) {}\n  }\n  return \",\";\n}\n\n/**\n * Convierte s\u00edmbolos de Google Finance a su equivalente en Yahoo Finance\n */\nfunction toYahooSymbol(quoteSymbol) {\n  const s = String(quoteSymbol || \"\").trim();\n  if (!s) return \"\";\n  if (s.toUpperCase().startsWith(\"YF:\")) return s.slice(3).trim();\n  const up = s.toUpperCase();\n  if (up === \"CURRENCY:BTCEUR\") return \"BTC-EUR\";\n  if (up === \"CURRENCY:ETHEUR\") return \"ETH-EUR\";\n  if (up === \"CURRENCY:SOLEUR\") return \"SOL-EUR\";\n  if (up === \"CURRENCY:USDEUR\") return \"EUR=X\";\n  if (up === \"CURRENCY:CADEUR\") return \"CADEUR=X\";\n  if (up.indexOf(\":\") > 0) {\n    const parts = s.split(\":\");\n    const ex = parts[0].toUpperCase();\n    const tk = parts[1].trim();\n    if (ex === \"NYSE\" || ex === \"NASDAQ\" || ex === \"NYSEARCA\" || ex === \"NYSEAMERICAN\") return tk;\n    if (ex === \"AMS\" || ex === \"EPA\") return tk + (ex === \"AMS\" ? \".AS\" : \".PA\");\n    if (ex === \"TSE\" || ex === \"TSX\") return tk + \".TO\";\n    if (ex === \"BME\") return tk + \".MC\";\n    if (ex === \"ETR\" || ex === \"FRA\") return tk + (ex === \"ETR\" ? \".DE\" : \".F\");\n    if (ex === \"LON\") return tk + \".L\";\n    if (ex === \"BIT\") return tk + \".MI\";\n    if (ex === \"SWX\") return tk + \".SW\";\n    return tk;\n  }\n  return s;\n}\n\n/**\n * Obtiene precio diario actual en divisa nativa de Yahoo Finance\n */\nfunction fetchYahooPriceEur(yfSymbol) {\n  try {\n    const url = \"https://query1.finance.yahoo.com/v8/finance/chart/\" + encodeURIComponent(yfSymbol) + \"?interval=1d&range=5d\";\n    const resp = UrlFetchApp.fetch(url, {\n      muteHttpExceptions: true,\n      headers: { \"User-Agent\": \"Mozilla/5.0\" }\n    });\n    if (resp.getResponseCode() !== 200) return null;\n    const data = JSON.parse(resp.getContentText());\n    const meta = data && data.chart && data.chart.result && data.chart.result[0] && data.chart.result[0].meta;\n    if (!meta || !meta.regularMarketPrice) return null;\n    return {\n      price: Number(meta.regularMarketPrice),\n      currency: String(meta.currency || \"EUR\").toUpperCase()\n    };\n  } catch (e) {\n    return null;\n  }\n}\n\n/**\n * Descarga serie diaria hist\u00f3rica { currency, prices: { \"YYYY-MM-DD\": close } } desde Yahoo Finance\n */\nfunction fetchYahooHistory(yfSymbol, startDateObj, endDateObj) {\n  try {\n    const p1 = Math.floor((startDateObj.getTime() - 7 * 86400000) / 1000);\n    const p2 = Math.floor((endDateObj.getTime() + 2 * 86400000) / 1000);\n    const url = \"https://query1.finance.yahoo.com/v8/finance/chart/\" + encodeURIComponent(yfSymbol) +\n      \"?period1=\" + p1 + \"&period2=\" + p2 + \"&interval=1d\";\n    const resp = UrlFetchApp.fetch(url, {\n      muteHttpExceptions: true,\n      headers: { \"User-Agent\": \"Mozilla/5.0\" }\n    });\n    if (resp.getResponseCode() !== 200) return null;\n    const data = JSON.parse(resp.getContentText());\n    const result = data && data.chart && data.chart.result && data.chart.result[0];\n    if (!result || !result.timestamp || !result.indicators || !result.indicators.quote || !result.indicators.quote[0]) {\n      return null;\n    }\n    const tz = Session.getScriptTimeZone();\n    const ts = result.timestamp;\n    const closes = result.indicators.quote[0].close || [];\n    const cur = String((result.meta && result.meta.currency) || \"EUR\").toUpperCase();\n    const map = {};\n    for (let i = 0; i < ts.length; i++) {\n      const c = Number(closes[i]);\n      if (!isNaN(c) && c > 0) {\n        const dStr = Utilities.formatDate(new Date(ts[i] * 1000), tz, \"yyyy-MM-dd\");\n        map[dStr] = c;\n      }\n    }\n    return { currency: cur, prices: map };\n  } catch (e) {\n    return null;\n  }\n}\n\n/**\n * Busca el precio m\u00e1s reciente en un mapa { \"YYYY-MM-DD\": val } para fecha <= targetIso\n */\nfunction lookupPriceOnDate(priceMap, targetIso) {\n  if (!priceMap) return null;\n  if (priceMap[targetIso] > 0) return priceMap[targetIso];\n  const keys = Object.keys(priceMap).sort();\n  if (!keys.length) return null;\n  let last = null;\n  for (let i = 0; i < keys.length; i++) {\n    if (keys[i] <= targetIso) last = priceMap[keys[i]];\n    else break;\n  }\n  return last !== null ? last : priceMap[keys[0]];\n}\n\n/**\n * Convierte un precio nativo a EUR usando fxUsdEur / fxCadEur / fxGbpEur\n */\nfunction convertToEur(price, currency, fx) {\n  const cur = String(currency || \"EUR\").toUpperCase();\n  if (cur === \"USD\") return price * fx.USD;\n  if (cur === \"CAD\") return price * fx.CAD;\n  if (cur === \"GBP\") return price * fx.GBP;\n  if (cur === \"GBX\" || cur === \"GBP0.01\") return (price / 100) * fx.GBP;\n  if (cur === \"CHF\") return price * fx.CHF;\n  return price;\n}\n\n/**\n * Actualiza diariamente el valorActual de las posiciones que tengan quoteSymbol.\n * Usa Yahoo Finance en JavaScript puro (inmune a errores de idioma en Sheets) y\n * deja GOOGLEFINANCE con separador autodetectado \u00fanicamente como respaldo.\n */\nfunction actualizarPreciosDiarios() {\n  const portfolio = readPortfolioObj();\n  if (!portfolio || !Array.isArray(portfolio.positions) || !portfolio.positions.length) {\n    return { updated: 0, skipped: 0, portfolio: portfolio };\n  }\n\n  const ss = getSS();\n  let sh = ss.getSheetByName(SHEET_PRICES);\n  if (!sh) sh = ss.insertSheet(SHEET_PRICES);\n  sh.clear();\n\n  // 1. Obtener tipos de cambio reales v\u00eda Yahoo Finance (sin f\u00f3rmulas propensas a #ERROR!)\n  const fxUsdRes = fetchYahooPriceEur(\"EUR=X\");\n  const fxCadRes = fetchYahooPriceEur(\"CADEUR=X\");\n  const fxGbpRes = fetchYahooPriceEur(\"GBPEUR=X\");\n  const fxChfRes = fetchYahooPriceEur(\"CHFEUR=X\");\n  const fx = {\n    USD: (fxUsdRes && fxUsdRes.price > 0) ? fxUsdRes.price : 0.92,\n    CAD: (fxCadRes && fxCadRes.price > 0) ? fxCadRes.price : 0.66,\n    GBP: (fxGbpRes && fxGbpRes.price > 0) ? fxGbpRes.price : 1.18,\n    CHF: (fxChfRes && fxChfRes.price > 0) ? fxChfRes.price : 1.06\n  };\n\n  // 2. Consultar cotizaciones v\u00eda Yahoo Finance primero\n  const priceMap = {}; // id -> { nativePrice, currency, priceEur, source }\n  const gfFallback = [];\n\n  portfolio.positions.forEach(p => {\n    const sym = String(p.quoteSymbol || \"\").trim();\n    if (!sym || !(Number(p.cantidad) > 0)) return;\n    const yfSym = toYahooSymbol(sym);\n    const res = yfSym ? fetchYahooPriceEur(yfSym) : null;\n    if (res && res.price > 0) {\n      const pEur = convertToEur(res.price, res.currency, fx);\n      priceMap[p.id] = {\n        nativePrice: res.price,\n        currency: res.currency,\n        priceEur: pEur,\n        source: \"Yahoo\"\n      };\n    } else if (!sym.toUpperCase().startsWith(\"YF:\")) {\n      gfFallback.push(p);\n    }\n  });\n\n  // 3. Respaldo con GOOGLEFINANCE solo si alg\u00fan ticker fall\u00f3 en Yahoo (con separador autodetectado)\n  if (gfFallback.length > 0) {\n    const sep = detectFormulaSeparator(sh);\n    const tmpFormulas = gfFallback.map(p => {\n      const sym = String(p.quoteSymbol).trim();\n      const isEur = sym.toUpperCase().endsWith(\"EUR\");\n      return [\n        `=GOOGLEFINANCE(\"${sym}\"${sep}\"price\")`,\n        isEur ? \"EUR\" : `=GOOGLEFINANCE(\"${sym}\"${sep}\"currency\")`\n      ];\n    });\n    sh.getRange(3, 8, tmpFormulas.length, 2).setValues(tmpFormulas);\n    SpreadsheetApp.flush();\n    Utilities.sleep(1800);\n    SpreadsheetApp.flush();\n\n    const vals = sh.getRange(3, 8, tmpFormulas.length, 2).getValues();\n    gfFallback.forEach((p, idx) => {\n      const pNat = Number(vals[idx][0]);\n      const cur = String(vals[idx][1] || \"EUR\").toUpperCase();\n      if (!isNaN(pNat) && pNat > 0) {\n        const cleanCur = (cur.length === 3 && cur.indexOf(\"#\") < 0) ? cur : \"EUR\";\n        priceMap[p.id] = {\n          nativePrice: pNat,\n          currency: cleanCur,\n          priceEur: convertToEur(pNat, cleanCur, fx),\n          source: \"GoogleFinance\"\n        };\n      }\n    });\n    sh.getRange(3, 8, tmpFormulas.length, 2).clearContent();\n  }\n\n  // 4. Escribir tabla limpia (solo valores num\u00e9ricos, sin #ERROR!) en la pesta\u00f1a Precios\n  sh.getRange(\"A1:F1\").setValues([[\"FX_USDEUR\", fx.USD, \"FX_CADEUR\", fx.CAD, \"Actualizado\", new Date()]]);\n  sh.getRange(\"A2:G2\").setValues([[\"posId\", \"quoteSymbol\", \"precio_nativo\", \"divisa\", \"precio_eur\", \"cantidad\", \"fuente\"]]);\n\n  const outRows = [];\n  let updated = 0;\n  let skipped = 0;\n  let totalValue = 0;\n  let totalCost = 0;\n\n  portfolio.positions.forEach(p => {\n    const info = priceMap[p.id];\n    if (info && info.priceEur > 0 && Number(p.cantidad) > 0) {\n      p.valorActual = Math.round(info.priceEur * Number(p.cantidad) * 100) / 100;\n      updated++;\n      outRows.push([\n        p.id,\n        String(p.quoteSymbol || \"\"),\n        Math.round(info.nativePrice * 10000) / 10000,\n        info.currency,\n        Math.round(info.priceEur * 10000) / 10000,\n        Number(p.cantidad),\n        info.source\n      ]);\n    } else {\n      skipped++;\n      if (String(p.quoteSymbol || \"\").trim()) {\n        outRows.push([p.id, String(p.quoteSymbol), \"\", \"\", \"\", Number(p.cantidad) || 0, \"Sin datos (conservado)\"]);\n      }\n    }\n    totalValue += Number(p.valorActual) || 0;\n    totalCost += Number(p.coste) || 0;\n  });\n\n  if (outRows.length > 0) {\n    sh.getRange(3, 1, outRows.length, 7).setValues(outRows);\n  }\n\n  const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), \"yyyy-MM-dd\");\n  portfolio.snapshots = Array.isArray(portfolio.snapshots) ? portfolio.snapshots : [];\n  const idx = portfolio.snapshots.findIndex(s => s.fecha === today);\n  const existingEf = (idx >= 0 && typeof portfolio.snapshots[idx].efectivo === \"number\")\n    ? portfolio.snapshots[idx].efectivo\n    : undefined;\n  let spBench = (idx >= 0 && typeof portfolio.snapshots[idx].sp500 === \"number\")\n    ? portfolio.snapshots[idx].sp500\n    : undefined;\n  const spPos = portfolio.positions.find(p =>\n    p.id === \"pos_sp500\" ||\n    String(p.quoteSymbol || \"\").toUpperCase().indexOf(\"0P0001CLDM\") >= 0 ||\n    String(p.ticker || \"\").toUpperCase() === \"IE00BYX5MX67\"\n  );\n  if (spPos && priceMap[spPos.id] && priceMap[spPos.id].priceEur > 0) {\n    spBench = Math.round(priceMap[spPos.id].priceEur * 10000) / 10000;\n  } else {\n    const spRes = fetchYahooPriceEur(\"0P0001CLDM.F\");\n    if (spRes && spRes.price > 0) {\n      spBench = Math.round(convertToEur(spRes.price, spRes.currency, fx) * 10000) / 10000;\n    }\n  }\n  const snap = {\n    fecha: today,\n    valor: Math.round(totalValue * 100) / 100,\n    coste: Math.round(totalCost * 100) / 100\n  };\n  if (typeof existingEf === \"number\") snap.efectivo = existingEf;\n  if (typeof spBench === \"number\" && spBench > 0) snap.sp500 = spBench;\n  if (idx >= 0) portfolio.snapshots[idx] = snap;\n  else portfolio.snapshots.push(snap);\n  portfolio.snapshots.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\n  portfolio.lastPriceSync = new Date().toISOString();\n\n  writePortfolioObj(portfolio);\n  return { updated: updated, skipped: skipped, portfolio: portfolio };\n}\n\n/**\n * Reconstruye la serie hist\u00f3rica diaria de la cartera desde startDateStr hasta hoy\n * respetando la fechaCompra de cada posici\u00f3n y usando Yahoo Finance + respaldo Google Finance.\n */\nfunction reconstruirHistorico(startDateStr) {\n  const portfolio = readPortfolioObj();\n  if (!portfolio || !Array.isArray(portfolio.positions) || !portfolio.positions.length) {\n    return { days: 0, startDate: startDateStr || \"\", portfolio: portfolio };\n  }\n\n  const tz = Session.getScriptTimeZone();\n  const todayObj = new Date();\n  const todayIso = Utilities.formatDate(todayObj, tz, \"yyyy-MM-dd\");\n\n  let startIso = String(startDateStr || \"\").slice(0, 10);\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(startIso)) {\n    const dated = portfolio.positions\n      .map(p => String(p.fechaCompra || \"\").slice(0, 10))\n      .filter(d => /^\\d{4}-\\d{2}-\\d{2}$/.test(d))\n      .sort();\n    const fallbackObj = new Date(todayObj.getTime() - 45 * 86400000);\n    startIso = dated.length ? dated[0] : Utilities.formatDate(fallbackObj, tz, \"yyyy-MM-dd\");\n  }\n\n  const minAllowedObj = new Date(todayObj.getTime() - 180 * 86400000);\n  const minAllowedIso = Utilities.formatDate(minAllowedObj, tz, \"yyyy-MM-dd\");\n  if (startIso < minAllowedIso) startIso = minAllowedIso;\n  if (startIso > todayIso) startIso = todayIso;\n\n  const startParts = startIso.split(\"-\").map(Number);\n  const startDateObj = new Date(startParts[0], startParts[1] - 1, startParts[2]);\n\n  // 1. Descargar tipos de cambio hist\u00f3ricos\n  const fxUsdHist = fetchYahooHistory(\"EUR=X\", startDateObj, todayObj);\n  const fxCadHist = fetchYahooHistory(\"CADEUR=X\", startDateObj, todayObj);\n  const fxUsdMap = (fxUsdHist && fxUsdHist.prices) ? fxUsdHist.prices : {};\n  const fxCadMap = (fxCadHist && fxCadHist.prices) ? fxCadHist.prices : {};\n\n  let spotUsdEur = 0.92;\n  let spotCadEur = 0.66;\n  const priceSh = getSS().getSheetByName(SHEET_PRICES);\n  if (priceSh) {\n    const u = Number(priceSh.getRange(\"B1\").getValue());\n    const c = Number(priceSh.getRange(\"D1\").getValue());\n    if (!isNaN(u) && u > 0) spotUsdEur = u;\n    if (!isNaN(c) && c > 0) spotCadEur = c;\n  }\n\n  // 2. Descargar series hist\u00f3ricas por posici\u00f3n\n  const histByPos = {};\n  const gfFallback = [];\n\n  portfolio.positions.forEach(p => {\n    const sym = String(p.quoteSymbol || \"\").trim();\n    if (!sym || !(Number(p.cantidad) > 0)) return;\n    const yfSym = toYahooSymbol(sym);\n    const res = yfSym ? fetchYahooHistory(yfSym, startDateObj, todayObj) : null;\n    if (res && Object.keys(res.prices).length > 0) {\n      histByPos[p.id] = res;\n    } else if (!sym.toUpperCase().startsWith(\"YF:\")) {\n      gfFallback.push(p);\n    }\n  });\n\n  if (gfFallback.length > 0) {\n    const ss = getSS();\n    let hsh = ss.getSheetByName(SHEET_HIST);\n    if (!hsh) hsh = ss.insertSheet(SHEET_HIST);\n    hsh.clear();\n    const sep = detectFormulaSeparator(hsh);\n\n    const sY = startParts[0], sM = startParts[1], sD = startParts[2];\n    gfFallback.forEach((p, idx) => {\n      const col = idx * 3 + 1;\n      const sym = String(p.quoteSymbol).trim();\n      const isEur = sym.toUpperCase().endsWith(\"EUR\");\n      hsh.getRange(1, col).setValue(p.id);\n      hsh.getRange(1, col + 1).setValue(isEur ? \"EUR\" : `=GOOGLEFINANCE(\"${sym}\"${sep}\"currency\")`);\n      hsh.getRange(2, col).setFormula(`=GOOGLEFINANCE(\"${sym}\"${sep}\"price\"${sep}DATE(${sY}${sep}${sM}${sep}${sD})${sep}TODAY()${sep}\"DAILY\")`);\n    });\n    SpreadsheetApp.flush();\n    Utilities.sleep(2500);\n    SpreadsheetApp.flush();\n\n    const maxR = hsh.getLastRow();\n    if (maxR >= 3) {\n      gfFallback.forEach((p, idx) => {\n        const col = idx * 3 + 1;\n        const curRaw = String(hsh.getRange(1, col + 1).getValue() || \"EUR\").toUpperCase();\n        const cur = (curRaw.length === 3 && curRaw.indexOf(\"#\") < 0) ? curRaw : \"EUR\";\n        const block = hsh.getRange(3, col, maxR - 2, 2).getValues();\n        const map = {};\n        block.forEach(row => {\n          if (row[0] instanceof Date && Number(row[1]) > 0) {\n            const dIso = Utilities.formatDate(row[0], tz, \"yyyy-MM-dd\");\n            map[dIso] = Number(row[1]);\n          }\n        });\n        if (Object.keys(map).length > 0) {\n          histByPos[p.id] = { currency: cur, prices: map };\n        }\n      });\n    }\n  }\n\n  // 3. Conservar efectivo existente por fecha y fotos anteriores a startIso\n  const prevSnaps = Array.isArray(portfolio.snapshots) ? portfolio.snapshots : [];\n  const existingEfectivoByDate = {};\n  const preservedOlder = [];\n  prevSnaps.forEach(s => {\n    if (!s || !s.fecha) return;\n    if (typeof s.efectivo === \"number\") existingEfectivoByDate[s.fecha] = s.efectivo;\n    if (String(s.fecha) < startIso) preservedOlder.push(s);\n  });\n\n  // 4. Construir d\u00edas h\u00e1biles (L-V) desde startIso hasta todayIso\n  const targetDates = [];\n  const curD = new Date(startDateObj.getTime());\n  while (true) {\n    const iso = Utilities.formatDate(curD, tz, \"yyyy-MM-dd\");\n    const dow = curD.getDay();\n    if ((dow !== 0 && dow !== 6) || iso === todayIso || iso === startIso || existingEfectivoByDate[iso] !== undefined) {\n      targetDates.push(iso);\n    }\n    if (iso >= todayIso) break;\n    curD.setDate(curD.getDate() + 1);\n  }\n\n  const rebuilt = [];\n  targetDates.forEach(dIso => {\n    let dayVal = 0;\n    let dayCost = 0;\n    let activeCount = 0;\n\n    const fxUsd = lookupPriceOnDate(fxUsdMap, dIso) || spotUsdEur;\n    const fxCad = lookupPriceOnDate(fxCadMap, dIso) || spotCadEur;\n\n    portfolio.positions.forEach(p => {\n      const buyDate = String(p.fechaCompra || \"\").slice(0, 10);\n      if (/^\\d{4}-\\d{2}-\\d{2}$/.test(buyDate) && buyDate > dIso) {\n        return;\n      }\n      activeCount++;\n      dayCost += Number(p.coste) || 0;\n\n      if (dIso === todayIso) {\n        dayVal += Number(p.valorActual) || 0;\n        return;\n      }\n\n      const hist = histByPos[p.id];\n      const nativePrice = hist ? lookupPriceOnDate(hist.prices, dIso) : null;\n      if (nativePrice && nativePrice > 0 && Number(p.cantidad) > 0) {\n        let pEur = nativePrice;\n        if (hist.currency === \"USD\") pEur = nativePrice * fxUsd;\n        else if (hist.currency === \"CAD\") pEur = nativePrice * fxCad;\n        dayVal += pEur * Number(p.cantidad);\n      } else {\n        dayVal += Number(p.valorActual) || Number(p.coste) || 0;\n      }\n    });\n\n    if (activeCount > 0 || dIso === todayIso) {\n      const snap = {\n        fecha: dIso,\n        valor: Math.round(dayVal * 100) / 100,\n        coste: Math.round(dayCost * 100) / 100\n      };\n      if (typeof existingEfectivoByDate[dIso] === \"number\") {\n        snap.efectivo = existingEfectivoByDate[dIso];\n      }\n      rebuilt.push(snap);\n    }\n  });\n\n  portfolio.snapshots = preservedOlder.concat(rebuilt).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\n  portfolio.lastHistoryRebuild = new Date().toISOString();\n  writePortfolioObj(portfolio);\n\n  return {\n    days: rebuilt.length,\n    startDate: startIso,\n    symbolsFound: Object.keys(histByPos).length,\n    portfolio: portfolio\n  };\n}\n\n/**\n * Rellena el valor hist\u00f3rico del benchmark S&P 500 EUR Acc (0P0001CLDM.F) en todas las fotos\n * existentes (snapshots) sin modificar valor, coste ni efectivo.\n */\nfunction sincronizarBenchmarkSP500() {\n  const portfolio = readPortfolioObj();\n  if (!portfolio || !Array.isArray(portfolio.snapshots) || !portfolio.snapshots.length) {\n    return { updated: 0, portfolio: portfolio };\n  }\n  const snaps = portfolio.snapshots.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\n  const firstIso = String(snaps[0].fecha || \"\").slice(0, 10);\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(firstIso)) return { updated: 0, portfolio: portfolio };\n  const parts = firstIso.split(\"-\").map(Number);\n  const startObj = new Date(parts[0], parts[1] - 1, parts[2]);\n  const todayObj = new Date();\n\n  const hist = fetchYahooHistory(\"0P0001CLDM.F\", startObj, todayObj);\n  if (!hist || !hist.prices || !Object.keys(hist.prices).length) {\n    return { updated: 0, portfolio: portfolio };\n  }\n  let updated = 0;\n  snaps.forEach(s => {\n    const p = lookupPriceOnDate(hist.prices, String(s.fecha || \"\").slice(0, 10));\n    if (p && p > 0) {\n      s.sp500 = Math.round(p * 10000) / 10000;\n      updated++;\n    }\n  });\n  portfolio.snapshots = snaps;\n  writePortfolioObj(portfolio);\n  return { updated: updated, portfolio: portfolio };\n}\n\nfunction jsonOut(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction checkToken(token) {\n  return !SECRET_TOKEN || String(token || \"\") === String(SECRET_TOKEN);\n}\n\nfunction doGet(e) {\n  try {\n    const token = e && e.parameter ? e.parameter.token : \"\";\n    if (!checkToken(token)) return jsonOut({ ok: false, error: \"Token inv\u00e1lido\" });\n    return jsonOut({\n      ok: true,\n      items: readAllTx(),\n      portfolio: readPortfolioObj()\n    });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n\nfunction doPost(e) {\n  try {\n    const body = JSON.parse(e.postData.contents || \"{}\");\n    if (!checkToken(body.token)) return jsonOut({ ok: false, error: \"Token inv\u00e1lido\" });\n\n    const action = body.action;\n    if (action === \"ping\") {\n      return jsonOut({ ok: true, message: \"Fintelec Sheets v4.2 OK\" });\n    }\n    if (action === \"upsert\" && body.item) {\n      upsertTx(body.item);\n      return jsonOut({ ok: true });\n    }\n    if (action === \"delete\" && body.id) {\n      deleteTx(body.id);\n      return jsonOut({ ok: true });\n    }\n    if (action === \"bulk_sync\" && Array.isArray(body.items)) {\n      body.items.forEach(upsertTx);\n      return jsonOut({ ok: true, count: body.items.length });\n    }\n    if (action === \"save_portfolio\" && body.portfolio) {\n      writePortfolioObj(body.portfolio);\n      return jsonOut({ ok: true });\n    }\n    if (action === \"refresh_prices\") {\n      const res = actualizarPreciosDiarios();\n      return jsonOut({ ok: true, updated: res.updated, skipped: res.skipped, portfolio: res.portfolio });\n    }\n    if (action === \"rebuild_history\") {\n      const res = reconstruirHistorico(body.startDate || \"\");\n      return jsonOut({ ok: true, days: res.days, startDate: res.startDate, symbolsFound: res.symbolsFound, portfolio: res.portfolio });\n    }\n    if (action === \"sync_benchmark\") {\n      const res = sincronizarBenchmarkSP500();\n      return jsonOut({ ok: true, updated: res.updated, portfolio: res.portfolio });\n    }\n    return jsonOut({ ok: false, error: \"Acci\u00f3n no reconocida: \" + action });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n";
+    const APPS_SCRIPT_CODE = "/**\n * Fintelec \u00b7 powered by IGR Data\n * Google Apps Script Backend v4.3\n * (Movimientos + Cartera + Precios Diarios + Reconstrucci\u00f3n Hist\u00f3rica + Apple Pay Autom\u00e1tico)\n */\n\nconst SECRET_TOKEN = \"CAMBIA-ESTA-CLAVE-SECRETA\"; // <-- Pon aqu\u00ed tu misma clave de Ajustes en Fintelec\nconst GEMINI_API_KEY = \"\"; // <-- Opcional: tu API Key de Gemini para categorizar comercios desconocidos en Apple Pay\n\nconst SHEET_TX = \"Movimientos\";\nconst SHEET_PORT = \"Cartera\";\nconst SHEET_PRICES = \"Precios\";\nconst SHEET_HIST = \"Historico_Tmp\";\n\nfunction getSS() {\n  return SpreadsheetApp.getActiveSpreadsheet();\n}\n\nfunction getOrCreateTxSheet() {\n  const ss = getSS();\n  let sh = ss.getSheetByName(SHEET_TX);\n  if (!sh) {\n    sh = ss.insertSheet(SHEET_TX);\n    sh.appendRow([\"id\", \"fecha\", \"tipo\", \"comercio\", \"concepto\", \"categoria\", \"importe\", \"nota\", \"creado_en\"]);\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction getOrCreatePortfolioSheet() {\n  const ss = getSS();\n  let sh = ss.getSheetByName(SHEET_PORT);\n  if (!sh) {\n    sh = ss.insertSheet(SHEET_PORT);\n    sh.getRange(\"A1:B1\").setValues([[\"key\", \"json\"]]);\n    sh.getRange(\"A2:B2\").setValues([[\"portfolio_v1\", \"\"]]);\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction readPortfolioObj() {\n  const sh = getOrCreatePortfolioSheet();\n  const raw = sh.getRange(\"B2\").getValue();\n  if (!raw) return null;\n  try { return JSON.parse(raw); } catch (e) { return null; }\n}\n\nfunction writePortfolioObj(obj) {\n  const sh = getOrCreatePortfolioSheet();\n  obj.updatedAt = new Date().toISOString();\n  sh.getRange(\"A2\").setValue(\"portfolio_v1\");\n  sh.getRange(\"B2\").setValue(JSON.stringify(obj));\n}\n\nfunction readAllTx() {\n  const sh = getOrCreateTxSheet();\n  const values = sh.getDataRange().getValues();\n  if (values.length <= 1) return [];\n  const headers = values[0].map(String);\n  const items = [];\n  for (let i = 1; i < values.length; i++) {\n    const row = values[i];\n    if (!row[0]) continue;\n    const obj = {};\n    headers.forEach((h, idx) => {\n      let v = row[idx];\n      if (h === \"fecha\" && v instanceof Date) {\n        v = Utilities.formatDate(v, Session.getScriptTimeZone(), \"yyyy-MM-dd\");\n      }\n      obj[h] = v;\n    });\n    items.push(obj);\n  }\n  return items;\n}\n\nfunction upsertTx(item) {\n  const sh = getOrCreateTxSheet();\n  const values = sh.getDataRange().getValues();\n  const rowData = [\n    String(item.id || \"\"),\n    String(item.fecha || \"\"),\n    String(item.tipo || \"gasto\"),\n    String(item.comercio || \"\"),\n    String(item.concepto || \"\"),\n    String(item.categoria || \"Otros\"),\n    Number(item.importe) || 0,\n    String(item.nota || \"\"),\n    String(item.creado_en || new Date().toISOString())\n  ];\n  for (let i = 1; i < values.length; i++) {\n    if (String(values[i][0]) === rowData[0]) {\n      sh.getRange(i + 1, 1, 1, rowData.length).setValues([rowData]);\n      return;\n    }\n  }\n  sh.appendRow(rowData);\n}\n\nfunction deleteTx(id) {\n  const sh = getOrCreateTxSheet();\n  const values = sh.getDataRange().getValues();\n  for (let i = values.length - 1; i >= 1; i--) {\n    if (String(values[i][0]) === String(id)) {\n      sh.deleteRow(i + 1);\n    }\n  }\n}\n\n/**\n * Detecta en vivo si la hoja usa ';' (Espa\u00f1a/Europa) o ',' (EE.UU./UK) como separador de f\u00f3rmulas\n */\nfunction detectFormulaSeparator(sh) {\n  const probe = sh.getRange(\"Z1\");\n  try {\n    probe.setFormula(\"=SUM(1;1)\");\n    SpreadsheetApp.flush();\n    const val = probe.getValue();\n    probe.clearContent();\n    if (val === 2) return \";\";\n  } catch (e) {\n    try { probe.clearContent(); } catch (_) {}\n  }\n  return \",\";\n}\n\n/**\n * Convierte s\u00edmbolos de Google Finance a su equivalente en Yahoo Finance\n */\nfunction toYahooSymbol(quoteSymbol) {\n  const s = String(quoteSymbol || \"\").trim();\n  if (!s) return \"\";\n  if (s.toUpperCase().startsWith(\"YF:\")) return s.slice(3).trim();\n  const up = s.toUpperCase();\n  if (up === \"CURRENCY:BTCEUR\") return \"BTC-EUR\";\n  if (up === \"CURRENCY:ETHEUR\") return \"ETH-EUR\";\n  if (up === \"CURRENCY:SOLEUR\") return \"SOL-EUR\";\n  if (up === \"CURRENCY:USDEUR\") return \"EUR=X\";\n  if (up === \"CURRENCY:CADEUR\") return \"CADEUR=X\";\n  if (up.indexOf(\":\") > 0) {\n    const parts = s.split(\":\");\n    const ex = parts[0].toUpperCase();\n    const tk = parts[1].trim();\n    if (ex === \"NYSE\" || ex === \"NASDAQ\" || ex === \"NYSEARCA\" || ex === \"NYSEAMERICAN\") return tk;\n    if (ex === \"AMS\" || ex === \"EPA\") return tk + (ex === \"AMS\" ? \".AS\" : \".PA\");\n    if (ex === \"TSE\" || ex === \"TSX\") return tk + \".TO\";\n    if (ex === \"BME\") return tk + \".MC\";\n    if (ex === \"ETR\" || ex === \"FRA\") return tk + (ex === \"ETR\" ? \".DE\" : \".F\");\n    if (ex === \"LON\") return tk + \".L\";\n    if (ex === \"BIT\") return tk + \".MI\";\n    if (ex === \"SWX\") return tk + \".SW\";\n    return tk;\n  }\n  return s;\n}\n\n/**\n * Obtiene precio diario actual en divisa nativa de Yahoo Finance\n */\nfunction fetchYahooPriceEur(yfSymbol) {\n  try {\n    const url = \"https://query1.finance.yahoo.com/v8/finance/chart/\" + encodeURIComponent(yfSymbol) + \"?interval=1d&range=5d\";\n    const resp = UrlFetchApp.fetch(url, {\n      muteHttpExceptions: true,\n      headers: { \"User-Agent\": \"Mozilla/5.0\" }\n    });\n    if (resp.getResponseCode() !== 200) return null;\n    const data = JSON.parse(resp.getContentText());\n    const meta = data && data.chart && data.chart.result && data.chart.result[0] && data.chart.result[0].meta;\n    if (!meta || !meta.regularMarketPrice) return null;\n    return {\n      price: Number(meta.regularMarketPrice),\n      currency: String(meta.currency || \"EUR\").toUpperCase()\n    };\n  } catch (e) {\n    return null;\n  }\n}\n\n/**\n * Descarga serie diaria hist\u00f3rica { currency, prices: { \"YYYY-MM-DD\": close } } desde Yahoo Finance\n */\nfunction fetchYahooHistory(yfSymbol, startDateObj, endDateObj) {\n  try {\n    const p1 = Math.floor((startDateObj.getTime() - 7 * 86400000) / 1000);\n    const p2 = Math.floor((endDateObj.getTime() + 2 * 86400000) / 1000);\n    const url = \"https://query1.finance.yahoo.com/v8/finance/chart/\" + encodeURIComponent(yfSymbol) +\n      \"?period1=\" + p1 + \"&period2=\" + p2 + \"&interval=1d\";\n    const resp = UrlFetchApp.fetch(url, {\n      muteHttpExceptions: true,\n      headers: { \"User-Agent\": \"Mozilla/5.0\" }\n    });\n    if (resp.getResponseCode() !== 200) return null;\n    const data = JSON.parse(resp.getContentText());\n    const result = data && data.chart && data.chart.result && data.chart.result[0];\n    if (!result || !result.timestamp || !result.indicators || !result.indicators.quote || !result.indicators.quote[0]) {\n      return null;\n    }\n    const tz = Session.getScriptTimeZone();\n    const ts = result.timestamp;\n    const closes = result.indicators.quote[0].close || [];\n    const cur = String((result.meta && result.meta.currency) || \"EUR\").toUpperCase();\n    const map = {};\n    for (let i = 0; i < ts.length; i++) {\n      const c = Number(closes[i]);\n      if (!isNaN(c) && c > 0) {\n        const dStr = Utilities.formatDate(new Date(ts[i] * 1000), tz, \"yyyy-MM-dd\");\n        map[dStr] = c;\n      }\n    }\n    return { currency: cur, prices: map };\n  } catch (e) {\n    return null;\n  }\n}\n\n/**\n * Busca el precio m\u00e1s reciente en un mapa { \"YYYY-MM-DD\": val } para fecha <= targetIso\n */\nfunction lookupPriceOnDate(priceMap, targetIso) {\n  if (!priceMap) return null;\n  if (priceMap[targetIso] > 0) return priceMap[targetIso];\n  const keys = Object.keys(priceMap).sort();\n  if (!keys.length) return null;\n  let last = null;\n  for (let i = 0; i < keys.length; i++) {\n    if (keys[i] <= targetIso) last = priceMap[keys[i]];\n    else break;\n  }\n  return last !== null ? last : priceMap[keys[0]];\n}\n\n/**\n * Convierte un precio nativo a EUR usando fxUsdEur / fxCadEur / fxGbpEur\n */\nfunction convertToEur(price, currency, fx) {\n  const cur = String(currency || \"EUR\").toUpperCase();\n  if (cur === \"USD\") return price * fx.USD;\n  if (cur === \"CAD\") return price * fx.CAD;\n  if (cur === \"GBP\") return price * fx.GBP;\n  if (cur === \"GBX\" || cur === \"GBP0.01\") return (price / 100) * fx.GBP;\n  if (cur === \"CHF\") return price * fx.CHF;\n  return price;\n}\n\n/**\n * Actualiza diariamente el valorActual de las posiciones que tengan quoteSymbol.\n * Usa Yahoo Finance en JavaScript puro (inmune a errores de idioma en Sheets) y\n * deja GOOGLEFINANCE con separador autodetectado \u00fanicamente como respaldo.\n */\nfunction actualizarPreciosDiarios() {\n  const portfolio = readPortfolioObj();\n  if (!portfolio || !Array.isArray(portfolio.positions) || !portfolio.positions.length) {\n    return { updated: 0, skipped: 0, portfolio: portfolio };\n  }\n\n  const ss = getSS();\n  let sh = ss.getSheetByName(SHEET_PRICES);\n  if (!sh) sh = ss.insertSheet(SHEET_PRICES);\n  sh.clear();\n\n  // 1. Obtener tipos de cambio reales v\u00eda Yahoo Finance (sin f\u00f3rmulas propensas a #ERROR!)\n  const fxUsdRes = fetchYahooPriceEur(\"EUR=X\");\n  const fxCadRes = fetchYahooPriceEur(\"CADEUR=X\");\n  const fxGbpRes = fetchYahooPriceEur(\"GBPEUR=X\");\n  const fxChfRes = fetchYahooPriceEur(\"CHFEUR=X\");\n  const fx = {\n    USD: (fxUsdRes && fxUsdRes.price > 0) ? fxUsdRes.price : 0.92,\n    CAD: (fxCadRes && fxCadRes.price > 0) ? fxCadRes.price : 0.66,\n    GBP: (fxGbpRes && fxGbpRes.price > 0) ? fxGbpRes.price : 1.18,\n    CHF: (fxChfRes && fxChfRes.price > 0) ? fxChfRes.price : 1.06\n  };\n\n  // 2. Consultar cotizaciones v\u00eda Yahoo Finance primero\n  const priceMap = {}; // id -> { nativePrice, currency, priceEur, source }\n  const gfFallback = [];\n\n  portfolio.positions.forEach(p => {\n    const sym = String(p.quoteSymbol || \"\").trim();\n    if (!sym || !(Number(p.cantidad) > 0)) return;\n    const yfSym = toYahooSymbol(sym);\n    const res = yfSym ? fetchYahooPriceEur(yfSym) : null;\n    if (res && res.price > 0) {\n      const pEur = convertToEur(res.price, res.currency, fx);\n      priceMap[p.id] = {\n        nativePrice: res.price,\n        currency: res.currency,\n        priceEur: pEur,\n        source: \"Yahoo\"\n      };\n    } else if (!sym.toUpperCase().startsWith(\"YF:\")) {\n      gfFallback.push(p);\n    }\n  });\n\n  // 3. Respaldo con GOOGLEFINANCE solo si alg\u00fan ticker fall\u00f3 en Yahoo (con separador autodetectado)\n  if (gfFallback.length > 0) {\n    const sep = detectFormulaSeparator(sh);\n    const tmpFormulas = gfFallback.map(p => {\n      const sym = String(p.quoteSymbol).trim();\n      const isEur = sym.toUpperCase().endsWith(\"EUR\");\n      return [\n        `=GOOGLEFINANCE(\"${sym}\"${sep}\"price\")`,\n        isEur ? \"EUR\" : `=GOOGLEFINANCE(\"${sym}\"${sep}\"currency\")`\n      ];\n    });\n    sh.getRange(3, 8, tmpFormulas.length, 2).setValues(tmpFormulas);\n    SpreadsheetApp.flush();\n    Utilities.sleep(1800);\n    SpreadsheetApp.flush();\n\n    const vals = sh.getRange(3, 8, tmpFormulas.length, 2).getValues();\n    gfFallback.forEach((p, idx) => {\n      const pNat = Number(vals[idx][0]);\n      const cur = String(vals[idx][1] || \"EUR\").toUpperCase();\n      if (!isNaN(pNat) && pNat > 0) {\n        const cleanCur = (cur.length === 3 && cur.indexOf(\"#\") < 0) ? cur : \"EUR\";\n        priceMap[p.id] = {\n          nativePrice: pNat,\n          currency: cleanCur,\n          priceEur: convertToEur(pNat, cleanCur, fx),\n          source: \"GoogleFinance\"\n        };\n      }\n    });\n    sh.getRange(3, 8, tmpFormulas.length, 2).clearContent();\n  }\n\n  // 4. Escribir tabla limpia (solo valores num\u00e9ricos, sin #ERROR!) en la pesta\u00f1a Precios\n  sh.getRange(\"A1:F1\").setValues([[\"FX_USDEUR\", fx.USD, \"FX_CADEUR\", fx.CAD, \"Actualizado\", new Date()]]);\n  sh.getRange(\"A2:G2\").setValues([[\"posId\", \"quoteSymbol\", \"precio_nativo\", \"divisa\", \"precio_eur\", \"cantidad\", \"fuente\"]]);\n\n  const outRows = [];\n  let updated = 0;\n  let skipped = 0;\n  let totalValue = 0;\n  let totalCost = 0;\n\n  portfolio.positions.forEach(p => {\n    const info = priceMap[p.id];\n    if (info && info.priceEur > 0 && Number(p.cantidad) > 0) {\n      p.valorActual = Math.round(info.priceEur * Number(p.cantidad) * 100) / 100;\n      updated++;\n      outRows.push([\n        p.id,\n        String(p.quoteSymbol || \"\"),\n        Math.round(info.nativePrice * 10000) / 10000,\n        info.currency,\n        Math.round(info.priceEur * 10000) / 10000,\n        Number(p.cantidad),\n        info.source\n      ]);\n    } else {\n      skipped++;\n      if (String(p.quoteSymbol || \"\").trim()) {\n        outRows.push([p.id, String(p.quoteSymbol), \"\", \"\", \"\", Number(p.cantidad) || 0, \"Sin datos (conservado)\"]);\n      }\n    }\n    totalValue += Number(p.valorActual) || 0;\n    totalCost += Number(p.coste) || 0;\n  });\n\n  if (outRows.length > 0) {\n    sh.getRange(3, 1, outRows.length, 7).setValues(outRows);\n  }\n\n  const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), \"yyyy-MM-dd\");\n  portfolio.snapshots = Array.isArray(portfolio.snapshots) ? portfolio.snapshots : [];\n  const idx = portfolio.snapshots.findIndex(s => s.fecha === today);\n  const existingEf = (idx >= 0 && typeof portfolio.snapshots[idx].efectivo === \"number\")\n    ? portfolio.snapshots[idx].efectivo\n    : undefined;\n  let spBench = (idx >= 0 && typeof portfolio.snapshots[idx].sp500 === \"number\")\n    ? portfolio.snapshots[idx].sp500\n    : undefined;\n  const spPos = portfolio.positions.find(p =>\n    p.id === \"pos_sp500\" ||\n    String(p.quoteSymbol || \"\").toUpperCase().indexOf(\"0P0001CLDM\") >= 0 ||\n    String(p.ticker || \"\").toUpperCase() === \"IE00BYX5MX67\"\n  );\n  if (spPos && priceMap[spPos.id] && priceMap[spPos.id].priceEur > 0) {\n    spBench = Math.round(priceMap[spPos.id].priceEur * 10000) / 10000;\n  } else {\n    const spRes = fetchYahooPriceEur(\"0P0001CLDM.F\");\n    if (spRes && spRes.price > 0) {\n      spBench = Math.round(convertToEur(spRes.price, spRes.currency, fx) * 10000) / 10000;\n    }\n  }\n  const snap = {\n    fecha: today,\n    valor: Math.round(totalValue * 100) / 100,\n    coste: Math.round(totalCost * 100) / 100\n  };\n  if (typeof existingEf === \"number\") snap.efectivo = existingEf;\n  if (typeof spBench === \"number\" && spBench > 0) snap.sp500 = spBench;\n  if (idx >= 0) portfolio.snapshots[idx] = snap;\n  else portfolio.snapshots.push(snap);\n  portfolio.snapshots.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\n  portfolio.lastPriceSync = new Date().toISOString();\n\n  writePortfolioObj(portfolio);\n  return { updated: updated, skipped: skipped, portfolio: portfolio };\n}\n\n/**\n * Reconstruye la serie hist\u00f3rica diaria de la cartera desde startDateStr hasta hoy\n * respetando la fechaCompra de cada posici\u00f3n y usando Yahoo Finance + respaldo Google Finance.\n */\nfunction reconstruirHistorico(startDateStr) {\n  const portfolio = readPortfolioObj();\n  if (!portfolio || !Array.isArray(portfolio.positions) || !portfolio.positions.length) {\n    return { days: 0, startDate: startDateStr || \"\", portfolio: portfolio };\n  }\n\n  const tz = Session.getScriptTimeZone();\n  const todayObj = new Date();\n  const todayIso = Utilities.formatDate(todayObj, tz, \"yyyy-MM-dd\");\n\n  let startIso = String(startDateStr || \"\").slice(0, 10);\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(startIso)) {\n    const dated = portfolio.positions\n      .map(p => String(p.fechaCompra || \"\").slice(0, 10))\n      .filter(d => /^\\d{4}-\\d{2}-\\d{2}$/.test(d))\n      .sort();\n    const fallbackObj = new Date(todayObj.getTime() - 45 * 86400000);\n    startIso = dated.length ? dated[0] : Utilities.formatDate(fallbackObj, tz, \"yyyy-MM-dd\");\n  }\n\n  const minAllowedObj = new Date(todayObj.getTime() - 180 * 86400000);\n  const minAllowedIso = Utilities.formatDate(minAllowedObj, tz, \"yyyy-MM-dd\");\n  if (startIso < minAllowedIso) startIso = minAllowedIso;\n  if (startIso > todayIso) startIso = todayIso;\n\n  const startParts = startIso.split(\"-\").map(Number);\n  const startDateObj = new Date(startParts[0], startParts[1] - 1, startParts[2]);\n\n  // 1. Descargar tipos de cambio hist\u00f3ricos\n  const fxUsdHist = fetchYahooHistory(\"EUR=X\", startDateObj, todayObj);\n  const fxCadHist = fetchYahooHistory(\"CADEUR=X\", startDateObj, todayObj);\n  const fxUsdMap = (fxUsdHist && fxUsdHist.prices) ? fxUsdHist.prices : {};\n  const fxCadMap = (fxCadHist && fxCadHist.prices) ? fxCadHist.prices : {};\n\n  let spotUsdEur = 0.92;\n  let spotCadEur = 0.66;\n  const priceSh = getSS().getSheetByName(SHEET_PRICES);\n  if (priceSh) {\n    const u = Number(priceSh.getRange(\"B1\").getValue());\n    const c = Number(priceSh.getRange(\"D1\").getValue());\n    if (!isNaN(u) && u > 0) spotUsdEur = u;\n    if (!isNaN(c) && c > 0) spotCadEur = c;\n  }\n\n  // 2. Descargar series hist\u00f3ricas por posici\u00f3n\n  const histByPos = {};\n  const gfFallback = [];\n\n  portfolio.positions.forEach(p => {\n    const sym = String(p.quoteSymbol || \"\").trim();\n    if (!sym || !(Number(p.cantidad) > 0)) return;\n    const yfSym = toYahooSymbol(sym);\n    const res = yfSym ? fetchYahooHistory(yfSym, startDateObj, todayObj) : null;\n    if (res && Object.keys(res.prices).length > 0) {\n      histByPos[p.id] = res;\n    } else if (!sym.toUpperCase().startsWith(\"YF:\")) {\n      gfFallback.push(p);\n    }\n  });\n\n  if (gfFallback.length > 0) {\n    const ss = getSS();\n    let hsh = ss.getSheetByName(SHEET_HIST);\n    if (!hsh) hsh = ss.insertSheet(SHEET_HIST);\n    hsh.clear();\n    const sep = detectFormulaSeparator(hsh);\n\n    const sY = startParts[0], sM = startParts[1], sD = startParts[2];\n    gfFallback.forEach((p, idx) => {\n      const col = idx * 3 + 1;\n      const sym = String(p.quoteSymbol).trim();\n      const isEur = sym.toUpperCase().endsWith(\"EUR\");\n      hsh.getRange(1, col).setValue(p.id);\n      hsh.getRange(1, col + 1).setValue(isEur ? \"EUR\" : `=GOOGLEFINANCE(\"${sym}\"${sep}\"currency\")`);\n      hsh.getRange(2, col).setFormula(`=GOOGLEFINANCE(\"${sym}\"${sep}\"price\"${sep}DATE(${sY}${sep}${sM}${sep}${sD})${sep}TODAY()${sep}\"DAILY\")`);\n    });\n    SpreadsheetApp.flush();\n    Utilities.sleep(2500);\n    SpreadsheetApp.flush();\n\n    const maxR = hsh.getLastRow();\n    if (maxR >= 3) {\n      gfFallback.forEach((p, idx) => {\n        const col = idx * 3 + 1;\n        const curRaw = String(hsh.getRange(1, col + 1).getValue() || \"EUR\").toUpperCase();\n        const cur = (curRaw.length === 3 && curRaw.indexOf(\"#\") < 0) ? curRaw : \"EUR\";\n        const block = hsh.getRange(3, col, maxR - 2, 2).getValues();\n        const map = {};\n        block.forEach(row => {\n          if (row[0] instanceof Date && Number(row[1]) > 0) {\n            const dIso = Utilities.formatDate(row[0], tz, \"yyyy-MM-dd\");\n            map[dIso] = Number(row[1]);\n          }\n        });\n        if (Object.keys(map).length > 0) {\n          histByPos[p.id] = { currency: cur, prices: map };\n        }\n      });\n    }\n  }\n\n  // 3. Conservar efectivo existente por fecha y fotos anteriores a startIso\n  const prevSnaps = Array.isArray(portfolio.snapshots) ? portfolio.snapshots : [];\n  const existingEfectivoByDate = {};\n  const preservedOlder = [];\n  prevSnaps.forEach(s => {\n    if (!s || !s.fecha) return;\n    if (typeof s.efectivo === \"number\") existingEfectivoByDate[s.fecha] = s.efectivo;\n    if (String(s.fecha) < startIso) preservedOlder.push(s);\n  });\n\n  // 4. Construir d\u00edas h\u00e1biles (L-V) desde startIso hasta todayIso\n  const targetDates = [];\n  const curD = new Date(startDateObj.getTime());\n  while (true) {\n    const iso = Utilities.formatDate(curD, tz, \"yyyy-MM-dd\");\n    const dow = curD.getDay();\n    if ((dow !== 0 && dow !== 6) || iso === todayIso || iso === startIso || existingEfectivoByDate[iso] !== undefined) {\n      targetDates.push(iso);\n    }\n    if (iso >= todayIso) break;\n    curD.setDate(curD.getDate() + 1);\n  }\n\n  const rebuilt = [];\n  targetDates.forEach(dIso => {\n    let dayVal = 0;\n    let dayCost = 0;\n    let activeCount = 0;\n\n    const fxUsd = lookupPriceOnDate(fxUsdMap, dIso) || spotUsdEur;\n    const fxCad = lookupPriceOnDate(fxCadMap, dIso) || spotCadEur;\n\n    portfolio.positions.forEach(p => {\n      const buyDate = String(p.fechaCompra || \"\").slice(0, 10);\n      if (/^\\d{4}-\\d{2}-\\d{2}$/.test(buyDate) && buyDate > dIso) {\n        return;\n      }\n      activeCount++;\n      dayCost += Number(p.coste) || 0;\n\n      if (dIso === todayIso) {\n        dayVal += Number(p.valorActual) || 0;\n        return;\n      }\n\n      const hist = histByPos[p.id];\n      const nativePrice = hist ? lookupPriceOnDate(hist.prices, dIso) : null;\n      if (nativePrice && nativePrice > 0 && Number(p.cantidad) > 0) {\n        let pEur = nativePrice;\n        if (hist.currency === \"USD\") pEur = nativePrice * fxUsd;\n        else if (hist.currency === \"CAD\") pEur = nativePrice * fxCad;\n        dayVal += pEur * Number(p.cantidad);\n      } else {\n        dayVal += Number(p.valorActual) || Number(p.coste) || 0;\n      }\n    });\n\n    if (activeCount > 0 || dIso === todayIso) {\n      const snap = {\n        fecha: dIso,\n        valor: Math.round(dayVal * 100) / 100,\n        coste: Math.round(dayCost * 100) / 100\n      };\n      if (typeof existingEfectivoByDate[dIso] === \"number\") {\n        snap.efectivo = existingEfectivoByDate[dIso];\n      }\n      rebuilt.push(snap);\n    }\n  });\n\n  portfolio.snapshots = preservedOlder.concat(rebuilt).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\n  portfolio.lastHistoryRebuild = new Date().toISOString();\n  writePortfolioObj(portfolio);\n\n  return {\n    days: rebuilt.length,\n    startDate: startIso,\n    symbolsFound: Object.keys(histByPos).length,\n    portfolio: portfolio\n  };\n}\n\n/**\n * Rellena el valor hist\u00f3rico del benchmark S&P 500 EUR Acc (0P0001CLDM.F) en todas las fotos\n * existentes (snapshots) sin modificar valor, coste ni efectivo.\n */\nfunction sincronizarBenchmarkSP500() {\n  const portfolio = readPortfolioObj();\n  if (!portfolio || !Array.isArray(portfolio.snapshots) || !portfolio.snapshots.length) {\n    return { updated: 0, portfolio: portfolio };\n  }\n  const snaps = portfolio.snapshots.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\n  const firstIso = String(snaps[0].fecha || \"\").slice(0, 10);\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(firstIso)) return { updated: 0, portfolio: portfolio };\n  const parts = firstIso.split(\"-\").map(Number);\n  const startObj = new Date(parts[0], parts[1] - 1, parts[2]);\n  const todayObj = new Date();\n\n  const hist = fetchYahooHistory(\"0P0001CLDM.F\", startObj, todayObj);\n  if (!hist || !hist.prices || !Object.keys(hist.prices).length) {\n    return { updated: 0, portfolio: portfolio };\n  }\n  let updated = 0;\n  snaps.forEach(s => {\n    const p = lookupPriceOnDate(hist.prices, String(s.fecha || \"\").slice(0, 10));\n    if (p && p > 0) {\n      s.sp500 = Math.round(p * 10000) / 10000;\n      updated++;\n    }\n  });\n  portfolio.snapshots = snaps;\n  writePortfolioObj(portfolio);\n  return { updated: updated, portfolio: portfolio };\n}\n\n\nconst CATEGORIES_GASTO_APPLE = [\n  \"Supermercado\", \"Restaurantes y Ocio\", \"Transporte y Gasolina\",\n  \"Vivienda y Suministros\", \"Deporte y Salud\", \"Compras y Tecnolog\u00eda\",\n  \"Suscripciones\", \"Viajes\", \"Otros\"\n];\n\n/**\n * Parsea importes localizados enviados por iOS Shortcuts (\"14,50 \u20ac\", \"\u20ac 1.250,99\", \"12.34 USD\", etc.)\n */\nfunction parseLocalizedAmount(raw) {\n  if (typeof raw === \"number\") return Math.round(Math.abs(raw) * 100) / 100;\n  let s = String(raw || \"\").trim();\n  if (!s) return 0;\n  s = s.replace(/[^0-9.,]/g, \"\");\n  if (!s) return 0;\n  if (s.indexOf(\",\") >= 0 && s.indexOf(\".\") >= 0) {\n    if (s.lastIndexOf(\",\") > s.lastIndexOf(\".\")) {\n      s = s.replace(/\\./g, \"\").replace(\",\", \".\");\n    } else {\n      s = s.replace(/,/g, \"\");\n    }\n  } else if (s.indexOf(\",\") >= 0) {\n    const parts = s.split(\",\");\n    if (parts.length === 2 && parts[1].length <= 2) {\n      s = parts[0] + \".\" + parts[1];\n    } else {\n      s = s.replace(/,/g, \"\");\n    }\n  }\n  const n = parseFloat(s);\n  return isNaN(n) ? 0 : Math.round(Math.abs(n) * 100) / 100;\n}\n\n/**\n * Categorizaci\u00f3n determinista instant\u00e1nea para pagos de Apple Pay (ES / DE / EN)\n */\nfunction categorizeMerchantFast(merchant, walletCategory) {\n  const txt = (String(merchant || \"\") + \" \" + String(walletCategory || \"\")).toLowerCase()\n    .normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\");\n\n  const rules = [\n    [\"Supermercado\", [\"mercadona\", \"lidl\", \"carrefour\", \"aldi\", \"dia \", \"supermercados dia\", \"eroski\", \"consum\", \"alcampo\", \"supermercado\", \"hipercor\", \"ahorramas\", \"coviran\", \"masymas\", \"supermercados mas\", \"rewe\", \"edeka\", \"kaufland\", \"penny\", \"netto\", \"dm-drogerie\", \"dm drogerie\", \"rossmann\", \"muller\", \"mueller\", \"grocery\", \"groceries\", \"lebensmittel\", \"supermarket\", \"too good to go\"]],\n    [\"Transporte y Gasolina\", [\"repsol\", \"cepsa\", \"moeve\", \"bp \", \"galp\", \"shell\", \"aral\", \"totalenergies\", \"plenergy\", \"ballenoil\", \"petroprix\", \"gasolinera\", \"e.s. \", \"estacion de servicio\", \"combustible\", \"uber \", \"cabify\", \"bolt\", \"free now\", \"renfe\", \"iryo\", \"ouigo\", \"blablacar\", \"tussam\", \"metro \", \"cercanias\", \"db bahn\", \"deutsche bahn\", \"vvs\", \"s-bahn\", \"parking\", \"aparcamiento\", \"telpark\", \"easypark\", \"peaje\", \"autopista\", \"emt \", \"transport\", \"transit\", \"fuel\", \"tankstelle\", \"verkehr\", \"taxi\"]],\n    [\"Restaurantes y Ocio\", [\"mcdonald\", \"burger king\", \"kfc\", \"five guys\", \"goiko\", \"telepizza\", \"domino\", \"glovo\", \"uber eats\", \"just eat\", \"deliveroo\", \"starbucks\", \"cafeteria\", \"cafe \", \"bar \", \"cerveceria\", \"restaurante\", \"tapas\", \"kebab\", \"sushi\", \"pizzeria\", \"heladeria\", \"panaderia\", \"backerei\", \"bakery\", \"cine\", \"yelmo\", \"cinesa\", \"kinepolis\", \"teatro\", \"discoteca\", \"pub \", \"bolera\", \"steam\", \"playstation\", \"nintendo\", \"restaurant\", \"dining\", \"gastronomie\", \"food & drink\", \"essen\"]],\n    [\"Deporte y Salud\", [\"farmacia\", \"apotheke\", \"clever fit\", \"basic-fit\", \"basic fit\", \"mcfit\", \"vivagym\", \"synergym\", \"altafit\", \"gimnasio\", \"gym\", \"fitness\", \"hsn\", \"myprotein\", \"fisioterap\", \"dentista\", \"clinica\", \"medico\", \"hospital\", \"sauna\", \"spa \", \"peluqueria\", \"barber\", \"health\", \"gesundheit\", \"pharmacy\"]],\n    [\"Suscripciones\", [\"apple.com/bill\", \"icloud\", \"google one\", \"google storage\", \"netflix\", \"hbo\", \"disney+\", \"disney plus\", \"spotify\", \"amazon prime\", \"chatgpt\", \"openai\", \"anthropic\", \"claude\", \"github\", \"adobe\", \"notion\", \"audible\", \"dazn\", \"movistar+\", \"subscription\", \"abo \"]],\n    [\"Vivienda y Suministros\", [\"endesa\", \"iberdrola\", \"naturgy\", \"totalenergies luz\", \"vodafone\", \"movistar\", \"orange\", \"digi \", \"o2 \", \"lowi\", \"pepephone\", \"telekom\", \"congstar\", \"alquiler\", \"miete\", \"ikea\", \"leroy merlin\", \"bricomart\", \"obramat\", \"ferreteria\", \"bauhaus\", \"obi \", \"hornbach\", \"utilities\"]],\n    [\"Viajes\", [\"ryanair\", \"vueling\", \"iberia\", \"lufthansa\", \"easyjet\", \"air europa\", \"eurowings\", \"transavia\", \"booking.com\", \"airbnb\", \"hotel\", \"hostal\", \"hostel\", \"aena\", \"duty free\", \"expedia\", \"agoda\", \"sixt\", \"europcar\", \"hertz\", \"avis\", \"travel\", \"reise\", \"flug\"]],\n    [\"Compras y Tecnolog\u00eda\", [\"amazon\", \"zara\", \"pull&bear\", \"pull and bear\", \"bershka\", \"stradivarius\", \"massimo dutti\", \"mango\", \"h&m\", \"uniqlo\", \"primark\", \"nike\", \"adidas\", \"decathlon\", \"el corte ingles\", \"mediamarkt\", \"media markt\", \"saturn\", \"fnac\", \"pccomponentes\", \"apple store\", \"aliexpress\", \"shein\", \"temu\", \"wallapop\", \"kleinanzeigen\", \"vinted\", \"zalando\", \"primor\", \"druni\", \"sephora\", \"shopping\", \"retail\", \"einkaufen\"]]\n  ];\n\n  for (let i = 0; i < rules.length; i++) {\n    const cat = rules[i][0];\n    const kws = rules[i][1];\n    for (let j = 0; j < kws.length; j++) {\n      if (txt.indexOf(kws[j]) >= 0) return cat;\n    }\n  }\n  return null;\n}\n\n/**\n * Fallback opcional a Gemini Flash Lite si el comercio no est\u00e1 en las reglas locales\n */\nfunction categorizeMerchantWithGemini(merchant, walletCategory, amount) {\n  const apiKey = String(GEMINI_API_KEY || PropertiesService.getScriptProperties().getProperty(\"GEMINI_API_KEY\") || \"\").trim();\n  if (!apiKey) return \"Otros\";\n  try {\n    const prompt = \"Clasifica este pago en UNA sola categor\u00eda exacta de esta lista: \" +\n      JSON.stringify(CATEGORIES_GASTO_APPLE) +\n      \". Comercio: \\\"\" + String(merchant || \"\") + \"\\\", categor\u00eda Apple Pay: \\\"\" + String(walletCategory || \"\") +\n      \"\\\", importe: \" + amount + \" EUR. Responde SOLO el nombre exacto de la categor\u00eda, sin comillas ni texto extra.\";\n    const url = \"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=\" + encodeURIComponent(apiKey);\n    const resp = UrlFetchApp.fetch(url, {\n      method: \"post\",\n      contentType: \"application/json\",\n      muteHttpExceptions: true,\n      payload: JSON.stringify({\n        contents: [{ parts: [{ text: prompt }] }],\n        generationConfig: { temperature: 0 }\n      })\n    });\n    if (resp.getResponseCode() !== 200) return \"Otros\";\n    const json = JSON.parse(resp.getContentText());\n    const ans = String(json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts && json.candidates[0].content.parts[0] && json.candidates[0].content.parts[0].text || \"\").trim();\n    for (let i = 0; i < CATEGORIES_GASTO_APPLE.length; i++) {\n      if (ans.toLowerCase() === CATEGORIES_GASTO_APPLE[i].toLowerCase()) return CATEGORIES_GASTO_APPLE[i];\n    }\n    return \"Otros\";\n  } catch (e) {\n    return \"Otros\";\n  }\n}\n\n/**\n * Recibe un pago autom\u00e1tico desde Atajos de iOS (Apple Pay) y lo registra en Movimientos\n */\nfunction handleApplePayTx(body) {\n  const importe = parseLocalizedAmount(body.amount !== undefined ? body.amount : body.importe);\n  if (!(importe > 0)) {\n    return { ok: false, error: \"Importe vac\u00edo o inv\u00e1lido en Apple Pay\" };\n  }\n\n  const rawMerchant = String(body.merchant || body.comercio || body.name || \"Pago Apple Pay\").trim();\n  const comercio = rawMerchant ? rawMerchant.replace(/\\s+/g, \" \") : \"Pago Apple Pay\";\n  const card = String(body.card || body.tarjeta || \"Trade Republic\").trim();\n  const walletCat = String(body.walletCategory || body.categoriaWallet || \"\").trim();\n  const tz = Session.getScriptTimeZone();\n  const now = new Date();\n  const fecha = (body.fecha && /^\\d{4}-\\d{2}-\\d{2}$/.test(String(body.fecha).slice(0, 10)))\n    ? String(body.fecha).slice(0, 10)\n    : Utilities.formatDate(now, tz, \"yyyy-MM-dd\");\n\n  // Antiduplicado de reintento de red (misma fecha, importe y comercio en los \u00faltimos 15 min)\n  const existing = readAllTx();\n  const nowMs = now.getTime();\n  const normCom = comercio.toLowerCase();\n  for (let i = existing.length - 1; i >= 0; i--) {\n    const tx = existing[i];\n    if (String(tx.fecha) === fecha && Math.abs((Number(tx.importe) || 0) - importe) < 0.01) {\n      const txCom = String(tx.comercio || \"\").trim().toLowerCase();\n      const txTime = tx.creado_en ? new Date(tx.creado_en).getTime() : 0;\n      if (txCom === normCom && txTime > 0 && Math.abs(nowMs - txTime) < 15 * 60 * 1000) {\n        return { ok: true, duplicate: true, message: \"Duplicado reciente omitido\", item: tx };\n      }\n    }\n  }\n\n  let categoria = String(body.categoria || \"\").trim();\n  if (!categoria || CATEGORIES_GASTO_APPLE.indexOf(categoria) < 0) {\n    categoria = categorizeMerchantFast(comercio, walletCat) || categorizeMerchantWithGemini(comercio, walletCat, importe);\n  }\n\n  const item = {\n    id: \"ap_\" + nowMs.toString(36) + \"_\" + Math.random().toString(36).slice(2, 6),\n    fecha: fecha,\n    tipo: body.tipo === \"ingreso\" ? \"ingreso\" : (body.tipo === \"inversion\" ? \"inversion\" : \"gasto\"),\n    comercio: comercio,\n    concepto: card ? (\"Apple Pay \u00b7 \" + card) : \"Apple Pay\",\n    categoria: categoria,\n    importe: importe,\n    nota: \"Apple Pay auto\" + (walletCat ? (\" \u00b7 \" + walletCat) : \"\"),\n    creado_en: now.toISOString()\n  };\n\n  upsertTx(item);\n  return {\n    ok: true,\n    duplicate: false,\n    message: item.importe.toFixed(2).replace(\".\", \",\") + \" \u20ac \u00b7 \" + item.comercio + \" (\" + item.categoria + \")\",\n    item: item\n  };\n}\n\nfunction jsonOut(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction checkToken(token) {\n  return !SECRET_TOKEN || String(token || \"\") === String(SECRET_TOKEN);\n}\n\nfunction doGet(e) {\n  try {\n    const token = e && e.parameter ? e.parameter.token : \"\";\n    if (!checkToken(token)) return jsonOut({ ok: false, error: \"Token inv\u00e1lido\" });\n    return jsonOut({\n      ok: true,\n      items: readAllTx(),\n      portfolio: readPortfolioObj()\n    });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n\nfunction doPost(e) {\n  try {\n    let body = {};\n    if (e && e.postData && e.postData.contents) {\n      try {\n        body = JSON.parse(e.postData.contents);\n      } catch (parseErr) {\n        body = e.parameter || {};\n      }\n    } else if (e && e.parameter) {\n      body = e.parameter;\n    }\n    const token = body.token || (e && e.parameter ? e.parameter.token : \"\");\n    if (!checkToken(token)) return jsonOut({ ok: false, error: \"Token inv\u00e1lido\" });\n\n    const action = body.action || (e && e.parameter ? e.parameter.action : \"\");\n    if (action === \"apple_pay\") {\n      return jsonOut(handleApplePayTx(body));\n    }\n    if (action === \"ping\") {\n      return jsonOut({ ok: true, message: \"Fintelec Sheets v4.3 OK\" });\n    }\n    if (action === \"upsert\" && body.item) {\n      upsertTx(body.item);\n      return jsonOut({ ok: true });\n    }\n    if (action === \"delete\" && body.id) {\n      deleteTx(body.id);\n      return jsonOut({ ok: true });\n    }\n    if (action === \"bulk_sync\" && Array.isArray(body.items)) {\n      body.items.forEach(upsertTx);\n      return jsonOut({ ok: true, count: body.items.length });\n    }\n    if (action === \"save_portfolio\" && body.portfolio) {\n      writePortfolioObj(body.portfolio);\n      return jsonOut({ ok: true });\n    }\n    if (action === \"refresh_prices\") {\n      const res = actualizarPreciosDiarios();\n      return jsonOut({ ok: true, updated: res.updated, skipped: res.skipped, portfolio: res.portfolio });\n    }\n    if (action === \"rebuild_history\") {\n      const res = reconstruirHistorico(body.startDate || \"\");\n      return jsonOut({ ok: true, days: res.days, startDate: res.startDate, symbolsFound: res.symbolsFound, portfolio: res.portfolio });\n    }\n    if (action === \"sync_benchmark\") {\n      const res = sincronizarBenchmarkSP500();\n      return jsonOut({ ok: true, updated: res.updated, portfolio: res.portfolio });\n    }\n    return jsonOut({ ok: false, error: \"Acci\u00f3n no reconocida: \" + action });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n";
 
     // Dynamic PWA Manifest via Blob
     (function registerManifest() {
@@ -2763,8 +2800,11 @@
     let pendingBatchItems = [];
     let pendingImageBase64 = null;
     let pendingImageMime = "image/jpeg";
+    let pendingFileObj = null;
+    let pendingBatchMeta = null;
     let portImageBase64 = null;
     let portImageMime = "image/jpeg";
+    let portFileObj = null;
     let sheetsSupportsPortfolio = true;
     let lastHeroDefault = { label: "CARTERA INVERTIDA", val: "0,00 €", deltaText: "+0,0%", deltaCls: "neu", dateText: "Desliza sobre la curva para explorar" };
 
@@ -3196,7 +3236,7 @@
       };
     }
 
-    // ==================== IMAGE COMPRESSION ====================
+    // ==================== FILE HANDLING (IMAGE + PDF + CSV) ====================
     function compressImageFile(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -3223,65 +3263,465 @@
       });
     }
 
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("No se pudo leer el archivo"));
+        reader.onload = () => {
+          const res = String(reader.result || "");
+          const idx = res.indexOf(",");
+          resolve(idx >= 0 ? res.slice(idx + 1) : res);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function readCsvFileSmart(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("No se pudo leer el CSV"));
+        reader.onload = () => {
+          const buf = reader.result;
+          try {
+            let txt = new TextDecoder("utf-8", { fatal: false }).decode(buf);
+            // If replacement char appears frequently (ISO-8859-1 Spanish bank export), decode as windows-1252
+            if ((txt.match(/\uFFFD/g) || []).length >= 2) {
+              txt = new TextDecoder("windows-1252").decode(buf);
+            }
+            resolve(txt.replace(/^\uFEFF/, ""));
+          } catch {
+            resolve(new TextDecoder().decode(buf));
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    function fmtFileSize(bytes) {
+      const b = Number(bytes) || 0;
+      if (b < 1024) return b + " B";
+      if (b < 1024 * 1024) return (b / 1024).toFixed(0) + " KB";
+      return (b / (1024 * 1024)).toFixed(2) + " MB";
+    }
+
+    function detectUploadKind(file) {
+      if (!file) return null;
+      const t = String(file.type || "").toLowerCase();
+      const n = String(file.name || "").toLowerCase();
+      if (t.startsWith("image/") || /\.(png|jpe?g|webp|heic|gif)$/.test(n)) return "image";
+      if (t === "application/pdf" || n.endsWith(".pdf")) return "pdf";
+      if (t.includes("csv") || t === "text/plain" || n.endsWith(".csv") || n.endsWith(".tsv")) return "csv";
+      return null;
+    }
+
     async function handleMonthlyImage(file) {
-      if (!file || !file.type.startsWith("image/")) return;
+      const kind = detectUploadKind(file);
+      if (!kind) {
+        showToast("Formato no soportado. Usa imagen, extracto PDF o archivo CSV.", "err");
+        return;
+      }
       try {
-        const res = await compressImageFile(file);
-        pendingImageBase64 = res.base64; pendingImageMime = res.mime;
         const preview = document.getElementById("previewImg");
-        preview.src = res.dataUrl; preview.style.display = "block";
-        document.getElementById("dropzonePlaceholder").style.display = "none";
-        document.getElementById("dropzone").classList.add("has-image");
-        document.getElementById("captureStatus").textContent = 'Imagen lista. Escribe "gasto", "inversión" o "ingreso" y pulsa Registrar.';
+        const badge = document.getElementById("fileBadge");
+        const ph = document.getElementById("dropzonePlaceholder");
+        const dz = document.getElementById("dropzone");
+
+        if (kind === "image") {
+          const res = await compressImageFile(file);
+          pendingImageBase64 = res.base64; pendingImageMime = res.mime;
+          pendingFileObj = { kind: "image", name: file.name || "captura.jpg", size: file.size, base64: res.base64, mime: res.mime, file };
+          preview.src = res.dataUrl; preview.style.display = "block";
+          badge.style.display = "none";
+          ph.style.display = "none";
+          dz.classList.add("has-image");
+          document.getElementById("captureStatus").textContent = 'Imagen lista. Escribe "gasto", "inversión" o "ingreso" y pulsa Registrar.';
+        } else if (kind === "pdf") {
+          if (file.size > 18 * 1024 * 1024) throw new Error("El PDF supera 18 MB. Divide el extracto por trimestres.");
+          const b64 = await readFileAsBase64(file);
+          pendingImageBase64 = b64; pendingImageMime = "application/pdf";
+          pendingFileObj = { kind: "pdf", name: file.name, size: file.size, base64: b64, mime: "application/pdf", file };
+          preview.style.display = "none"; preview.src = "";
+          document.getElementById("fileExt").textContent = "PDF · EXTRACTO";
+          document.getElementById("fileExt").className = "file-pill-ext";
+          document.getElementById("fileName").textContent = file.name;
+          document.getElementById("fileMeta").textContent = `${fmtFileSize(file.size)} · Gemini 3.5 Flash + cuadre`;
+          badge.style.display = "flex";
+          ph.style.display = "none";
+          dz.classList.add("has-image");
+          document.getElementById("captureStatus").textContent = `PDF cargado (${fmtFileSize(file.size)}). Pulsa Registrar para desglosar todas las transacciones.`;
+        } else {
+          const text = await readCsvFileSmart(file);
+          pendingImageBase64 = null; pendingImageMime = "text/csv";
+          pendingFileObj = { kind: "csv", name: file.name, size: file.size, text, mime: "text/csv", file };
+          preview.style.display = "none"; preview.src = "";
+          document.getElementById("fileExt").textContent = "CSV · BANCARIO";
+          document.getElementById("fileExt").className = "file-pill-ext is-csv";
+          document.getElementById("fileName").textContent = file.name;
+          document.getElementById("fileMeta").textContent = `${fmtFileSize(file.size)} · Lectura exacta JS`;
+          badge.style.display = "flex";
+          ph.style.display = "none";
+          dz.classList.add("has-image");
+          document.getElementById("captureStatus").textContent = `CSV cargado (${fmtFileSize(file.size)}). Pulsa Registrar para importar con 0% error numérico.`;
+        }
         document.getElementById("commandInput").focus();
       } catch (err) { showToast(err.message, "err"); }
     }
 
     function clearPendingImage() {
       pendingImageBase64 = null;
+      pendingFileObj = null;
       const p = document.getElementById("previewImg");
       p.src = ""; p.style.display = "none";
+      document.getElementById("fileBadge").style.display = "none";
       document.getElementById("dropzonePlaceholder").style.display = "block";
       document.getElementById("dropzone").classList.remove("has-image");
       document.getElementById("fileInput").value = "";
     }
 
     async function handlePortImage(file) {
-      if (!file || !file.type.startsWith("image/")) return;
+      const kind = detectUploadKind(file);
+      if (!kind) {
+        showPortToast("Formato no soportado. Sube una imagen, un PDF de orden/DCA o un CSV.", "err");
+        return;
+      }
       try {
-        const res = await compressImageFile(file);
-        portImageBase64 = res.base64; portImageMime = res.mime;
         const preview = document.getElementById("portPreviewImg");
-        preview.src = res.dataUrl; preview.style.display = "block";
-        document.getElementById("portDropzonePlaceholder").style.display = "none";
-        document.getElementById("portDropzone").classList.add("has-image");
-        document.getElementById("portCaptureStatus").textContent = 'Captura lista. Escribe "cartera" o "compra" y pulsa Actualizar.';
+        const badge = document.getElementById("portFileBadge");
+        const ph = document.getElementById("portDropzonePlaceholder");
+        const dz = document.getElementById("portDropzone");
+
+        if (kind === "image") {
+          const res = await compressImageFile(file);
+          portImageBase64 = res.base64; portImageMime = res.mime;
+          portFileObj = { kind: "image", name: file.name || "captura.jpg", size: file.size, base64: res.base64, mime: res.mime, file };
+          preview.src = res.dataUrl; preview.style.display = "block";
+          badge.style.display = "none";
+          ph.style.display = "none";
+          dz.classList.add("has-image");
+          document.getElementById("portCaptureStatus").textContent = 'Captura lista. Escribe "cartera" o "compra" y pulsa Actualizar.';
+        } else if (kind === "pdf") {
+          if (file.size > 18 * 1024 * 1024) throw new Error("El PDF supera 18 MB.");
+          const b64 = await readFileAsBase64(file);
+          portImageBase64 = b64; portImageMime = "application/pdf";
+          portFileObj = { kind: "pdf", name: file.name, size: file.size, base64: b64, mime: "application/pdf", file };
+          preview.style.display = "none"; preview.src = "";
+          document.getElementById("portFileExt").textContent = "PDF · ORDEN / DCA";
+          document.getElementById("portFileExt").className = "file-pill-ext";
+          document.getElementById("portFileName").textContent = file.name;
+          document.getElementById("portFileMeta").textContent = `${fmtFileSize(file.size)} · Gemini 3.5 Flash`;
+          badge.style.display = "flex";
+          ph.style.display = "none";
+          dz.classList.add("has-image");
+          document.getElementById("portCaptureStatus").textContent = `PDF de bróker cargado (${fmtFileSize(file.size)}). Pulsa Actualizar para leer ISIN, títulos exactos y registrar en caja.`;
+        } else {
+          const text = await readCsvFileSmart(file);
+          portImageBase64 = null; portImageMime = "text/csv";
+          portFileObj = { kind: "csv", name: file.name, size: file.size, text, mime: "text/csv", file };
+          preview.style.display = "none"; preview.src = "";
+          document.getElementById("portFileExt").textContent = "CSV · BRÓKER";
+          document.getElementById("portFileExt").className = "file-pill-ext is-csv";
+          document.getElementById("portFileName").textContent = file.name;
+          document.getElementById("portFileMeta").textContent = `${fmtFileSize(file.size)} · Órdenes / Posiciones`;
+          badge.style.display = "flex";
+          ph.style.display = "none";
+          dz.classList.add("has-image");
+          document.getElementById("portCaptureStatus").textContent = `CSV cargado (${fmtFileSize(file.size)}). Pulsa Actualizar para importar operaciones.`;
+        }
         document.getElementById("portCommandInput").focus();
       } catch (err) { showPortToast(err.message, "err"); }
     }
 
     function clearPortImage() {
       portImageBase64 = null;
+      portFileObj = null;
       const p = document.getElementById("portPreviewImg");
       p.src = ""; p.style.display = "none";
+      document.getElementById("portFileBadge").style.display = "none";
       document.getElementById("portDropzonePlaceholder").style.display = "block";
       document.getElementById("portDropzone").classList.remove("has-image");
       document.getElementById("portFileInput").value = "";
     }
 
-    // ==================== GEMINI API CALLS ====================
-    async function callGeminiJson(prompt, imgBase64, imgMime) {
+    // ==================== LAZY PDF.JS EXTRACTOR (MULTI-PAGE SAFE) ====================
+    let pdfJsLoadPromise = null;
+    function ensurePdfJs() {
+      if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+      if (pdfJsLoadPromise) return pdfJsLoadPromise;
+      pdfJsLoadPromise = new Promise((resolve) => {
+        const s = document.createElement("script");
+        s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+        s.async = true;
+        s.onload = () => {
+          if (window.pdfjsLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+            resolve(window.pdfjsLib);
+          } else resolve(null);
+        };
+        s.onerror = () => resolve(null);
+        document.head.appendChild(s);
+      });
+      return pdfJsLoadPromise;
+    }
+
+    async function extractPdfTextPages(file) {
+      const lib = await ensurePdfJs();
+      if (!lib || !file) return null;
+      try {
+        const buf = await file.arrayBuffer();
+        const pdf = await lib.getDocument({ data: buf }).promise;
+        const pages = [];
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const tc = await page.getTextContent();
+          // Reconstruct lines preserving visual Y rows and X column spacing
+          const rowsMap = new Map();
+          tc.items.forEach(item => {
+            const str = String(item.str || "").trim();
+            if (!str) return;
+            const y = Math.round((item.transform?.[5] || 0) / 3) * 3;
+            const x = item.transform?.[4] || 0;
+            if (!rowsMap.has(y)) rowsMap.set(y, []);
+            rowsMap.get(y).push({ x, str });
+          });
+          const sortedYs = Array.from(rowsMap.keys()).sort((a, b) => b - a);
+          const lines = sortedYs.map(y =>
+            rowsMap.get(y).sort((a, b) => a.x - b.x).map(it => it.str).join(" | ")
+          );
+          pages.push(lines.join("\n"));
+        }
+        return { numPages: pdf.numPages, pages };
+      } catch (err) {
+        console.warn("PDF.js fallback to native PDF:", err);
+        return null;
+      }
+    }
+
+    // ==================== DETERMINISTIC CSV PARSER + LOCAL RULES ====================
+    function categorizeMerchantFastLocal(merchant, extraHint = "") {
+      const txt = (String(merchant || "") + " " + String(extraHint || "")).toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const rules = [
+        ["Supermercado", ["mercadona", "lidl", "carrefour", "aldi", "dia ", "supermercados dia", "eroski", "consum", "alcampo", "supermercado", "hipercor", "ahorramas", "coviran", "masymas", "rewe", "edeka", "kaufland", "penny", "netto", "dm-drogerie", "dm drogerie", "rossmann", "muller", "mueller", "too good to go", "grocery", "lebensmittel"]],
+        ["Transporte y Gasolina", ["repsol", "cepsa", "moeve", "bp ", "galp", "shell", "aral", "plenergy", "ballenoil", "petroprix", "gasolinera", "e.s. ", "estacion de servicio", "combustible", "uber ", "cabify", "bolt", "free now", "renfe", "iryo", "ouigo", "blablacar", "tussam", "metro ", "cercanias", "db bahn", "deutsche bahn", "vvs", "s-bahn", "parking", "telpark", "easypark", "peaje", "autopista", "taxi", "tankstelle"]],
+        ["Restaurantes y Ocio", ["mcdonald", "burger king", "kfc", "five guys", "goiko", "telepizza", "domino", "glovo", "uber eats", "just eat", "deliveroo", "starbucks", "cafeteria", "cafe ", "bar ", "cerveceria", "restaurante", "tapas", "kebab", "sushi", "pizzeria", "heladeria", "panaderia", "backerei", "bakery", "cine", "yelmo", "cinesa", "kinepolis", "teatro", "pub ", "bolera", "steam", "playstation", "nintendo", "gastronomie"]],
+        ["Deporte y Salud", ["farmacia", "apotheke", "clever fit", "basic-fit", "basic fit", "mcfit", "vivagym", "synergym", "altafit", "gimnasio", "gym", "fitness", "hsn", "myprotein", "fisioterap", "dentista", "clinica", "medico", "hospital", "sauna", "spa ", "peluqueria", "barber"]],
+        ["Suscripciones", ["apple.com/bill", "icloud", "google one", "google storage", "netflix", "hbo", "disney+", "disney plus", "spotify", "amazon prime", "chatgpt", "openai", "anthropic", "claude", "github", "adobe", "notion", "audible", "dazn", "movistar+"]],
+        ["Vivienda y Suministros", ["endesa", "iberdrola", "naturgy", "vodafone", "movistar", "orange", "digi ", "o2 ", "lowi", "pepephone", "telekom", "congstar", "alquiler", "miete", "ikea", "leroy merlin", "bricomart", "obramat", "ferreteria", "bauhaus", "obi ", "hornbach"]],
+        ["Viajes", ["ryanair", "vueling", "iberia", "lufthansa", "easyjet", "air europa", "eurowings", "transavia", "booking.com", "airbnb", "hotel", "hostal", "hostel", "aena", "expedia", "sixt", "europcar", "hertz", "avis"]],
+        ["Compras y Tecnología", ["amazon", "zara", "pull&bear", "bershka", "stradivarius", "massimo dutti", "mango", "h&m", "uniqlo", "primark", "nike", "adidas", "decathlon", "el corte ingles", "mediamarkt", "media markt", "saturn", "fnac", "pccomponentes", "apple store", "aliexpress", "shein", "temu", "wallapop", "kleinanzeigen", "vinted", "zalando", "primor", "druni", "sephora"]]
+      ];
+      for (const [cat, kws] of rules) {
+        if (kws.some(k => txt.includes(k))) return cat;
+      }
+      return null;
+    }
+
+    function parseCsvSignedNumber(raw) {
+      if (typeof raw === "number") return raw;
+      let s = String(raw || "").trim();
+      if (!s) return NaN;
+      const isNeg = s.includes("-") || (s.startsWith("(") && s.endsWith(")"));
+      s = s.replace(/[^0-9.,]/g, "");
+      if (!s) return NaN;
+      if (s.includes(",") && s.includes(".")) {
+        if (s.lastIndexOf(",") > s.lastIndexOf(".")) s = s.replace(/\./g, "").replace(",", ".");
+        else s = s.replace(/,/g, "");
+      } else if (s.includes(",")) {
+        const parts = s.split(",");
+        if (parts.length === 2 && parts[1].length <= 2) s = parts[0] + "." + parts[1];
+        else s = s.replace(/,/g, "");
+      }
+      const n = parseFloat(s);
+      if (isNaN(n)) return NaN;
+      return isNeg ? -Math.abs(n) : Math.abs(n);
+    }
+
+    function parseFlexibleDateISO(raw) {
+      const s = String(raw || "").trim();
+      if (!s) return "";
+      let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+      if (m) return `${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`;
+      m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/);
+      if (m) {
+        const yr = m[3].length === 2 ? ("20" + m[3]) : m[3];
+        const d = parseInt(m[1], 10), mo = parseInt(m[2], 10);
+        if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+          return `${yr}-${String(mo).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+        }
+      }
+      return "";
+    }
+
+    function splitCsvRows(text, delim) {
+      const rows = [];
+      let cur = [], field = "", inQ = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (inQ) {
+          if (ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
+          else if (ch === '"') inQ = false;
+          else field += ch;
+        } else {
+          if (ch === '"') inQ = true;
+          else if (ch === delim) { cur.push(field.trim()); field = ""; }
+          else if (ch === "\r" || ch === "\n") {
+            if (ch === "\r" && text[i + 1] === "\n") i++;
+            cur.push(field.trim());
+            if (cur.some(c => c !== "")) rows.push(cur);
+            cur = []; field = "";
+          } else field += ch;
+        }
+      }
+      if (field !== "" || cur.length) {
+        cur.push(field.trim());
+        if (cur.some(c => c !== "")) rows.push(cur);
+      }
+      return rows;
+    }
+
+    function parseBankCsvDeterministic(csvText, defaultTipo) {
+      const sampleLines = csvText.split(/\r?\n/).filter(l => l.trim()).slice(0, 20);
+      const delims = [";", ",", "\t"];
+      let bestDelim = ";", bestScore = -1;
+      for (const d of delims) {
+        const counts = sampleLines.map(l => (l.split(d).length - 1)).filter(c => c >= 2);
+        const score = counts.length * 10 + (counts.reduce((a, b) => a + b, 0));
+        if (score > bestScore) { bestScore = score; bestDelim = d; }
+      }
+      const rows = splitCsvRows(csvText, bestDelim);
+      if (rows.length < 2) throw new Error("El CSV está vacío o no tiene columnas reconocibles.");
+
+      const normH = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+      let headerIdx = 0;
+      for (let i = 0; i < Math.min(12, rows.length); i++) {
+        const joined = rows[i].map(normH).join(" ");
+        if ((joined.includes("fecha") || joined.includes("date") || joined.includes("datum")) &&
+            (joined.includes("importe") || joined.includes("amount") || joined.includes("betrag") || joined.includes("cargo") || joined.includes("abono") || joined.includes("paid"))) {
+          headerIdx = i;
+          break;
+        }
+      }
+
+      const headers = rows[headerIdx].map(normH);
+      const findCol = (kws) => headers.findIndex(h => kws.some(k => h === k || h.includes(k)));
+      const idxDate = findCol(["fecha valor", "fecha oper", "completed date", "started date", "fecha", "date", "datum", "buchungstag"]);
+      const idxDesc = findCol(["comercio", "concepto", "descripcion", "description", "merchant", "beneficiario", "empfanger", "verwendungszweck", "detalle", "movimiento", "title", "name"]);
+      const idxExtra = headers.findIndex((h, i) => i !== idxDesc && ["concepto", "observaciones", "detalle", "type", "tipo", "categoria", "category", "reference", "referencia"].some(k => h.includes(k)));
+      const idxAmt = findCol(["importe", "amount", "betrag", "valor", "monto"]);
+      const idxOut = findCol(["cargo", "debe", "paid out", "ausgaben", "debit", "salida"]);
+      const idxIn  = findCol(["abono", "haber", "paid in", "einnahmen", "credit", "entrada"]);
+      const idxBal = findCol(["saldo", "balance", "kontostand"]);
+      const idxState = findCol(["state", "estado", "status"]);
+
+      if (idxDate < 0 || (idxAmt < 0 && idxOut < 0 && idxIn < 0)) {
+        throw new Error("No se detectaron columnas de Fecha e Importe en el CSV. Comprueba el formato del archivo.");
+      }
+
+      const parsedItems = [];
+      const balTrack = [];
+
+      for (let r = headerIdx + 1; r < rows.length; r++) {
+        const row = rows[r];
+        if (!row || row.length < 2) continue;
+        if (idxState >= 0) {
+          const st = normH(row[idxState]);
+          if (st && ["reverted", "declined", "failed", "pending", "rechazad", "cancelad"].some(k => st.includes(k))) continue;
+        }
+        const fecha = parseFlexibleDateISO(row[idxDate]);
+        if (!fecha) continue;
+
+        let signed = NaN;
+        if (idxAmt >= 0 && row[idxAmt] !== "") {
+          signed = parseCsvSignedNumber(row[idxAmt]);
+        } else {
+          const vOut = idxOut >= 0 ? Math.abs(parseCsvSignedNumber(row[idxOut])) : NaN;
+          const vIn  = idxIn >= 0 ? Math.abs(parseCsvSignedNumber(row[idxIn])) : NaN;
+          if (!isNaN(vIn) && vIn > 0) signed = vIn;
+          else if (!isNaN(vOut) && vOut > 0) signed = -vOut;
+        }
+        if (isNaN(signed) || Math.abs(signed) < 0.005) continue;
+
+        const desc = String((idxDesc >= 0 ? row[idxDesc] : "") || "").trim() || "Movimiento CSV";
+        const extra = String((idxExtra >= 0 ? row[idxExtra] : "") || "").trim();
+        const combinedLow = normH(desc + " " + extra);
+
+        let tipo = signed > 0 ? "ingreso" : "gasto";
+        if (signed < 0 && ["saveback", "savings plan", "sparplan", "plan de ahorro", "trade republic", "etoro", "bitvavo", "myinvestor", "indexa", "degiro", "interactive brokers", "buy ", "compra acci", "fondo index", "fidelity"].some(k => combinedLow.includes(k))) {
+          tipo = "inversion";
+        }
+
+        let categoria = "";
+        if (tipo === "ingreso") {
+          if (combinedLow.includes("saveback") || combinedLow.includes("cashback") || combinedLow.includes("bonus")) categoria = "Cashback / Promos";
+          else if (combinedLow.includes("divid") || combinedLow.includes("interes") || combinedLow.includes("interest") || combinedLow.includes("zins")) categoria = "Dividendos / Inversión";
+          else if (combinedLow.includes("bizum") || combinedLow.includes("reembols") || combinedLow.includes("refund")) categoria = "Bizum / Reembolso";
+          else if (combinedLow.includes("wallapop") || combinedLow.includes("vinted") || combinedLow.includes("kleinanzeigen")) categoria = "Venta Segunda Mano";
+          else categoria = "Otros Ingresos";
+        } else if (tipo === "inversion") {
+          if (combinedLow.includes("saveback")) categoria = "Saveback / Aportación";
+          else if (combinedLow.includes("sparplan") || combinedLow.includes("plan de ahorro") || combinedLow.includes("fidelity") || combinedLow.includes("s&p") || combinedLow.includes("msci")) categoria = "Fondo Indexado (DCA)";
+          else if (combinedLow.includes("btc") || combinedLow.includes("bitcoin") || combinedLow.includes("bitvavo")) categoria = "Criptomonedas";
+          else categoria = "Acciones Spot";
+        } else {
+          categoria = categorizeMerchantFastLocal(desc, extra) || "__UNCAT__";
+        }
+
+        if (idxBal >= 0) {
+          const bv = parseCsvSignedNumber(row[idxBal]);
+          if (!isNaN(bv)) balTrack.push({ fecha, bal: bv, signed });
+        }
+
+        const norm = normalizeTx({
+          id: uid("csv"),
+          fecha,
+          tipo,
+          comercio: desc.slice(0, 80),
+          concepto: extra && extra !== desc ? extra.slice(0, 80) : "Importado CSV",
+          categoria: categoria === "__UNCAT__" ? "Otros" : categoria,
+          importe: Math.abs(signed),
+          nota: "Extracto CSV"
+        });
+        if (norm) {
+          norm._needsAiCat = (categoria === "__UNCAT__");
+          parsedItems.push(norm);
+        }
+      }
+
+      // Infer reconciliation balances if CSV included a Balance column
+      let saldoInicial = null, saldoFinal = null;
+      if (balTrack.length >= 2) {
+        const isAsc = balTrack[0].fecha <= balTrack[balTrack.length - 1].fecha;
+        const first = isAsc ? balTrack[0] : balTrack[balTrack.length - 1];
+        const last = isAsc ? balTrack[balTrack.length - 1] : balTrack[0];
+        saldoInicial = Math.round((first.bal - first.signed) * 100) / 100;
+        saldoFinal = Math.round(last.bal * 100) / 100;
+      }
+
+      return { items: parsedItems, saldoInicial, saldoFinal };
+    }
+
+    // ==================== GEMINI API CALLS (SMART ESCALATION) ====================
+    function pickModelForTask(isComplexPdf = false) {
+      const configured = cleanModelName(config.model);
+      if (isComplexPdf && configured.toLowerCase().includes("lite")) {
+        return "gemini-3.5-flash";
+      }
+      return configured;
+    }
+
+    async function callGeminiJson(prompt, fileBase64, fileMime, opts = {}) {
       if (!config.apiKey) throw new Error("Falta tu API Key de Google AI Studio. Configúrala en Ajustes.");
       const parts = [{ text: prompt }];
-      if (imgBase64) parts.push({ inlineData: { mimeType: imgMime || "image/jpeg", data: imgBase64 } });
-      const model = cleanModelName(config.model);
+      if (fileBase64) parts.push({ inlineData: { mimeType: fileMime || "image/jpeg", data: fileBase64 } });
+      const model = opts.model || pickModelForTask(Boolean(opts.escalate));
+      const maxOutputTokens = opts.maxOutputTokens || (opts.escalate ? 8192 : 4096);
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(config.apiKey.trim())}`;
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ parts }],
-          generationConfig: { temperature: 0.1, responseMimeType: "application/json" }
+          generationConfig: { temperature: 0.1, maxOutputTokens, responseMimeType: "application/json" }
         })
       });
       const json = await res.json();
@@ -3291,59 +3731,157 @@
       return JSON.parse(cleanJson);
     }
 
-    async function analyzeMonthlyWithGemini(textCommand, defaultTipo, imgBase64, imgMime) {
+    async function categorizeUncatCsvMerchants(items) {
+      const uncat = Array.from(new Set(items.filter(x => x._needsAiCat && x.tipo === "gasto").map(x => x.comercio))).slice(0, 40);
+      if (!uncat.length || !config.apiKey) return;
+      try {
+        const prompt = `Clasifica cada comercio en UNA categoría exacta de: ${JSON.stringify(CATEGORIES_GASTO)}.
+Comercios: ${JSON.stringify(uncat)}
+Responde SOLO JSON válido: {"mapa":{"Comercio exacto":"Categoría"}}`;
+        const res = await callGeminiJson(prompt, null, null, { model: cleanModelName(config.model), maxOutputTokens: 2048 });
+        const mapa = res?.mapa || res || {};
+        items.forEach(it => {
+          if (it._needsAiCat && mapa[it.comercio] && CATEGORIES_GASTO.includes(mapa[it.comercio])) {
+            it.categoria = mapa[it.comercio];
+          }
+          delete it._needsAiCat;
+        });
+      } catch (err) {
+        console.warn("CSV batch categorization skipped:", err);
+      }
+    }
+
+    function buildMonthlyExtractionPrompt(textCommand, defaultTipo, extraPageNote = "") {
       const today = getTodayISO();
-      const prompt = `Eres un asistente contable preciso en España. Analiza la imagen adjunta (si existe) y el texto del usuario para extraer TODOS los movimientos financieros visibles en EUR, CADA UNO POR SEPARADO (NUNCA los sumes ni agregues en uno solo).
+      return `Eres un auditor contable experto en extractos bancarios europeos (especialmente Trade Republic, Revolut, BBVA, Santander, Openbank, N26).
+Extrae ABSOLUTAMENTE TODAS las transacciones visibles en EUR, fila por fila, SIN omitir ni agrupar ninguna.${extraPageNote ? "\n" + extraPageNote : ""}
 Hoy es ${today}.
-Tipo sugerido por defecto (si no se deduce por signo/contexto): "${defaultTipo}".
+Tipo sugerido por defecto (solo si no se deduce por signo/contexto): "${defaultTipo}".
 Texto del usuario: "${textCommand || defaultTipo}".
 
 Reglas estrictas:
-1. Si es una pantalla bancaria o listado con varios cargos/abonos (ej. restaurante, gimnasio, Bizum, reembolso), devuelve un elemento en "movimientos" por CADA fila visible. Si es un ticket individual de compra con varios productos del mismo comercio, devuelve UN único movimiento por el TOTAL del ticket.
-2. Evalúa "tipo" fila por fila según signo (+ / -) y concepto:
-   - "ingreso": abono en positivo (+), reembolso, devolución, cashback o Bizum recibido.
-   - "inversion": aportación o compra a bróker/fondo/acción/warrant/cripto/Saveback (Trade Republic, eToro, Bitvavo, MyInvestor, etc.).
-   - "gasto": pago, recibo, tarjeta o Bizum enviado de consumo cotidiano.
-3. "importe": número decimal POSITIVO en euros (sin signo negativo).
-4. "fecha": formato YYYY-MM-DD (si no se ve año, usa ${today.slice(0,4)}; si dice "Hoy", usa "${today}"; si no hay fecha, usa "${today}").
-5. Elige categoría EXACTA de estas listas según el tipo de esa fila:
+1. Cada movimiento bancario visible genera un objeto en "movimientos". Si es un ticket único de compra de varios productos en un mismo comercio, devuelve 1 movimiento por el TOTAL del ticket.
+2. Evalúa "tipo" fila por fila:
+   - "ingreso": entrada de dinero (+), nómina, abono, reembolso, intereses recibidos, dividendo, Saveback/Cashback o transferencia entrante.
+   - "inversion": compra o plan de ahorro (Savings Plan / Sparplan / Compra de acciones/ETF/fondo/cripto/derivados) o envío a bróker de inversión.
+   - "gasto": pago con tarjeta, recibo, suscripción, Bizum enviado o retirada de consumo.
+3. Marca "esTraspaso": true SOLO si es un traspaso interno evidente entre cuentas propias del titular (ej. recarga/top-up desde tu propia cuenta bancaria a Trade Republic/Revolut, traspaso entre cuentas propias). En el resto pon false.
+4. "importe": número decimal POSITIVO en EUR (sin signo negativo).
+5. "fecha": formato YYYY-MM-DD (si falta año, usa ${today.slice(0,4)}; si dice "Hoy", usa "${today}").
+6. Categoría EXACTA:
    - Si gasto: ${JSON.stringify(CATEGORIES_GASTO)}
    - Si inversion: ${JSON.stringify(CATEGORIES_INVERSION)}
    - Si ingreso: ${JSON.stringify(CATEGORIES_INGRESO)}
-6. Responde ÚNICAMENTE JSON válido con esta estructura exacta:
-   {"movimientos":[{"tipo":"gasto|inversion|ingreso","comercio":"string","concepto":"string","categoria":"string","importe":0.00,"fecha":"YYYY-MM-DD"}]}`;
-      const parsed = await callGeminiJson(prompt, imgBase64, imgMime);
+7. Si el documento muestra un resumen con saldo inicial y saldo final del periodo (ej. "Saldo inicial / Balance inicial / Opening balance" y "Saldo final / Closing balance"), devuélvelos como números en "saldoInicial" y "saldoFinal" (si no aparecen, pon null).
+8. Responde ÚNICAMENTE JSON válido:
+{"saldoInicial":null,"saldoFinal":null,"movimientos":[{"tipo":"gasto|inversion|ingreso","comercio":"string","concepto":"string","categoria":"string","importe":0.00,"fecha":"YYYY-MM-DD","esTraspaso":false}]}`;
+    }
+
+    async function analyzeMonthlyWithGemini(textCommand, defaultTipo, imgBase64, imgMime, fileObj = null, statusCb = null) {
+      const isPdf = fileObj && fileObj.kind === "pdf";
+      const modelUsed = pickModelForTask(isPdf);
+
+      // Multi-page PDF safe chunking via PDF.js when > 2 pages
+      if (isPdf && fileObj.file) {
+        if (statusCb) statusCb("Inspeccionando páginas del PDF...");
+        const pdfInfo = await extractPdfTextPages(fileObj.file);
+        if (pdfInfo && pdfInfo.numPages > 2) {
+          const avgChars = pdfInfo.pages.reduce((s, t) => s + t.length, 0) / pdfInfo.numPages;
+          if (avgChars > 100) {
+            const CHUNK = 2;
+            const allItems = [];
+            let saldoInicial = null, saldoFinal = null;
+            for (let start = 0; start < pdfInfo.numPages; start += CHUNK) {
+              const end = Math.min(pdfInfo.numPages, start + CHUNK);
+              if (statusCb) statusCb(`Leyendo páginas ${start + 1}–${end} de ${pdfInfo.numPages} con ${modelUsed}...`);
+              const chunkText = pdfInfo.pages.slice(start, end)
+                .map((txt, idx) => `--- PÁGINA ${start + idx + 1} DE ${pdfInfo.numPages} ---\n${txt}`)
+                .join("\n\n");
+              const prompt = buildMonthlyExtractionPrompt(
+                textCommand,
+                defaultTipo,
+                `Analiza este texto estructurado extraído de las páginas ${start + 1} a ${end} de un extracto PDF bancario:\n\n${chunkText}`
+              );
+              const parsed = await callGeminiJson(prompt, null, null, { model: modelUsed, escalate: true, maxOutputTokens: 8192 });
+              if (saldoInicial === null && typeof parsed?.saldoInicial === "number" && !isNaN(parsed.saldoInicial)) saldoInicial = parsed.saldoInicial;
+              if (typeof parsed?.saldoFinal === "number" && !isNaN(parsed.saldoFinal)) saldoFinal = parsed.saldoFinal;
+              const rawList = Array.isArray(parsed?.movimientos) ? parsed.movimientos : (Array.isArray(parsed) ? parsed : []);
+              rawList.forEach(obj => {
+                const norm = normalizeTx({ ...obj, id: uid("pdf"), nota: "Extracto PDF" });
+                if (norm) {
+                  norm._aiTransfer = Boolean(obj.esTraspaso);
+                  allItems.push(norm);
+                }
+              });
+            }
+            return {
+              items: allItems,
+              meta: { sourceLabel: `PDF (${pdfInfo.numPages} págs.)`, modelUsed, pagesProcessed: pdfInfo.numPages, saldoInicial, saldoFinal }
+            };
+          }
+        }
+      }
+
+      // Single/2-page PDF, Image, or Text
+      if (statusCb) statusCb(isPdf ? `Analizando extracto PDF con ${modelUsed}...` : (imgBase64 ? `Enviando captura a ${modelUsed}...` : "Procesando registro..."));
+      const prompt = buildMonthlyExtractionPrompt(textCommand, defaultTipo);
+      const parsed = await callGeminiJson(prompt, imgBase64, imgMime, {
+        model: modelUsed,
+        escalate: isPdf,
+        maxOutputTokens: isPdf ? 8192 : 4096
+      });
       const rawList = Array.isArray(parsed)
         ? parsed
         : (Array.isArray(parsed?.movimientos) ? parsed.movimientos : (parsed && parsed.importe ? [parsed] : []));
-      return rawList
-        .map(obj => normalizeTx({ ...obj, id: uid("tx"), nota: imgBase64 ? "Captura IA" : "Texto IA" }))
-        .filter(Boolean);
+      const items = rawList.map(obj => {
+        const norm = normalizeTx({ ...obj, id: uid(isPdf ? "pdf" : "tx"), nota: isPdf ? "Extracto PDF" : (imgBase64 ? "Captura IA" : "Texto IA") });
+        if (norm) norm._aiTransfer = Boolean(obj.esTraspaso);
+        return norm;
+      }).filter(Boolean);
+
+      return {
+        items,
+        meta: {
+          sourceLabel: isPdf ? "Extracto PDF" : (imgBase64 ? "Captura IA" : "Texto IA"),
+          modelUsed,
+          pagesProcessed: isPdf ? 1 : 0,
+          saldoInicial: (typeof parsed?.saldoInicial === "number" && !isNaN(parsed.saldoInicial)) ? parsed.saldoInicial : null,
+          saldoFinal: (typeof parsed?.saldoFinal === "number" && !isNaN(parsed.saldoFinal)) ? parsed.saldoFinal : null
+        }
+      };
     }
 
-    async function analyzePortfolioWithGemini(textCommand, imgBase64, imgMime) {
+    async function analyzePortfolioWithGemini(textCommand, imgBase64, imgMime, fileObj = null) {
       const existingList = portfolio.positions.map(p => ({
         id: p.id, nombre: p.nombre, ticker: p.ticker, broker: p.broker, categoria: p.categoria, cantidad: p.cantidad, coste: p.coste, valorActual: p.valorActual
       }));
-      const prompt = `Eres un analista financiero que actualiza una cartera personal en EUR a partir de capturas de bróker o extractos de compra, venta o dividendo.
+      const isPdf = fileObj && fileObj.kind === "pdf";
+      const isCsv = fileObj && fileObj.kind === "csv";
+      const csvBlock = isCsv ? `\n\nContenido CSV adjunto:\n${String(fileObj.text || "").slice(0, 28000)}` : "";
+
+      const prompt = `Eres un analista financiero experto en extractos y confirmaciones de órdenes de brókers europeos (especialmente PDFs de Trade Republic: Sparplan/Plan de ahorro, Compra/Kauf, Venta/Verkauf, Dividendos, Intereses, eToro, Bitvavo, MyInvestor).
 Hoy es ${getTodayISO()}.
 Cartera actual del usuario: ${JSON.stringify(existingList)}
-Instrucción del usuario: "${textCommand || 'cartera'}"
+Instrucción del usuario: "${textCommand || (isPdf ? 'extracto pdf orden cartera' : 'cartera')}"${csvBlock}
 
-Analiza la captura adjunta y/o el texto para extraer cada operación o posición con máxima precisión (títulos exactos con decimales, fecha, importe total cobrado o pagado y valor neto).
+Analiza el documento/captura y extrae CADA operación o posición con máxima precisión (ISIN exacto, participaciones/títulos con hasta 6-8 decimales, fecha de ejecución YYYY-MM-DD, importe total desembolsado incluyendo comisión de 1 € si aplica, o importe neto cobrado en ventas/dividendos).
 Reglas:
-1. Si un activo coincide con una posición existente, incluye su "matchId" exacto.
+1. Si un activo coincide por ISIN, ticker o nombre con una posición existente, incluye su "matchId" exacto.
 2. "modo":
-   - "replace": pantallazo del estado actual de una posición o cartera completa (sustituye valorActual, cantidad y coste si se ven).
-   - "add_buy": extracto/orden de NUEVA compra o aportación (suma importeCompra a coste/valorActual y suma cantidad a títulos).
-   - "sell": extracto/orden de VENTA (total o parcial) de una acción, fondo, derivado o cripto. Pon en "cantidad" los títulos vendidos (o null si se vende el 100%) y en "importeVenta" el dinero total cobrado en EUR (incluyendo capital + plusvalía).
-   - "dividend": cobro de dividendo o cupón en EUR. Pon el importe cobrado en "importeVenta" (y "nombre" del activo).
+   - "replace": pantallazo o resumen del estado actual total de una posición o cartera (sustituye valorActual, cantidad y coste si se ven).
+   - "add_buy": PDF/extracto de NUEVA compra o plan de ahorro DCA (suma importeCompra a coste/valorActual y suma cantidad a títulos). Pon el coste total pagado en "importeCompra" y las participaciones compradas en "cantidad".
+   - "sell": PDF/extracto de VENTA (total o parcial). Pon en "cantidad" los títulos vendidos (o null si es 100%) y en "importeVenta" el dinero total cobrado en EUR.
+   - "dividend": cobro de dividendo, interés o cupón en EUR. Pon el importe neto cobrado en "importeVenta".
 3. Categoría obligatoria: "Fondo Indexado" | "Acciones Spot" | "Derivados" | "Criptomonedas".
-4. Si es una acción o cripto nueva y conoces su símbolo de Google Finance (ej. "NYSE:MCD", "NASDAQ:AAPL", "AMS:ASML", "CURRENCY:BTCEUR"), inclúyelo en "quoteSymbol" (en derivados déjalo "").
-5. Incluye "fecha" (YYYY-MM-DD) si aparece en el extracto.
+4. Incluye "ticker" (usa el ISIN si es un fondo/ETF o el ticker bursátil si es acción/cripto) y "quoteSymbol" si lo conoces (ej. "NYSE:MCD", "NASDAQ:AAPL", "AMS:ASML", "CURRENCY:BTCEUR"; en derivados "").
+5. Incluye "fecha" (YYYY-MM-DD) exacta del documento.
 6. Responde ÚNICAMENTE JSON válido:
-{"operaciones":[{"modo":"replace|add_buy|sell|dividend","matchId":"id o null","nombre":"string","ticker":"string","quoteSymbol":"string","broker":"string","categoria":"Fondo Indexado|Acciones Spot|Derivados|Criptomonedas","cantidad":null,"coste":null,"valorActual":null,"importeCompra":null,"importeVenta":null,"fecha":"YYYY-MM-DD o null","nota":"string opcional"}]}`;
-      return await callGeminiJson(prompt, imgBase64, imgMime);
+{"operaciones":[{"modo":"replace|add_buy|sell|dividend","matchId":"id o null","nombre":"string","ticker":"string","isin":"string opcional","quoteSymbol":"string","broker":"string","categoria":"Fondo Indexado|Acciones Spot|Derivados|Criptomonedas","cantidad":null,"coste":null,"valorActual":null,"importeCompra":null,"importeVenta":null,"fecha":"YYYY-MM-DD o null","nota":"string opcional"}]}`;
+
+      return await callGeminiJson(prompt, isCsv ? null : imgBase64, isCsv ? null : imgMime, {
+        escalate: Boolean(isPdf || isCsv),
+        maxOutputTokens: (isPdf || isCsv) ? 8192 : 4096
+      });
     }
 
     function tryQuickLocalParse(text, defaultTipo) {
@@ -3360,19 +3898,20 @@ Reglas:
       const importe = parseFloat(m[2].replace(",", "."));
       const rest = (m[3] || "").trim();
       if (!importe || importe <= 0) return null;
+      const fastCat = tipo === "gasto" ? (categorizeMerchantFastLocal(rest) || "Otros") : null;
       return normalizeTx({
         id: uid("tx"),
         fecha: getTodayISO(),
         tipo,
         comercio: rest ? rest.charAt(0).toUpperCase() + rest.slice(1) : (tipo === "ingreso" ? "Ingreso extra" : (tipo === "inversion" ? "Aportación inversión" : "Gasto rápido")),
         concepto: rest || "Registro rápido",
-        categoria: tipo === "ingreso" ? "Otros Ingresos" : (tipo === "inversion" ? "Fondo Indexado (DCA)" : "Otros"),
+        categoria: tipo === "ingreso" ? "Otros Ingresos" : (tipo === "inversion" ? "Fondo Indexado (DCA)" : fastCat),
         importe,
         nota: "Entrada rápida"
       });
     }
 
-    // ==================== MONTHLY CAPTURE SUBMIT ====================
+    // ==================== MONTHLY CAPTURE SUBMIT (IMAGE + PDF + CSV + TEXT) ====================
     async function handleCaptureSubmit() {
       const input = document.getElementById("commandInput");
       const rawText = input.value.trim();
@@ -3383,39 +3922,69 @@ Reglas:
       else if (lower.startsWith("inversi") || lower.startsWith("invert") || lower.startsWith("aportaci")) { tipo = "inversion"; setCaptureMode("inversion"); }
       else if (lower.startsWith("gasto")) { tipo = "gasto"; setCaptureMode("gasto"); }
 
-      if (!pendingImageBase64 && (!rawText || ["gasto","ingreso","inversion","inversión"].includes(lower))) {
-        showToast("Adjunta un pantallazo o escribe importe y concepto (ej. inversión 50 fidelity).", "err");
+      const hasFile = Boolean(pendingFileObj || pendingImageBase64);
+      if (!hasFile && (!rawText || ["gasto","ingreso","inversion","inversión"].includes(lower))) {
+        showToast("Sube un PDF, un CSV, un pantallazo o escribe importe y concepto (ej. gasto 14,50 mercadona).", "err");
         return;
       }
 
       const btn = document.getElementById("submitCaptureBtn");
+      const statusEl = document.getElementById("captureStatus");
       btn.disabled = true; btn.textContent = "Leyendo...";
-      document.getElementById("captureStatus").textContent = pendingImageBase64 ? "Enviando pantallazo a Gemini..." : "Procesando registro...";
 
       try {
         let items = [];
-        if (pendingImageBase64) {
-          items = await analyzeMonthlyWithGemini(rawText, tipo, pendingImageBase64, pendingImageMime);
+        let batchMeta = null;
+
+        if (pendingFileObj && pendingFileObj.kind === "csv") {
+          statusEl.textContent = "Parseando CSV con motor exacto...";
+          const csvRes = parseBankCsvDeterministic(pendingFileObj.text, tipo);
+          items = csvRes.items;
+          if (items.some(x => x._needsAiCat) && config.apiKey) {
+            statusEl.textContent = `Categorizando comercios nuevos de ${items.length} filas...`;
+            await categorizeUncatCsvMerchants(items);
+          } else {
+            items.forEach(x => delete x._needsAiCat);
+          }
+          batchMeta = {
+            sourceLabel: `CSV (${pendingFileObj.name})`,
+            modelUsed: "Motor determinista JS",
+            pagesProcessed: 0,
+            saldoInicial: csvRes.saldoInicial,
+            saldoFinal: csvRes.saldoFinal
+          };
+        } else if (pendingFileObj && pendingFileObj.kind === "pdf") {
+          const res = await analyzeMonthlyWithGemini(rawText, tipo, pendingFileObj.base64, "application/pdf", pendingFileObj, (msg) => { statusEl.textContent = msg; });
+          items = res.items;
+          batchMeta = res.meta;
+        } else if (pendingImageBase64) {
+          const res = await analyzeMonthlyWithGemini(rawText, tipo, pendingImageBase64, pendingImageMime, pendingFileObj, (msg) => { statusEl.textContent = msg; });
+          items = res.items;
+          batchMeta = res.meta;
         } else if (config.apiKey) {
-          try { items = await analyzeMonthlyWithGemini(rawText, tipo, null, null); }
-          catch {
+          try {
+            const res = await analyzeMonthlyWithGemini(rawText, tipo, null, null, null, (msg) => { statusEl.textContent = msg; });
+            items = res.items;
+            batchMeta = res.meta;
+          } catch {
             const single = tryQuickLocalParse(rawText, tipo);
             if (single) items = [single];
           }
         } else {
           const single = tryQuickLocalParse(rawText, tipo);
           if (single) items = [single];
-          else throw new Error("Configura tu API Key en Ajustes o escribe formato: gasto 14,50 mercadona");
+          else throw new Error("Configura tu API Key en Ajustes, sube un CSV o escribe formato: gasto 14,50 mercadona");
         }
 
-        if (!items.length) throw new Error("No se pudo extraer ningún movimiento válido. Prueba en + Manual.");
+        if (!items.length) throw new Error("No se pudo extraer ningún movimiento válido. Revisa el archivo o usa + Nuevo.");
 
+        const forceBatchReview = Boolean(pendingFileObj && (pendingFileObj.kind === "pdf" || pendingFileObj.kind === "csv"));
         input.value = "";
         clearPendingImage();
 
-        if (items.length > 1) {
-          document.getElementById("captureStatus").textContent = `${items.length} movimientos detectados. Revisa y confirma.`;
-          openBatchModal(items);
+        if (items.length > 1 || forceBatchReview) {
+          statusEl.textContent = `${items.length} movimientos detectados. Revisa cuadre y duplicados.`;
+          openBatchModal(items, batchMeta);
           return;
         }
 
@@ -3427,7 +3996,7 @@ Reglas:
         renderAll();
         pushUpsertToSheets(item);
 
-        document.getElementById("captureStatus").textContent = "Guardado correctamente.";
+        statusEl.textContent = "Guardado correctamente.";
 
         const labelTipo = item.tipo === "ingreso" ? "Ingreso" : (item.tipo === "inversion" ? "Inversión" : "Gasto");
         const actions = [
@@ -3450,7 +4019,7 @@ Reglas:
         );
       } catch (err) {
         showToast(err.message, "err");
-        document.getElementById("captureStatus").textContent = "Error al procesar. Puedes reintentar o usar + Manual.";
+        statusEl.textContent = "Error al procesar. Puedes reintentar o usar + Nuevo.";
       } finally {
         btn.disabled = false; btn.textContent = "Registrar";
       }
@@ -3481,27 +4050,82 @@ Reglas:
       if (tx) openPrefilledPositionFromInv(tx);
     };
 
-    // ==================== PORTFOLIO CAPTURE SUBMIT ====================
+    // ==================== AUTO-BRIDGE: CARTERA BUY -> CONTROL MENSUAL ====================
+    function syncPortfolioBuyToMonthly(nombre, categoriaPort, importeEur, fechaIso, broker) {
+      const amt = Math.round((Number(importeEur) || 0) * 100) / 100;
+      const fecha = (fechaIso && /^\d{4}-\d{2}-\d{2}$/.test(String(fechaIso).slice(0, 10))) ? String(fechaIso).slice(0, 10) : getTodayISO();
+      if (!(amt > 0)) return false;
+      const cutoff = getPortfolioCutoffDate();
+      if (cutoff && fecha <= cutoff) return false;
+
+      // Avoid duplicating if Control Mensual already has a matching inversion within +-3 days and +-1 EUR
+      const targetMs = parseIsoDayMs(fecha);
+      const existing = transactions.find(t => {
+        if (t.tipo !== "inversion") return false;
+        if (Math.abs((Number(t.importe) || 0) - amt) > 1.01) return false;
+        const tMs = parseIsoDayMs(t.fecha);
+        return !isNaN(tMs) && !isNaN(targetMs) && Math.abs(tMs - targetMs) <= 3 * 86400000;
+      });
+      if (existing) {
+        if (!String(existing.nota || "").includes("[En cartera]")) {
+          existing.nota = (existing.nota ? existing.nota + " " : "") + "[En cartera]";
+          saveTransactions();
+          pushUpsertToSheets(existing);
+        }
+        return false;
+      }
+
+      const catMap = {
+        "Fondo Indexado": "Fondo Indexado (DCA)",
+        "Acciones Spot": "Acciones Spot",
+        "Derivados": "Derivados / Warrants",
+        "Criptomonedas": "Criptomonedas"
+      };
+      const newTx = normalizeTx({
+        id: uid("inv"),
+        fecha,
+        tipo: "inversion",
+        comercio: nombre || "Aportación cartera",
+        concepto: broker ? `Compra ${broker}` : "Compra desde Cartera",
+        categoria: catMap[categoriaPort] || "Otra Inversión",
+        importe: amt,
+        nota: "Auto desde Cartera [En cartera]",
+        creado_en: new Date().toISOString()
+      });
+      if (!newTx) return false;
+      transactions.unshift(newTx);
+      transactions.sort((a, b) => b.fecha.localeCompare(a.fecha));
+      saveTransactions();
+      pushUpsertToSheets(newTx);
+      return true;
+    }
+
+    // ==================== PORTFOLIO CAPTURE SUBMIT (IMAGE + PDF + CSV) ====================
     async function handlePortCaptureSubmit() {
       const input = document.getElementById("portCommandInput");
       const rawText = input.value.trim();
-      if (!portImageBase64 && !rawText) {
-        showPortToast("Sube una captura o extracto (fecha, títulos e importe) o escribe la operación.", "err");
+      const hasFile = Boolean(portFileObj || portImageBase64);
+      if (!hasFile && !rawText) {
+        showPortToast("Sube un PDF de orden/DCA, un CSV, una captura o escribe la operación.", "err");
         return;
       }
       const btn = document.getElementById("submitPortCaptureBtn");
       btn.disabled = true; btn.textContent = "Leyendo...";
-      document.getElementById("portCaptureStatus").textContent = "Analizando extracto / cartera con Gemini...";
+      const isDoc = Boolean(portFileObj && (portFileObj.kind === "pdf" || portFileObj.kind === "csv"));
+      document.getElementById("portCaptureStatus").textContent = isDoc
+        ? `Analizando ${portFileObj.kind.toUpperCase()} con ${pickModelForTask(true)}...`
+        : "Analizando extracto / cartera con Gemini...";
 
       try {
-        const res = await analyzePortfolioWithGemini(rawText, portImageBase64, portImageMime);
+        const res = await analyzePortfolioWithGemini(rawText, portImageBase64, portImageMime, portFileObj);
         const ops = Array.isArray(res?.operaciones) ? res.operaciones : [];
-        if (!ops.length) throw new Error("No se detectaron activos válidos en la captura.");
+        if (!ops.length) throw new Error("No se detectaron activos u órdenes válidas en el archivo.");
 
         let updatedCount = 0;
         let addedCount = 0;
         let soldCount = 0;
         let divCount = 0;
+        let syncedMonthlyCount = 0;
 
         ops.forEach(op => {
           const modo = String(op.modo || "replace").toLowerCase();
@@ -3524,8 +4148,13 @@ Reglas:
           }
 
           let existing = op.matchId ? portfolio.positions.find(p => p.id === op.matchId) : null;
+          if (!existing && op.isin) {
+            const isinLow = String(op.isin).trim().toLowerCase();
+            existing = portfolio.positions.find(p => String(p.ticker || "").toLowerCase() === isinLow);
+          }
           if (!existing && op.ticker) {
-            existing = portfolio.positions.find(p => p.ticker.toLowerCase() === String(op.ticker).toLowerCase());
+            const tkLow = String(op.ticker).trim().toLowerCase();
+            existing = portfolio.positions.find(p => String(p.ticker || "").toLowerCase() === tkLow);
           }
           if (!existing && op.nombre) {
             const firstWord = String(op.nombre).toLowerCase().split(" ")[0];
@@ -3560,8 +4189,11 @@ Reglas:
               const inc = Number(op.importeCompra);
               existing.coste = Math.round((existing.coste + inc) * 100) / 100;
               existing.valorActual = Math.round((existing.valorActual + inc) * 100) / 100;
-              if (Number(op.cantidad) > 0) existing.cantidad = Number(existing.cantidad) + Number(op.cantidad);
+              if (Number(op.cantidad) > 0) existing.cantidad = Number((Number(existing.cantidad) + Number(op.cantidad)).toFixed(8));
               if (op.fecha) existing.nota = `Última compra ${fmtDateEs(op.fecha)}${existing.nota ? " · " + existing.nota : ""}`.slice(0, 110);
+              if (syncPortfolioBuyToMonthly(existing.nombre, existing.categoria, inc, op.fecha, existing.broker)) {
+                syncedMonthlyCount++;
+              }
             } else {
               if (op.valorActual !== null && Number(op.valorActual) >= 0) existing.valorActual = Math.round(Number(op.valorActual) * 100) / 100;
               if (op.coste !== null && Number(op.coste) > 0) existing.coste = Math.round(Number(op.coste) * 100) / 100;
@@ -3571,22 +4203,28 @@ Reglas:
             if (!existing.fechaCompra && op.fecha && /^\d{4}-\d{2}-\d{2}$/.test(String(op.fecha))) existing.fechaCompra = String(op.fecha).slice(0, 10);
             updatedCount++;
           } else {
+            const buyCost = op.coste ?? op.importeCompra ?? op.valorActual ?? 0;
             const np = normalizePos({
               id: uid("pos"),
               nombre: op.nombre || op.ticker || "Nuevo activo",
-              ticker: op.ticker || "",
+              ticker: op.ticker || op.isin || "",
               quoteSymbol: op.quoteSymbol || "",
               broker: op.broker || "Trade Republic",
               categoria: op.categoria || "Acciones Spot",
               cantidad: op.cantidad || 1,
-              coste: op.coste ?? op.importeCompra ?? op.valorActual ?? 0,
+              coste: buyCost,
               valorActual: op.valorActual ?? op.importeCompra ?? op.coste ?? 0,
               fechaCompra: (op.fecha && /^\d{4}-\d{2}-\d{2}$/.test(String(op.fecha))) ? String(op.fecha).slice(0, 10) : getTodayISO(),
-              nota: op.nota || (op.fecha ? `Compra ${fmtDateEs(op.fecha)}` : "Añadido por captura IA")
+              nota: op.nota || (op.fecha ? `Compra ${fmtDateEs(op.fecha)}` : (isDoc ? "Importado PDF/CSV" : "Añadido por captura IA"))
             });
             if (np && (np.coste > 0 || np.valorActual > 0)) {
               portfolio.positions.push(np);
               addedCount++;
+              if (modo === "add_buy" && Number(op.importeCompra ?? buyCost) > 0) {
+                if (syncPortfolioBuyToMonthly(np.nombre, np.categoria, Number(op.importeCompra ?? buyCost), np.fechaCompra, np.broker)) {
+                  syncedMonthlyCount++;
+                }
+              }
             }
           }
         });
@@ -3602,12 +4240,13 @@ Reglas:
         const summaryParts = [];
         if (updatedCount) summaryParts.push(`<strong>${updatedCount}</strong> modificadas`);
         if (addedCount) summaryParts.push(`<strong>${addedCount}</strong> nuevas`);
-        if (soldCount) summaryParts.push(`<strong>${soldCount}</strong> vendidas (cobro sumado a efectivo)`);
-        if (divCount) summaryParts.push(`<strong>${divCount}</strong> dividendos/rendimientos (sumados a efectivo)`);
+        if (soldCount) summaryParts.push(`<strong>${soldCount}</strong> vendidas (+ efectivo)`);
+        if (divCount) summaryParts.push(`<strong>${divCount}</strong> dividendos (+ efectivo)`);
+        if (syncedMonthlyCount) summaryParts.push(`<strong>${syncedMonthlyCount}</strong> anotadas en Control Mensual [En cartera]`);
         showPortToast(`Cartera actualizada: ${summaryParts.join(", ") || "sin cambios"}.`, "ok");
       } catch (err) {
         showPortToast(err.message, "err");
-        document.getElementById("portCaptureStatus").textContent = "Error al leer la captura. Puedes editar manualmente.";
+        document.getElementById("portCaptureStatus").textContent = "Error al leer el archivo. Puedes editar manualmente.";
       } finally {
         btn.disabled = false; btn.textContent = "Actualizar";
       }
@@ -6684,26 +7323,164 @@ Reglas:
       setTimeout(() => document.getElementById("cashRealInput").focus(), 40);
     }
 
-    function isLikelyDuplicateTx(item) {
-      return transactions.some(ex =>
-        ex.fecha === item.fecha &&
-        Math.abs((Number(ex.importe) || 0) - (Number(item.importe) || 0)) < 0.01
-      );
+    function normMerchantTokens(str) {
+      return String(str || "").toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9\s]/g, " ")
+        .split(/\s+/)
+        .filter(w => w.length >= 3 && !["srl", "slu", "gmbh", "espana", "spain", "pago", "tarjeta", "card", "apple", "pay", "visa", "mastercard", "trade", "republic", "compra", "transferencia"].includes(w));
+    }
+
+    function merchantsMatchLoose(a, b) {
+      const na = String(a || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+      const nb = String(b || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+      if (!na || !nb) return false;
+      if (na.includes(nb) || nb.includes(na)) return true;
+      const ta = normMerchantTokens(na);
+      const tb = normMerchantTokens(nb);
+      return ta.some(w => tb.some(u => u === w || (w.length >= 4 && u.startsWith(w.slice(0, 4)))));
+    }
+
+    function isLikelyInternalTransfer(item) {
+      if (item._aiTransfer) return true;
+      const txt = (String(item.comercio || "") + " " + String(item.concepto || "")).toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      if (item.tipo === "inversion") return false;
+      const kws = ["traspaso", "top-up", "top up", "recarga tarjeta", "recarga de cuenta", "transferencia entre cuentas", "cuenta propia", "einzahlung", "umbuchung", "own account", "internal transfer", "traspaso interno", "ingreso con tarjeta", "apple pay top"];
+      return kws.some(k => txt.includes(k));
+    }
+
+    function classifyBatchItemsDeterministic(items) {
+      // Mutable pool of existing transactions for accurate occurrence counting (e.g. 2 coffees same day)
+      const usedExistingIds = new Set();
+
+      return items.map(it => {
+        const itAmt = Number(it.importe) || 0;
+        const itMs = parseIsoDayMs(it.fecha);
+
+        // Level 1: Exact date + exact amount + same type (with occurrence counter)
+        let matched = transactions.find(ex =>
+          !usedExistingIds.has(ex.id) &&
+          ex.fecha === it.fecha &&
+          ex.tipo === it.tipo &&
+          Math.abs((Number(ex.importe) || 0) - itAmt) < 0.015
+        );
+        if (matched) {
+          usedExistingIds.add(matched.id);
+          const viaAp = String(matched.nota || "").toLowerCase().includes("apple pay");
+          return {
+            ...it,
+            isDup: true,
+            isTransfer: false,
+            dupReason: viaAp
+              ? `Ya contabilizado el ${fmtDateEs(matched.fecha)} vía Apple Pay (${matched.comercio})`
+              : `Duplicado exacto (ya registrado el ${fmtDateEs(matched.fecha)}: ${matched.comercio})`,
+            selected: false
+          };
+        }
+
+        // Level 2: Settlement window ±3 days (Apple Pay Saturday -> Trade Republic PDF Monday)
+        if (!isNaN(itMs)) {
+          matched = transactions.find(ex => {
+            if (usedExistingIds.has(ex.id)) return false;
+            if (ex.tipo !== it.tipo) return false;
+            if (Math.abs((Number(ex.importe) || 0) - itAmt) >= 0.015) return false;
+            const exMs = parseIsoDayMs(ex.fecha);
+            if (isNaN(exMs)) return false;
+            const dayDiff = Math.round((itMs - exMs) / 86400000); // >0 means bank settled after Apple Pay
+            if (Math.abs(dayDiff) > 3) return false;
+            const isApplePay = String(ex.nota || "").toLowerCase().includes("apple pay");
+            if (isApplePay && dayDiff >= -1 && dayDiff <= 3) return true;
+            return merchantsMatchLoose(it.comercio, ex.comercio);
+          });
+          if (matched) {
+            usedExistingIds.add(matched.id);
+            const viaAp = String(matched.nota || "").toLowerCase().includes("apple pay");
+            return {
+              ...it,
+              isDup: true,
+              isTransfer: false,
+              dupReason: viaAp
+                ? `Liquidación diferida: ya registrado el ${fmtDateEs(matched.fecha)} vía Apple Pay (${matched.comercio})`
+                : `Posible duplicado ±3 días (${fmtDateEs(matched.fecha)}: ${matched.comercio})`,
+              selected: false
+            };
+          }
+        }
+
+        // Level 3: Internal transfer guard
+        const isTr = isLikelyInternalTransfer(it);
+        return {
+          ...it,
+          isDup: false,
+          isTransfer: isTr,
+          dupReason: "",
+          selected: !isTr
+        };
+      });
     }
 
     function getCategoriesForType(tipo) {
       return tipo === "ingreso" ? CATEGORIES_INGRESO : (tipo === "inversion" ? CATEGORIES_INVERSION : CATEGORIES_GASTO);
     }
 
+    function renderBatchReconBanner() {
+      const el = document.getElementById("batchReconBanner");
+      if (!el) return;
+      const meta = pendingBatchMeta;
+      if (!meta) {
+        el.className = "batch-recon hidden";
+        el.innerHTML = "";
+        return;
+      }
+
+      const hasBalances = typeof meta.saldoInicial === "number" && typeof meta.saldoFinal === "number";
+      if (!hasBalances) {
+        el.className = "batch-recon info";
+        el.innerHTML = `<span><strong>${escapeHtml(meta.sourceLabel || "Extracto")}</strong> · Procesado con <code>${escapeHtml(meta.modelUsed || "")}</code>. Sin saldo inicial/final visible para cuadre automático.</span>`;
+        return;
+      }
+
+      const expectedDelta = Math.round((meta.saldoFinal - meta.saldoInicial) * 100) / 100;
+      const extractedDelta = Math.round(pendingBatchItems.reduce((s, it) => {
+        const amt = Number(it.importe) || 0;
+        return s + (it.tipo === "ingreso" ? amt : -amt);
+      }, 0) * 100) / 100;
+      const diff = Math.round((expectedDelta - extractedDelta) * 100) / 100;
+      const isExact = Math.abs(diff) <= 0.05;
+
+      el.className = "batch-recon " + (isExact ? "ok" : "warn");
+      if (isExact) {
+        el.innerHTML = `
+          <div>
+            <strong>✓ Cuadre contable exacto</strong> (${escapeHtml(meta.sourceLabel || "Extracto")} · <code>${escapeHtml(meta.modelUsed || "")}</code>)<br>
+            <span class="mono" style="font-size:11.5px;">Saldo inicial <span class="sensitive">${fmtEur(meta.saldoInicial)}</span> → final <span class="sensitive">${fmtEur(meta.saldoFinal)}</span> (Δ <span class="sensitive">${fmtEur(expectedDelta, true)}</span>) = Suma extraída <span class="sensitive">${fmtEur(extractedDelta, true)}</span></span>
+          </div>`;
+      } else {
+        el.innerHTML = `
+          <div>
+            <strong>⚠ Aviso de cuadre contable · Diferencia de <span class="mono sensitive">${fmtEur(diff, true)}</span></strong> (${escapeHtml(meta.sourceLabel || "Extracto")})<br>
+            <span class="mono" style="font-size:11.5px;">Variación de saldo en cabecera: <span class="sensitive">${fmtEur(expectedDelta, true)}</span> · Suma de filas extraídas: <span class="sensitive">${fmtEur(extractedDelta, true)}</span>. Revisa si falta alguna fila, comisión o traspaso.</span>
+          </div>`;
+      }
+    }
+
     function updateBatchSummary() {
       const total = pendingBatchItems.length;
       const selected = pendingBatchItems.filter(x => x.selected).length;
       const dups = pendingBatchItems.filter(x => x.isDup).length;
-      document.getElementById("batchSummaryText").innerHTML =
-        `Detectados <strong>${total}</strong> movimientos · Seleccionados: <strong>${selected}</strong>${dups ? ` · <span class="warn">${dups} posibles duplicados</span>` : ""}`;
+      const transfers = pendingBatchItems.filter(x => x.isTransfer).length;
+      const parts = [
+        `Detectados <strong>${total}</strong> movimientos`,
+        `Seleccionados: <strong>${selected}</strong>`
+      ];
+      if (dups) parts.push(`<span class="warn">${dups} ya contabilizados</span>`);
+      if (transfers) parts.push(`<span class="blu">${transfers} traspasos internos</span>`);
+      document.getElementById("batchSummaryText").innerHTML = parts.join(" · ");
       const btn = document.getElementById("confirmBatchBtn");
       btn.textContent = `Guardar seleccionados (${selected})`;
       btn.disabled = selected === 0;
+      renderBatchReconBanner();
     }
 
     function renderBatchList() {
@@ -6711,7 +7488,8 @@ Reglas:
       wrap.innerHTML = pendingBatchItems.map((it, idx) => {
         const cats = getCategoriesForType(it.tipo);
         if (!cats.includes(it.categoria)) it.categoria = cats[cats.length - 1];
-        return `<div class="batch-item ${it.isDup ? 'is-dup' : ''}" data-bidx="${idx}">
+        const cls = it.isDup ? "is-dup" : (it.isTransfer ? "is-transfer" : "");
+        return `<div class="batch-item ${cls}" data-bidx="${idx}">
           <input type="checkbox" class="b-chk" ${it.selected ? "checked" : ""} style="width:16px; height:16px; accent-color:var(--brand); cursor:pointer;" />
           <input class="input mono b-fecha" type="date" value="${escapeHtml(it.fecha)}" />
           <input class="input b-comercio" type="text" value="${escapeHtml(it.comercio)}" placeholder="Comercio / concepto" />
@@ -6724,17 +7502,16 @@ Reglas:
             ${cats.map(c => `<option value="${escapeHtml(c)}" ${it.categoria === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
           </select>
           <input class="input mono b-imp" type="number" step="0.01" min="0.01" value="${Number(it.importe).toFixed(2)}" />
-          ${it.isDup ? `<div class="batch-dup-tag">⚠ Posible duplicado (misma fecha e importe ya registrados) · desmarcado por defecto</div>` : ""}
+          ${it.isDup ? `<div class="batch-dup-tag">⚠ ${escapeHtml(it.dupReason)} · desmarcado por defecto</div>` : ""}
+          ${(!it.isDup && it.isTransfer) ? `<div class="batch-transfer-tag">⇄ Posible traspaso interno entre cuentas propias · desmarcado para no inflar gasto/ingreso</div>` : ""}
         </div>`;
       }).join("");
       updateBatchSummary();
     }
 
-    function openBatchModal(items) {
-      pendingBatchItems = items.map(it => {
-        const dup = isLikelyDuplicateTx(it);
-        return { ...it, isDup: dup, selected: !dup };
-      });
+    function openBatchModal(items, meta = null) {
+      pendingBatchMeta = meta;
+      pendingBatchItems = classifyBatchItemsDeterministic(items);
       renderBatchList();
       document.getElementById("batchModal").classList.add("open");
     }
@@ -7296,6 +8073,7 @@ Reglas:
       currentMonth = chosen[0].fecha.slice(0, 7);
       document.getElementById("batchModal").classList.remove("open");
       pendingBatchItems = [];
+      pendingBatchMeta = null;
       renderAll();
       pushBulkToSheets(chosen);
 
