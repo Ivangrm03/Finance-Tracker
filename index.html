@@ -4036,7 +4036,7 @@ Reglas:
 3. Categoría obligatoria: "Fondo Indexado" | "Acciones Spot" | "Derivados" | "Criptomonedas".
 4. Incluye "ticker" (usa el ISIN si es un fondo/ETF o el ticker bursátil si es acción/cripto) y "quoteSymbol" si lo conoces (ej. "NYSE:MCD", "NASDAQ:AAPL", "AMS:ASML", "CURRENCY:BTCEUR"; en derivados "").
 5. Incluye "fecha" (YYYY-MM-DD) exacta del documento.
-6. Si el documento indica expresamente que es una reinversión automática de **Saveback / Cashback** (dinero promocional que no sale del efectivo del usuario), pon `"esSaveback": true`; en compras normales con dinero propio pon `"esSaveback": false`.
+6. Si el documento indica expresamente que es una reinversión automática de Saveback / Cashback (dinero promocional que no sale del efectivo del usuario), pon "esSaveback": true; en compras normales con dinero propio pon "esSaveback": false.
 7. Responde ÚNICAMENTE JSON válido:
 {"operaciones":[{"modo":"replace|add_buy|sell|dividend","esSaveback":false,"matchId":"id o null","nombre":"string","ticker":"string","isin":"string opcional","quoteSymbol":"string","broker":"string","categoria":"Fondo Indexado|Acciones Spot|Derivados|Criptomonedas","cantidad":null,"coste":null,"valorActual":null,"importeCompra":null,"importeVenta":null,"fecha":"YYYY-MM-DD o null","nota":"string opcional"}]}`;
 
@@ -8792,7 +8792,7 @@ Reglas:
       try {
         await navigator.clipboard.writeText(APPS_SCRIPT_CODE);
         document.getElementById("copyScriptBtn").textContent = "✓ Código.gs copiado";
-        setTimeout(() => { document.getElementById("copyScriptBtn").textContent = "Copiar Código.gs (v4.2)"; }, 2200);
+        setTimeout(() => { document.getElementById("copyScriptBtn").textContent = "Copiar Código.gs (v4.4)"; }, 2200);
       } catch {
         alert("No se pudo copiar automáticamente.");
       }
