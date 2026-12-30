@@ -1299,6 +1299,34 @@
     .batch-dup-tag { grid-column: 2 / -1; font-family: var(--mono); font-size: 10.5px; color: var(--gold); margin-top: -2px; }
     .batch-item.is-transfer { border-color: color-mix(in srgb, var(--blue) 55%, var(--border)); background: color-mix(in srgb, var(--blue) 6%, var(--bg)); }
     .batch-transfer-tag { grid-column: 2 / -1; font-family: var(--mono); font-size: 10.5px; color: var(--blue); margin-top: -2px; }
+    .batch-item.is-yield { border-color: color-mix(in srgb, var(--green) 48%, var(--border)); background: color-mix(in srgb, var(--green) 5%, var(--bg)); }
+    .batch-yield-tag { grid-column: 2 / -1; font-family: var(--mono); font-size: 10.5px; color: var(--green); margin-top: -2px; }
+    .batch-item.is-saveback { border-color: color-mix(in srgb, var(--brand) 55%, var(--border)); background: color-mix(in srgb, var(--brand) 6%, var(--bg)); }
+    .batch-saveback-tag { grid-column: 2 / -1; font-family: var(--mono); font-size: 10.5px; color: var(--brand); margin-top: -2px; }
+    .batch-item.is-skip-auto { border-color: color-mix(in srgb, var(--orange) 52%, var(--border)); background: color-mix(in srgb, var(--orange) 5%, var(--bg)); }
+    .batch-skip-tag { grid-column: 2 / -1; font-family: var(--mono); font-size: 10.5px; color: var(--orange); margin-top: -2px; }
+    .batch-cutoff-row {
+      grid-column: 2 / -1; display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap;
+      font-family: var(--mono); font-size: 10.5px; color: var(--gold); margin-top: 2px;
+      padding: 4px 8px; border-radius: 8px; background: var(--gold-soft);
+    }
+    .batch-cutoff-row input { width: 14px; height: 14px; accent-color: var(--gold); cursor: pointer; }
+    .audit-summary-banner {
+      padding: 12px 15px; border-radius: 14px; margin-bottom: 14px; font-size: 13px;
+      border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .audit-summary-banner.ok { background: var(--green-soft); border-color: color-mix(in srgb, var(--green) 45%, var(--border)); }
+    .audit-summary-banner.warn { background: var(--gold-soft); border-color: color-mix(in srgb, var(--gold) 50%, var(--border)); }
+    .audit-section { margin-top: 14px; }
+    .audit-section-head { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-3); margin-bottom: 7px; display:flex; justify-content:space-between; align-items:center; }
+    .audit-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 9px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border); margin-bottom: 6px; font-size: 12.5px;
+    }
+    .audit-cash-table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+    .audit-cash-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); }
+    .audit-cash-table tr:last-child td { border-bottom: none; font-weight: 600; font-size: 13px; padding-top: 9px; }
+    .audit-cash-table td:last-child { text-align: right; }
     .batch-recon {
       display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap;
       padding: 10px 14px; border-radius: 12px; margin-bottom: 10px; font-size: 12.5px; line-height: 1.45;
@@ -1653,7 +1681,8 @@
               <button class="pill-choice" data-rf="ventas" type="button">Ventas</button>
               <button class="pill-choice" data-rf="Dividendo" type="button">Dividendos</button>
               <button class="pill-choice" data-rf="Interés" type="button">Intereses</button>
-              <button class="pill-choice" data-rf="Cashback" type="button">Cashback / Saveback</button>
+              <button class="pill-choice" data-rf="saveback" type="button">Saveback S&amp;P</button>
+              <button class="pill-choice" data-rf="Cashback" type="button">Cashback</button>
             </div>
           </div>
           <div class="table-scroll">
@@ -1663,7 +1692,7 @@
                   <th>Fecha</th>
                   <th>Activo / Concepto</th>
                   <th>Tipo</th>
-                  <th style="text-align:right;">Resultado bruto</th>
+                  <th style="text-align:right;">Resultado (neto div./int.)</th>
                   <th style="text-align:right;">Acciones</th>
                 </tr>
               </thead>
@@ -2238,6 +2267,16 @@
           </div>
         </div>
 
+        <div class="field" id="realRetPctWrap" style="display:none;">
+          <label>Retención ya practicada en origen (%)</label>
+          <select class="input mono" id="realRetPct">
+            <option value="19">19% · España / Trade Republic (neto recibido)</option>
+            <option value="15">15% · Acciones EE. UU. / extranjero (W-8BEN)</option>
+            <option value="0">0% · Importe bruto sin retención</option>
+          </select>
+          <small>Se usa en Fiscalidad IRPF para estimar el bruto y no volver a cobrar el impuesto ya retenido.</small>
+        </div>
+
         <label class="check-row">
           <input type="checkbox" id="realAddToCash" checked />
           <span id="realAddToCashLabel">Sumar automáticamente el cobro a mi efectivo disponible</span>
@@ -2344,13 +2383,14 @@
           <li><strong>Precios diarios (opcional):</strong> en Apps Script ve a <em>Activadores</em> (reloj) → añade uno diario sobre <code>actualizarPreciosDiarios</code> a las 22:30.</li>
           <li><strong>Apple Pay automático (iPhone):</strong> en <em>Atajos → Automation → Wallet</em> crea una regla <code>POST</code> JSON a tu URL <code>/exec</code> con <code>token</code>, <code>action: "apple_pay"</code>, <code>amount</code>, <code>merchant</code>, <code>name</code>, <code>walletCategory</code> y <code>card</code>.</li>
         </ol>
-        <button class="btn" type="button" id="copyScriptBtn">Copiar Código.gs (v4.3)</button>
+        <button class="btn" type="button" id="copyScriptBtn">Copiar Código.gs (v4.4)</button>
       </details>
 
       <div class="modal-divider"></div>
 
       <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:space-between; align-items:center;">
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-gold" type="button" id="openAuditBtn">Auditar datos</button>
           <button class="btn" type="button" id="loadDemoBtn">Datos demo</button>
           <button class="btn" type="button" id="exportJsonBtn">Backup JSON</button>
           <button class="btn" type="button" id="importJsonBtn">Importar JSON</button>
@@ -2386,9 +2426,12 @@
         <small style="display:block; color:var(--text-3); margin-bottom:14px;">
           A partir de este momento exacto, Fintelec sumará tus nóminas de meses siguientes, ingresos extra y cobros de ventas/dividendos, y restará tus gastos e inversiones automáticamente.
         </small>
-        <div style="display:flex; justify-content:flex-end; gap:8px;">
-          <button class="btn" type="button" id="cancelCashBtn">Cancelar</button>
-          <button class="btn btn-primary" type="submit">Guardar saldo real</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-gold" type="button" id="cashAuditBtn">Auditar efectivo</button>
+          <div style="display:flex; gap:8px;">
+            <button class="btn" type="button" id="cancelCashBtn">Cancelar</button>
+            <button class="btn btn-primary" type="submit">Guardar saldo real</button>
+          </div>
         </div>
       </form>
     </div>
@@ -2569,8 +2612,22 @@
     </div>
   </div>
 
+  <!-- Modal 11: Data Integrity & Cent-by-Cent Cash Audit -->
+  <div class="modal-backdrop" id="auditModal">
+    <div class="modal modal-wide">
+      <div class="modal-head">
+        <h3>Auditoría de datos y cuadre al céntimo</h3>
+        <div style="display:flex; gap:6px;">
+          <button class="btn" id="rerunAuditBtn" type="button">↻ Re-auditar</button>
+          <button class="btn" id="closeAuditModal" type="button">Cerrar</button>
+        </div>
+      </div>
+      <div id="auditModalBody"></div>
+    </div>
+  </div>
+
   <script>
-    const APPS_SCRIPT_CODE = "/**\n * Fintelec \u00b7 powered by IGR Data\n * Google Apps Script Backend v4.3\n * (Movimientos + Cartera + Precios Diarios + Reconstrucci\u00f3n Hist\u00f3rica + Apple Pay Autom\u00e1tico)\n */\n\nconst SECRET_TOKEN = \"CAMBIA-ESTA-CLAVE-SECRETA\"; // <-- Pon aqu\u00ed tu misma clave de Ajustes en Fintelec\nconst GEMINI_API_KEY = \"\"; // <-- Opcional: tu API Key de Gemini para categorizar comercios desconocidos en Apple Pay\n\nconst SHEET_TX = \"Movimientos\";\nconst SHEET_PORT = \"Cartera\";\nconst SHEET_PRICES = \"Precios\";\nconst SHEET_HIST = \"Historico_Tmp\";\n\nfunction getSS() {\n  return SpreadsheetApp.getActiveSpreadsheet();\n}\n\nfunction getOrCreateTxSheet() {\n  const ss = getSS();\n  let sh = ss.getSheetByName(SHEET_TX);\n  if (!sh) {\n    sh = ss.insertSheet(SHEET_TX);\n    sh.appendRow([\"id\", \"fecha\", \"tipo\", \"comercio\", \"concepto\", \"categoria\", \"importe\", \"nota\", \"creado_en\"]);\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction getOrCreatePortfolioSheet() {\n  const ss = getSS();\n  let sh = ss.getSheetByName(SHEET_PORT);\n  if (!sh) {\n    sh = ss.insertSheet(SHEET_PORT);\n    sh.getRange(\"A1:B1\").setValues([[\"key\", \"json\"]]);\n    sh.getRange(\"A2:B2\").setValues([[\"portfolio_v1\", \"\"]]);\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction readPortfolioObj() {\n  const sh = getOrCreatePortfolioSheet();\n  const raw = sh.getRange(\"B2\").getValue();\n  if (!raw) return null;\n  try { return JSON.parse(raw); } catch (e) { return null; }\n}\n\nfunction writePortfolioObj(obj) {\n  const sh = getOrCreatePortfolioSheet();\n  obj.updatedAt = new Date().toISOString();\n  sh.getRange(\"A2\").setValue(\"portfolio_v1\");\n  sh.getRange(\"B2\").setValue(JSON.stringify(obj));\n}\n\nfunction readAllTx() {\n  const sh = getOrCreateTxSheet();\n  const values = sh.getDataRange().getValues();\n  if (values.length <= 1) return [];\n  const headers = values[0].map(String);\n  const items = [];\n  for (let i = 1; i < values.length; i++) {\n    const row = values[i];\n    if (!row[0]) continue;\n    const obj = {};\n    headers.forEach((h, idx) => {\n      let v = row[idx];\n      if (h === \"fecha\" && v instanceof Date) {\n        v = Utilities.formatDate(v, Session.getScriptTimeZone(), \"yyyy-MM-dd\");\n      }\n      obj[h] = v;\n    });\n    items.push(obj);\n  }\n  return items;\n}\n\nfunction upsertTx(item) {\n  const sh = getOrCreateTxSheet();\n  const values = sh.getDataRange().getValues();\n  const rowData = [\n    String(item.id || \"\"),\n    String(item.fecha || \"\"),\n    String(item.tipo || \"gasto\"),\n    String(item.comercio || \"\"),\n    String(item.concepto || \"\"),\n    String(item.categoria || \"Otros\"),\n    Number(item.importe) || 0,\n    String(item.nota || \"\"),\n    String(item.creado_en || new Date().toISOString())\n  ];\n  for (let i = 1; i < values.length; i++) {\n    if (String(values[i][0]) === rowData[0]) {\n      sh.getRange(i + 1, 1, 1, rowData.length).setValues([rowData]);\n      return;\n    }\n  }\n  sh.appendRow(rowData);\n}\n\nfunction deleteTx(id) {\n  const sh = getOrCreateTxSheet();\n  const values = sh.getDataRange().getValues();\n  for (let i = values.length - 1; i >= 1; i--) {\n    if (String(values[i][0]) === String(id)) {\n      sh.deleteRow(i + 1);\n    }\n  }\n}\n\n/**\n * Detecta en vivo si la hoja usa ';' (Espa\u00f1a/Europa) o ',' (EE.UU./UK) como separador de f\u00f3rmulas\n */\nfunction detectFormulaSeparator(sh) {\n  const probe = sh.getRange(\"Z1\");\n  try {\n    probe.setFormula(\"=SUM(1;1)\");\n    SpreadsheetApp.flush();\n    const val = probe.getValue();\n    probe.clearContent();\n    if (val === 2) return \";\";\n  } catch (e) {\n    try { probe.clearContent(); } catch (_) {}\n  }\n  return \",\";\n}\n\n/**\n * Convierte s\u00edmbolos de Google Finance a su equivalente en Yahoo Finance\n */\nfunction toYahooSymbol(quoteSymbol) {\n  const s = String(quoteSymbol || \"\").trim();\n  if (!s) return \"\";\n  if (s.toUpperCase().startsWith(\"YF:\")) return s.slice(3).trim();\n  const up = s.toUpperCase();\n  if (up === \"CURRENCY:BTCEUR\") return \"BTC-EUR\";\n  if (up === \"CURRENCY:ETHEUR\") return \"ETH-EUR\";\n  if (up === \"CURRENCY:SOLEUR\") return \"SOL-EUR\";\n  if (up === \"CURRENCY:USDEUR\") return \"EUR=X\";\n  if (up === \"CURRENCY:CADEUR\") return \"CADEUR=X\";\n  if (up.indexOf(\":\") > 0) {\n    const parts = s.split(\":\");\n    const ex = parts[0].toUpperCase();\n    const tk = parts[1].trim();\n    if (ex === \"NYSE\" || ex === \"NASDAQ\" || ex === \"NYSEARCA\" || ex === \"NYSEAMERICAN\") return tk;\n    if (ex === \"AMS\" || ex === \"EPA\") return tk + (ex === \"AMS\" ? \".AS\" : \".PA\");\n    if (ex === \"TSE\" || ex === \"TSX\") return tk + \".TO\";\n    if (ex === \"BME\") return tk + \".MC\";\n    if (ex === \"ETR\" || ex === \"FRA\") return tk + (ex === \"ETR\" ? \".DE\" : \".F\");\n    if (ex === \"LON\") return tk + \".L\";\n    if (ex === \"BIT\") return tk + \".MI\";\n    if (ex === \"SWX\") return tk + \".SW\";\n    return tk;\n  }\n  return s;\n}\n\n/**\n * Obtiene precio diario actual en divisa nativa de Yahoo Finance\n */\nfunction fetchYahooPriceEur(yfSymbol) {\n  try {\n    const url = \"https://query1.finance.yahoo.com/v8/finance/chart/\" + encodeURIComponent(yfSymbol) + \"?interval=1d&range=5d\";\n    const resp = UrlFetchApp.fetch(url, {\n      muteHttpExceptions: true,\n      headers: { \"User-Agent\": \"Mozilla/5.0\" }\n    });\n    if (resp.getResponseCode() !== 200) return null;\n    const data = JSON.parse(resp.getContentText());\n    const meta = data && data.chart && data.chart.result && data.chart.result[0] && data.chart.result[0].meta;\n    if (!meta || !meta.regularMarketPrice) return null;\n    return {\n      price: Number(meta.regularMarketPrice),\n      currency: String(meta.currency || \"EUR\").toUpperCase()\n    };\n  } catch (e) {\n    return null;\n  }\n}\n\n/**\n * Descarga serie diaria hist\u00f3rica { currency, prices: { \"YYYY-MM-DD\": close } } desde Yahoo Finance\n */\nfunction fetchYahooHistory(yfSymbol, startDateObj, endDateObj) {\n  try {\n    const p1 = Math.floor((startDateObj.getTime() - 7 * 86400000) / 1000);\n    const p2 = Math.floor((endDateObj.getTime() + 2 * 86400000) / 1000);\n    const url = \"https://query1.finance.yahoo.com/v8/finance/chart/\" + encodeURIComponent(yfSymbol) +\n      \"?period1=\" + p1 + \"&period2=\" + p2 + \"&interval=1d\";\n    const resp = UrlFetchApp.fetch(url, {\n      muteHttpExceptions: true,\n      headers: { \"User-Agent\": \"Mozilla/5.0\" }\n    });\n    if (resp.getResponseCode() !== 200) return null;\n    const data = JSON.parse(resp.getContentText());\n    const result = data && data.chart && data.chart.result && data.chart.result[0];\n    if (!result || !result.timestamp || !result.indicators || !result.indicators.quote || !result.indicators.quote[0]) {\n      return null;\n    }\n    const tz = Session.getScriptTimeZone();\n    const ts = result.timestamp;\n    const closes = result.indicators.quote[0].close || [];\n    const cur = String((result.meta && result.meta.currency) || \"EUR\").toUpperCase();\n    const map = {};\n    for (let i = 0; i < ts.length; i++) {\n      const c = Number(closes[i]);\n      if (!isNaN(c) && c > 0) {\n        const dStr = Utilities.formatDate(new Date(ts[i] * 1000), tz, \"yyyy-MM-dd\");\n        map[dStr] = c;\n      }\n    }\n    return { currency: cur, prices: map };\n  } catch (e) {\n    return null;\n  }\n}\n\n/**\n * Busca el precio m\u00e1s reciente en un mapa { \"YYYY-MM-DD\": val } para fecha <= targetIso\n */\nfunction lookupPriceOnDate(priceMap, targetIso) {\n  if (!priceMap) return null;\n  if (priceMap[targetIso] > 0) return priceMap[targetIso];\n  const keys = Object.keys(priceMap).sort();\n  if (!keys.length) return null;\n  let last = null;\n  for (let i = 0; i < keys.length; i++) {\n    if (keys[i] <= targetIso) last = priceMap[keys[i]];\n    else break;\n  }\n  return last !== null ? last : priceMap[keys[0]];\n}\n\n/**\n * Convierte un precio nativo a EUR usando fxUsdEur / fxCadEur / fxGbpEur\n */\nfunction convertToEur(price, currency, fx) {\n  const cur = String(currency || \"EUR\").toUpperCase();\n  if (cur === \"USD\") return price * fx.USD;\n  if (cur === \"CAD\") return price * fx.CAD;\n  if (cur === \"GBP\") return price * fx.GBP;\n  if (cur === \"GBX\" || cur === \"GBP0.01\") return (price / 100) * fx.GBP;\n  if (cur === \"CHF\") return price * fx.CHF;\n  return price;\n}\n\n/**\n * Actualiza diariamente el valorActual de las posiciones que tengan quoteSymbol.\n * Usa Yahoo Finance en JavaScript puro (inmune a errores de idioma en Sheets) y\n * deja GOOGLEFINANCE con separador autodetectado \u00fanicamente como respaldo.\n */\nfunction actualizarPreciosDiarios() {\n  const portfolio = readPortfolioObj();\n  if (!portfolio || !Array.isArray(portfolio.positions) || !portfolio.positions.length) {\n    return { updated: 0, skipped: 0, portfolio: portfolio };\n  }\n\n  const ss = getSS();\n  let sh = ss.getSheetByName(SHEET_PRICES);\n  if (!sh) sh = ss.insertSheet(SHEET_PRICES);\n  sh.clear();\n\n  // 1. Obtener tipos de cambio reales v\u00eda Yahoo Finance (sin f\u00f3rmulas propensas a #ERROR!)\n  const fxUsdRes = fetchYahooPriceEur(\"EUR=X\");\n  const fxCadRes = fetchYahooPriceEur(\"CADEUR=X\");\n  const fxGbpRes = fetchYahooPriceEur(\"GBPEUR=X\");\n  const fxChfRes = fetchYahooPriceEur(\"CHFEUR=X\");\n  const fx = {\n    USD: (fxUsdRes && fxUsdRes.price > 0) ? fxUsdRes.price : 0.92,\n    CAD: (fxCadRes && fxCadRes.price > 0) ? fxCadRes.price : 0.66,\n    GBP: (fxGbpRes && fxGbpRes.price > 0) ? fxGbpRes.price : 1.18,\n    CHF: (fxChfRes && fxChfRes.price > 0) ? fxChfRes.price : 1.06\n  };\n\n  // 2. Consultar cotizaciones v\u00eda Yahoo Finance primero\n  const priceMap = {}; // id -> { nativePrice, currency, priceEur, source }\n  const gfFallback = [];\n\n  portfolio.positions.forEach(p => {\n    const sym = String(p.quoteSymbol || \"\").trim();\n    if (!sym || !(Number(p.cantidad) > 0)) return;\n    const yfSym = toYahooSymbol(sym);\n    const res = yfSym ? fetchYahooPriceEur(yfSym) : null;\n    if (res && res.price > 0) {\n      const pEur = convertToEur(res.price, res.currency, fx);\n      priceMap[p.id] = {\n        nativePrice: res.price,\n        currency: res.currency,\n        priceEur: pEur,\n        source: \"Yahoo\"\n      };\n    } else if (!sym.toUpperCase().startsWith(\"YF:\")) {\n      gfFallback.push(p);\n    }\n  });\n\n  // 3. Respaldo con GOOGLEFINANCE solo si alg\u00fan ticker fall\u00f3 en Yahoo (con separador autodetectado)\n  if (gfFallback.length > 0) {\n    const sep = detectFormulaSeparator(sh);\n    const tmpFormulas = gfFallback.map(p => {\n      const sym = String(p.quoteSymbol).trim();\n      const isEur = sym.toUpperCase().endsWith(\"EUR\");\n      return [\n        `=GOOGLEFINANCE(\"${sym}\"${sep}\"price\")`,\n        isEur ? \"EUR\" : `=GOOGLEFINANCE(\"${sym}\"${sep}\"currency\")`\n      ];\n    });\n    sh.getRange(3, 8, tmpFormulas.length, 2).setValues(tmpFormulas);\n    SpreadsheetApp.flush();\n    Utilities.sleep(1800);\n    SpreadsheetApp.flush();\n\n    const vals = sh.getRange(3, 8, tmpFormulas.length, 2).getValues();\n    gfFallback.forEach((p, idx) => {\n      const pNat = Number(vals[idx][0]);\n      const cur = String(vals[idx][1] || \"EUR\").toUpperCase();\n      if (!isNaN(pNat) && pNat > 0) {\n        const cleanCur = (cur.length === 3 && cur.indexOf(\"#\") < 0) ? cur : \"EUR\";\n        priceMap[p.id] = {\n          nativePrice: pNat,\n          currency: cleanCur,\n          priceEur: convertToEur(pNat, cleanCur, fx),\n          source: \"GoogleFinance\"\n        };\n      }\n    });\n    sh.getRange(3, 8, tmpFormulas.length, 2).clearContent();\n  }\n\n  // 4. Escribir tabla limpia (solo valores num\u00e9ricos, sin #ERROR!) en la pesta\u00f1a Precios\n  sh.getRange(\"A1:F1\").setValues([[\"FX_USDEUR\", fx.USD, \"FX_CADEUR\", fx.CAD, \"Actualizado\", new Date()]]);\n  sh.getRange(\"A2:G2\").setValues([[\"posId\", \"quoteSymbol\", \"precio_nativo\", \"divisa\", \"precio_eur\", \"cantidad\", \"fuente\"]]);\n\n  const outRows = [];\n  let updated = 0;\n  let skipped = 0;\n  let totalValue = 0;\n  let totalCost = 0;\n\n  portfolio.positions.forEach(p => {\n    const info = priceMap[p.id];\n    if (info && info.priceEur > 0 && Number(p.cantidad) > 0) {\n      p.valorActual = Math.round(info.priceEur * Number(p.cantidad) * 100) / 100;\n      updated++;\n      outRows.push([\n        p.id,\n        String(p.quoteSymbol || \"\"),\n        Math.round(info.nativePrice * 10000) / 10000,\n        info.currency,\n        Math.round(info.priceEur * 10000) / 10000,\n        Number(p.cantidad),\n        info.source\n      ]);\n    } else {\n      skipped++;\n      if (String(p.quoteSymbol || \"\").trim()) {\n        outRows.push([p.id, String(p.quoteSymbol), \"\", \"\", \"\", Number(p.cantidad) || 0, \"Sin datos (conservado)\"]);\n      }\n    }\n    totalValue += Number(p.valorActual) || 0;\n    totalCost += Number(p.coste) || 0;\n  });\n\n  if (outRows.length > 0) {\n    sh.getRange(3, 1, outRows.length, 7).setValues(outRows);\n  }\n\n  const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), \"yyyy-MM-dd\");\n  portfolio.snapshots = Array.isArray(portfolio.snapshots) ? portfolio.snapshots : [];\n  const idx = portfolio.snapshots.findIndex(s => s.fecha === today);\n  const existingEf = (idx >= 0 && typeof portfolio.snapshots[idx].efectivo === \"number\")\n    ? portfolio.snapshots[idx].efectivo\n    : undefined;\n  let spBench = (idx >= 0 && typeof portfolio.snapshots[idx].sp500 === \"number\")\n    ? portfolio.snapshots[idx].sp500\n    : undefined;\n  const spPos = portfolio.positions.find(p =>\n    p.id === \"pos_sp500\" ||\n    String(p.quoteSymbol || \"\").toUpperCase().indexOf(\"0P0001CLDM\") >= 0 ||\n    String(p.ticker || \"\").toUpperCase() === \"IE00BYX5MX67\"\n  );\n  if (spPos && priceMap[spPos.id] && priceMap[spPos.id].priceEur > 0) {\n    spBench = Math.round(priceMap[spPos.id].priceEur * 10000) / 10000;\n  } else {\n    const spRes = fetchYahooPriceEur(\"0P0001CLDM.F\");\n    if (spRes && spRes.price > 0) {\n      spBench = Math.round(convertToEur(spRes.price, spRes.currency, fx) * 10000) / 10000;\n    }\n  }\n  const snap = {\n    fecha: today,\n    valor: Math.round(totalValue * 100) / 100,\n    coste: Math.round(totalCost * 100) / 100\n  };\n  if (typeof existingEf === \"number\") snap.efectivo = existingEf;\n  if (typeof spBench === \"number\" && spBench > 0) snap.sp500 = spBench;\n  if (idx >= 0) portfolio.snapshots[idx] = snap;\n  else portfolio.snapshots.push(snap);\n  portfolio.snapshots.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\n  portfolio.lastPriceSync = new Date().toISOString();\n\n  writePortfolioObj(portfolio);\n  return { updated: updated, skipped: skipped, portfolio: portfolio };\n}\n\n/**\n * Reconstruye la serie hist\u00f3rica diaria de la cartera desde startDateStr hasta hoy\n * respetando la fechaCompra de cada posici\u00f3n y usando Yahoo Finance + respaldo Google Finance.\n */\nfunction reconstruirHistorico(startDateStr) {\n  const portfolio = readPortfolioObj();\n  if (!portfolio || !Array.isArray(portfolio.positions) || !portfolio.positions.length) {\n    return { days: 0, startDate: startDateStr || \"\", portfolio: portfolio };\n  }\n\n  const tz = Session.getScriptTimeZone();\n  const todayObj = new Date();\n  const todayIso = Utilities.formatDate(todayObj, tz, \"yyyy-MM-dd\");\n\n  let startIso = String(startDateStr || \"\").slice(0, 10);\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(startIso)) {\n    const dated = portfolio.positions\n      .map(p => String(p.fechaCompra || \"\").slice(0, 10))\n      .filter(d => /^\\d{4}-\\d{2}-\\d{2}$/.test(d))\n      .sort();\n    const fallbackObj = new Date(todayObj.getTime() - 45 * 86400000);\n    startIso = dated.length ? dated[0] : Utilities.formatDate(fallbackObj, tz, \"yyyy-MM-dd\");\n  }\n\n  const minAllowedObj = new Date(todayObj.getTime() - 180 * 86400000);\n  const minAllowedIso = Utilities.formatDate(minAllowedObj, tz, \"yyyy-MM-dd\");\n  if (startIso < minAllowedIso) startIso = minAllowedIso;\n  if (startIso > todayIso) startIso = todayIso;\n\n  const startParts = startIso.split(\"-\").map(Number);\n  const startDateObj = new Date(startParts[0], startParts[1] - 1, startParts[2]);\n\n  // 1. Descargar tipos de cambio hist\u00f3ricos\n  const fxUsdHist = fetchYahooHistory(\"EUR=X\", startDateObj, todayObj);\n  const fxCadHist = fetchYahooHistory(\"CADEUR=X\", startDateObj, todayObj);\n  const fxUsdMap = (fxUsdHist && fxUsdHist.prices) ? fxUsdHist.prices : {};\n  const fxCadMap = (fxCadHist && fxCadHist.prices) ? fxCadHist.prices : {};\n\n  let spotUsdEur = 0.92;\n  let spotCadEur = 0.66;\n  const priceSh = getSS().getSheetByName(SHEET_PRICES);\n  if (priceSh) {\n    const u = Number(priceSh.getRange(\"B1\").getValue());\n    const c = Number(priceSh.getRange(\"D1\").getValue());\n    if (!isNaN(u) && u > 0) spotUsdEur = u;\n    if (!isNaN(c) && c > 0) spotCadEur = c;\n  }\n\n  // 2. Descargar series hist\u00f3ricas por posici\u00f3n\n  const histByPos = {};\n  const gfFallback = [];\n\n  portfolio.positions.forEach(p => {\n    const sym = String(p.quoteSymbol || \"\").trim();\n    if (!sym || !(Number(p.cantidad) > 0)) return;\n    const yfSym = toYahooSymbol(sym);\n    const res = yfSym ? fetchYahooHistory(yfSym, startDateObj, todayObj) : null;\n    if (res && Object.keys(res.prices).length > 0) {\n      histByPos[p.id] = res;\n    } else if (!sym.toUpperCase().startsWith(\"YF:\")) {\n      gfFallback.push(p);\n    }\n  });\n\n  if (gfFallback.length > 0) {\n    const ss = getSS();\n    let hsh = ss.getSheetByName(SHEET_HIST);\n    if (!hsh) hsh = ss.insertSheet(SHEET_HIST);\n    hsh.clear();\n    const sep = detectFormulaSeparator(hsh);\n\n    const sY = startParts[0], sM = startParts[1], sD = startParts[2];\n    gfFallback.forEach((p, idx) => {\n      const col = idx * 3 + 1;\n      const sym = String(p.quoteSymbol).trim();\n      const isEur = sym.toUpperCase().endsWith(\"EUR\");\n      hsh.getRange(1, col).setValue(p.id);\n      hsh.getRange(1, col + 1).setValue(isEur ? \"EUR\" : `=GOOGLEFINANCE(\"${sym}\"${sep}\"currency\")`);\n      hsh.getRange(2, col).setFormula(`=GOOGLEFINANCE(\"${sym}\"${sep}\"price\"${sep}DATE(${sY}${sep}${sM}${sep}${sD})${sep}TODAY()${sep}\"DAILY\")`);\n    });\n    SpreadsheetApp.flush();\n    Utilities.sleep(2500);\n    SpreadsheetApp.flush();\n\n    const maxR = hsh.getLastRow();\n    if (maxR >= 3) {\n      gfFallback.forEach((p, idx) => {\n        const col = idx * 3 + 1;\n        const curRaw = String(hsh.getRange(1, col + 1).getValue() || \"EUR\").toUpperCase();\n        const cur = (curRaw.length === 3 && curRaw.indexOf(\"#\") < 0) ? curRaw : \"EUR\";\n        const block = hsh.getRange(3, col, maxR - 2, 2).getValues();\n        const map = {};\n        block.forEach(row => {\n          if (row[0] instanceof Date && Number(row[1]) > 0) {\n            const dIso = Utilities.formatDate(row[0], tz, \"yyyy-MM-dd\");\n            map[dIso] = Number(row[1]);\n          }\n        });\n        if (Object.keys(map).length > 0) {\n          histByPos[p.id] = { currency: cur, prices: map };\n        }\n      });\n    }\n  }\n\n  // 3. Conservar efectivo existente por fecha y fotos anteriores a startIso\n  const prevSnaps = Array.isArray(portfolio.snapshots) ? portfolio.snapshots : [];\n  const existingEfectivoByDate = {};\n  const preservedOlder = [];\n  prevSnaps.forEach(s => {\n    if (!s || !s.fecha) return;\n    if (typeof s.efectivo === \"number\") existingEfectivoByDate[s.fecha] = s.efectivo;\n    if (String(s.fecha) < startIso) preservedOlder.push(s);\n  });\n\n  // 4. Construir d\u00edas h\u00e1biles (L-V) desde startIso hasta todayIso\n  const targetDates = [];\n  const curD = new Date(startDateObj.getTime());\n  while (true) {\n    const iso = Utilities.formatDate(curD, tz, \"yyyy-MM-dd\");\n    const dow = curD.getDay();\n    if ((dow !== 0 && dow !== 6) || iso === todayIso || iso === startIso || existingEfectivoByDate[iso] !== undefined) {\n      targetDates.push(iso);\n    }\n    if (iso >= todayIso) break;\n    curD.setDate(curD.getDate() + 1);\n  }\n\n  const rebuilt = [];\n  targetDates.forEach(dIso => {\n    let dayVal = 0;\n    let dayCost = 0;\n    let activeCount = 0;\n\n    const fxUsd = lookupPriceOnDate(fxUsdMap, dIso) || spotUsdEur;\n    const fxCad = lookupPriceOnDate(fxCadMap, dIso) || spotCadEur;\n\n    portfolio.positions.forEach(p => {\n      const buyDate = String(p.fechaCompra || \"\").slice(0, 10);\n      if (/^\\d{4}-\\d{2}-\\d{2}$/.test(buyDate) && buyDate > dIso) {\n        return;\n      }\n      activeCount++;\n      dayCost += Number(p.coste) || 0;\n\n      if (dIso === todayIso) {\n        dayVal += Number(p.valorActual) || 0;\n        return;\n      }\n\n      const hist = histByPos[p.id];\n      const nativePrice = hist ? lookupPriceOnDate(hist.prices, dIso) : null;\n      if (nativePrice && nativePrice > 0 && Number(p.cantidad) > 0) {\n        let pEur = nativePrice;\n        if (hist.currency === \"USD\") pEur = nativePrice * fxUsd;\n        else if (hist.currency === \"CAD\") pEur = nativePrice * fxCad;\n        dayVal += pEur * Number(p.cantidad);\n      } else {\n        dayVal += Number(p.valorActual) || Number(p.coste) || 0;\n      }\n    });\n\n    if (activeCount > 0 || dIso === todayIso) {\n      const snap = {\n        fecha: dIso,\n        valor: Math.round(dayVal * 100) / 100,\n        coste: Math.round(dayCost * 100) / 100\n      };\n      if (typeof existingEfectivoByDate[dIso] === \"number\") {\n        snap.efectivo = existingEfectivoByDate[dIso];\n      }\n      rebuilt.push(snap);\n    }\n  });\n\n  portfolio.snapshots = preservedOlder.concat(rebuilt).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\n  portfolio.lastHistoryRebuild = new Date().toISOString();\n  writePortfolioObj(portfolio);\n\n  return {\n    days: rebuilt.length,\n    startDate: startIso,\n    symbolsFound: Object.keys(histByPos).length,\n    portfolio: portfolio\n  };\n}\n\n/**\n * Rellena el valor hist\u00f3rico del benchmark S&P 500 EUR Acc (0P0001CLDM.F) en todas las fotos\n * existentes (snapshots) sin modificar valor, coste ni efectivo.\n */\nfunction sincronizarBenchmarkSP500() {\n  const portfolio = readPortfolioObj();\n  if (!portfolio || !Array.isArray(portfolio.snapshots) || !portfolio.snapshots.length) {\n    return { updated: 0, portfolio: portfolio };\n  }\n  const snaps = portfolio.snapshots.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\n  const firstIso = String(snaps[0].fecha || \"\").slice(0, 10);\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(firstIso)) return { updated: 0, portfolio: portfolio };\n  const parts = firstIso.split(\"-\").map(Number);\n  const startObj = new Date(parts[0], parts[1] - 1, parts[2]);\n  const todayObj = new Date();\n\n  const hist = fetchYahooHistory(\"0P0001CLDM.F\", startObj, todayObj);\n  if (!hist || !hist.prices || !Object.keys(hist.prices).length) {\n    return { updated: 0, portfolio: portfolio };\n  }\n  let updated = 0;\n  snaps.forEach(s => {\n    const p = lookupPriceOnDate(hist.prices, String(s.fecha || \"\").slice(0, 10));\n    if (p && p > 0) {\n      s.sp500 = Math.round(p * 10000) / 10000;\n      updated++;\n    }\n  });\n  portfolio.snapshots = snaps;\n  writePortfolioObj(portfolio);\n  return { updated: updated, portfolio: portfolio };\n}\n\n\nconst CATEGORIES_GASTO_APPLE = [\n  \"Supermercado\", \"Restaurantes y Ocio\", \"Transporte y Gasolina\",\n  \"Vivienda y Suministros\", \"Deporte y Salud\", \"Compras y Tecnolog\u00eda\",\n  \"Suscripciones\", \"Viajes\", \"Otros\"\n];\n\n/**\n * Parsea importes localizados enviados por iOS Shortcuts (\"14,50 \u20ac\", \"\u20ac 1.250,99\", \"12.34 USD\", etc.)\n */\nfunction parseLocalizedAmount(raw) {\n  if (typeof raw === \"number\") return Math.round(Math.abs(raw) * 100) / 100;\n  let s = String(raw || \"\").trim();\n  if (!s) return 0;\n  s = s.replace(/[^0-9.,]/g, \"\");\n  if (!s) return 0;\n  if (s.indexOf(\",\") >= 0 && s.indexOf(\".\") >= 0) {\n    if (s.lastIndexOf(\",\") > s.lastIndexOf(\".\")) {\n      s = s.replace(/\\./g, \"\").replace(\",\", \".\");\n    } else {\n      s = s.replace(/,/g, \"\");\n    }\n  } else if (s.indexOf(\",\") >= 0) {\n    const parts = s.split(\",\");\n    if (parts.length === 2 && parts[1].length <= 2) {\n      s = parts[0] + \".\" + parts[1];\n    } else {\n      s = s.replace(/,/g, \"\");\n    }\n  }\n  const n = parseFloat(s);\n  return isNaN(n) ? 0 : Math.round(Math.abs(n) * 100) / 100;\n}\n\n/**\n * Categorizaci\u00f3n determinista instant\u00e1nea para pagos de Apple Pay (ES / DE / EN)\n */\nfunction categorizeMerchantFast(merchant, walletCategory) {\n  const txt = (String(merchant || \"\") + \" \" + String(walletCategory || \"\")).toLowerCase()\n    .normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\");\n\n  const rules = [\n    [\"Supermercado\", [\"mercadona\", \"lidl\", \"carrefour\", \"aldi\", \"dia \", \"supermercados dia\", \"eroski\", \"consum\", \"alcampo\", \"supermercado\", \"hipercor\", \"ahorramas\", \"coviran\", \"masymas\", \"supermercados mas\", \"rewe\", \"edeka\", \"kaufland\", \"penny\", \"netto\", \"dm-drogerie\", \"dm drogerie\", \"rossmann\", \"muller\", \"mueller\", \"grocery\", \"groceries\", \"lebensmittel\", \"supermarket\", \"too good to go\"]],\n    [\"Transporte y Gasolina\", [\"repsol\", \"cepsa\", \"moeve\", \"bp \", \"galp\", \"shell\", \"aral\", \"totalenergies\", \"plenergy\", \"ballenoil\", \"petroprix\", \"gasolinera\", \"e.s. \", \"estacion de servicio\", \"combustible\", \"uber \", \"cabify\", \"bolt\", \"free now\", \"renfe\", \"iryo\", \"ouigo\", \"blablacar\", \"tussam\", \"metro \", \"cercanias\", \"db bahn\", \"deutsche bahn\", \"vvs\", \"s-bahn\", \"parking\", \"aparcamiento\", \"telpark\", \"easypark\", \"peaje\", \"autopista\", \"emt \", \"transport\", \"transit\", \"fuel\", \"tankstelle\", \"verkehr\", \"taxi\"]],\n    [\"Restaurantes y Ocio\", [\"mcdonald\", \"burger king\", \"kfc\", \"five guys\", \"goiko\", \"telepizza\", \"domino\", \"glovo\", \"uber eats\", \"just eat\", \"deliveroo\", \"starbucks\", \"cafeteria\", \"cafe \", \"bar \", \"cerveceria\", \"restaurante\", \"tapas\", \"kebab\", \"sushi\", \"pizzeria\", \"heladeria\", \"panaderia\", \"backerei\", \"bakery\", \"cine\", \"yelmo\", \"cinesa\", \"kinepolis\", \"teatro\", \"discoteca\", \"pub \", \"bolera\", \"steam\", \"playstation\", \"nintendo\", \"restaurant\", \"dining\", \"gastronomie\", \"food & drink\", \"essen\"]],\n    [\"Deporte y Salud\", [\"farmacia\", \"apotheke\", \"clever fit\", \"basic-fit\", \"basic fit\", \"mcfit\", \"vivagym\", \"synergym\", \"altafit\", \"gimnasio\", \"gym\", \"fitness\", \"hsn\", \"myprotein\", \"fisioterap\", \"dentista\", \"clinica\", \"medico\", \"hospital\", \"sauna\", \"spa \", \"peluqueria\", \"barber\", \"health\", \"gesundheit\", \"pharmacy\"]],\n    [\"Suscripciones\", [\"apple.com/bill\", \"icloud\", \"google one\", \"google storage\", \"netflix\", \"hbo\", \"disney+\", \"disney plus\", \"spotify\", \"amazon prime\", \"chatgpt\", \"openai\", \"anthropic\", \"claude\", \"github\", \"adobe\", \"notion\", \"audible\", \"dazn\", \"movistar+\", \"subscription\", \"abo \"]],\n    [\"Vivienda y Suministros\", [\"endesa\", \"iberdrola\", \"naturgy\", \"totalenergies luz\", \"vodafone\", \"movistar\", \"orange\", \"digi \", \"o2 \", \"lowi\", \"pepephone\", \"telekom\", \"congstar\", \"alquiler\", \"miete\", \"ikea\", \"leroy merlin\", \"bricomart\", \"obramat\", \"ferreteria\", \"bauhaus\", \"obi \", \"hornbach\", \"utilities\"]],\n    [\"Viajes\", [\"ryanair\", \"vueling\", \"iberia\", \"lufthansa\", \"easyjet\", \"air europa\", \"eurowings\", \"transavia\", \"booking.com\", \"airbnb\", \"hotel\", \"hostal\", \"hostel\", \"aena\", \"duty free\", \"expedia\", \"agoda\", \"sixt\", \"europcar\", \"hertz\", \"avis\", \"travel\", \"reise\", \"flug\"]],\n    [\"Compras y Tecnolog\u00eda\", [\"amazon\", \"zara\", \"pull&bear\", \"pull and bear\", \"bershka\", \"stradivarius\", \"massimo dutti\", \"mango\", \"h&m\", \"uniqlo\", \"primark\", \"nike\", \"adidas\", \"decathlon\", \"el corte ingles\", \"mediamarkt\", \"media markt\", \"saturn\", \"fnac\", \"pccomponentes\", \"apple store\", \"aliexpress\", \"shein\", \"temu\", \"wallapop\", \"kleinanzeigen\", \"vinted\", \"zalando\", \"primor\", \"druni\", \"sephora\", \"shopping\", \"retail\", \"einkaufen\"]]\n  ];\n\n  for (let i = 0; i < rules.length; i++) {\n    const cat = rules[i][0];\n    const kws = rules[i][1];\n    for (let j = 0; j < kws.length; j++) {\n      if (txt.indexOf(kws[j]) >= 0) return cat;\n    }\n  }\n  return null;\n}\n\n/**\n * Fallback opcional a Gemini Flash Lite si el comercio no est\u00e1 en las reglas locales\n */\nfunction categorizeMerchantWithGemini(merchant, walletCategory, amount) {\n  const apiKey = String(GEMINI_API_KEY || PropertiesService.getScriptProperties().getProperty(\"GEMINI_API_KEY\") || \"\").trim();\n  if (!apiKey) return \"Otros\";\n  try {\n    const prompt = \"Clasifica este pago en UNA sola categor\u00eda exacta de esta lista: \" +\n      JSON.stringify(CATEGORIES_GASTO_APPLE) +\n      \". Comercio: \\\"\" + String(merchant || \"\") + \"\\\", categor\u00eda Apple Pay: \\\"\" + String(walletCategory || \"\") +\n      \"\\\", importe: \" + amount + \" EUR. Responde SOLO el nombre exacto de la categor\u00eda, sin comillas ni texto extra.\";\n    const url = \"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=\" + encodeURIComponent(apiKey);\n    const resp = UrlFetchApp.fetch(url, {\n      method: \"post\",\n      contentType: \"application/json\",\n      muteHttpExceptions: true,\n      payload: JSON.stringify({\n        contents: [{ parts: [{ text: prompt }] }],\n        generationConfig: { temperature: 0 }\n      })\n    });\n    if (resp.getResponseCode() !== 200) return \"Otros\";\n    const json = JSON.parse(resp.getContentText());\n    const ans = String(json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts && json.candidates[0].content.parts[0] && json.candidates[0].content.parts[0].text || \"\").trim();\n    for (let i = 0; i < CATEGORIES_GASTO_APPLE.length; i++) {\n      if (ans.toLowerCase() === CATEGORIES_GASTO_APPLE[i].toLowerCase()) return CATEGORIES_GASTO_APPLE[i];\n    }\n    return \"Otros\";\n  } catch (e) {\n    return \"Otros\";\n  }\n}\n\n/**\n * Recibe un pago autom\u00e1tico desde Atajos de iOS (Apple Pay) y lo registra en Movimientos\n */\nfunction handleApplePayTx(body) {\n  const importe = parseLocalizedAmount(body.amount !== undefined ? body.amount : body.importe);\n  if (!(importe > 0)) {\n    return { ok: false, error: \"Importe vac\u00edo o inv\u00e1lido en Apple Pay\" };\n  }\n\n  const rawMerchant = String(body.merchant || body.comercio || body.name || \"Pago Apple Pay\").trim();\n  const comercio = rawMerchant ? rawMerchant.replace(/\\s+/g, \" \") : \"Pago Apple Pay\";\n  const card = String(body.card || body.tarjeta || \"Trade Republic\").trim();\n  const walletCat = String(body.walletCategory || body.categoriaWallet || \"\").trim();\n  const tz = Session.getScriptTimeZone();\n  const now = new Date();\n  const fecha = (body.fecha && /^\\d{4}-\\d{2}-\\d{2}$/.test(String(body.fecha).slice(0, 10)))\n    ? String(body.fecha).slice(0, 10)\n    : Utilities.formatDate(now, tz, \"yyyy-MM-dd\");\n\n  // Antiduplicado de reintento de red (misma fecha, importe y comercio en los \u00faltimos 15 min)\n  const existing = readAllTx();\n  const nowMs = now.getTime();\n  const normCom = comercio.toLowerCase();\n  for (let i = existing.length - 1; i >= 0; i--) {\n    const tx = existing[i];\n    if (String(tx.fecha) === fecha && Math.abs((Number(tx.importe) || 0) - importe) < 0.01) {\n      const txCom = String(tx.comercio || \"\").trim().toLowerCase();\n      const txTime = tx.creado_en ? new Date(tx.creado_en).getTime() : 0;\n      if (txCom === normCom && txTime > 0 && Math.abs(nowMs - txTime) < 15 * 60 * 1000) {\n        return { ok: true, duplicate: true, message: \"Duplicado reciente omitido\", item: tx };\n      }\n    }\n  }\n\n  let categoria = String(body.categoria || \"\").trim();\n  if (!categoria || CATEGORIES_GASTO_APPLE.indexOf(categoria) < 0) {\n    categoria = categorizeMerchantFast(comercio, walletCat) || categorizeMerchantWithGemini(comercio, walletCat, importe);\n  }\n\n  const item = {\n    id: \"ap_\" + nowMs.toString(36) + \"_\" + Math.random().toString(36).slice(2, 6),\n    fecha: fecha,\n    tipo: body.tipo === \"ingreso\" ? \"ingreso\" : (body.tipo === \"inversion\" ? \"inversion\" : \"gasto\"),\n    comercio: comercio,\n    concepto: card ? (\"Apple Pay \u00b7 \" + card) : \"Apple Pay\",\n    categoria: categoria,\n    importe: importe,\n    nota: \"Apple Pay auto\" + (walletCat ? (\" \u00b7 \" + walletCat) : \"\"),\n    creado_en: now.toISOString()\n  };\n\n  upsertTx(item);\n  return {\n    ok: true,\n    duplicate: false,\n    message: item.importe.toFixed(2).replace(\".\", \",\") + \" \u20ac \u00b7 \" + item.comercio + \" (\" + item.categoria + \")\",\n    item: item\n  };\n}\n\nfunction jsonOut(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction checkToken(token) {\n  return !SECRET_TOKEN || String(token || \"\") === String(SECRET_TOKEN);\n}\n\nfunction doGet(e) {\n  try {\n    const token = e && e.parameter ? e.parameter.token : \"\";\n    if (!checkToken(token)) return jsonOut({ ok: false, error: \"Token inv\u00e1lido\" });\n    return jsonOut({\n      ok: true,\n      items: readAllTx(),\n      portfolio: readPortfolioObj()\n    });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n\nfunction doPost(e) {\n  try {\n    let body = {};\n    if (e && e.postData && e.postData.contents) {\n      try {\n        body = JSON.parse(e.postData.contents);\n      } catch (parseErr) {\n        body = e.parameter || {};\n      }\n    } else if (e && e.parameter) {\n      body = e.parameter;\n    }\n    const token = body.token || (e && e.parameter ? e.parameter.token : \"\");\n    if (!checkToken(token)) return jsonOut({ ok: false, error: \"Token inv\u00e1lido\" });\n\n    const action = body.action || (e && e.parameter ? e.parameter.action : \"\");\n    if (action === \"apple_pay\") {\n      return jsonOut(handleApplePayTx(body));\n    }\n    if (action === \"ping\") {\n      return jsonOut({ ok: true, message: \"Fintelec Sheets v4.3 OK\" });\n    }\n    if (action === \"upsert\" && body.item) {\n      upsertTx(body.item);\n      return jsonOut({ ok: true });\n    }\n    if (action === \"delete\" && body.id) {\n      deleteTx(body.id);\n      return jsonOut({ ok: true });\n    }\n    if (action === \"bulk_sync\" && Array.isArray(body.items)) {\n      body.items.forEach(upsertTx);\n      return jsonOut({ ok: true, count: body.items.length });\n    }\n    if (action === \"save_portfolio\" && body.portfolio) {\n      writePortfolioObj(body.portfolio);\n      return jsonOut({ ok: true });\n    }\n    if (action === \"refresh_prices\") {\n      const res = actualizarPreciosDiarios();\n      return jsonOut({ ok: true, updated: res.updated, skipped: res.skipped, portfolio: res.portfolio });\n    }\n    if (action === \"rebuild_history\") {\n      const res = reconstruirHistorico(body.startDate || \"\");\n      return jsonOut({ ok: true, days: res.days, startDate: res.startDate, symbolsFound: res.symbolsFound, portfolio: res.portfolio });\n    }\n    if (action === \"sync_benchmark\") {\n      const res = sincronizarBenchmarkSP500();\n      return jsonOut({ ok: true, updated: res.updated, portfolio: res.portfolio });\n    }\n    return jsonOut({ ok: false, error: \"Acci\u00f3n no reconocida: \" + action });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n";
+    const APPS_SCRIPT_CODE = "/**\n * Fintelec \u00b7 powered by IGR Data\n * Google Apps Script Backend v4.4\n * (Movimientos + Cartera + Precios Diarios + Hist\u00f3rico + Apple Pay + LockService + Control Conflictos)\n */\n\nconst SECRET_TOKEN = \"CAMBIA-ESTA-CLAVE-SECRETA\"; // <-- Pon aqu\u00ed tu misma clave de Ajustes en Fintelec\nconst GEMINI_API_KEY = \"\"; // <-- Opcional: tu API Key de Gemini para categorizar comercios desconocidos en Apple Pay\n\nconst SHEET_TX = \"Movimientos\";\nconst SHEET_PORT = \"Cartera\";\nconst SHEET_PRICES = \"Precios\";\nconst SHEET_HIST = \"Historico_Tmp\";\n\nfunction getSS() {\n  return SpreadsheetApp.getActiveSpreadsheet();\n}\n\nfunction getOrCreateTxSheet() {\n  const ss = getSS();\n  let sh = ss.getSheetByName(SHEET_TX);\n  if (!sh) {\n    sh = ss.insertSheet(SHEET_TX);\n    sh.appendRow([\"id\", \"fecha\", \"tipo\", \"comercio\", \"concepto\", \"categoria\", \"importe\", \"nota\", \"creado_en\"]);\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction getOrCreatePortfolioSheet() {\n  const ss = getSS();\n  let sh = ss.getSheetByName(SHEET_PORT);\n  if (!sh) {\n    sh = ss.insertSheet(SHEET_PORT);\n    sh.getRange(\"A1:B1\").setValues([[\"key\", \"json\"]]);\n    sh.getRange(\"A2:B2\").setValues([[\"portfolio_v1\", \"\"]]);\n    sh.setFrozenRows(1);\n  }\n  return sh;\n}\n\nfunction readPortfolioObj() {\n  const sh = getOrCreatePortfolioSheet();\n  const raw = sh.getRange(\"B2\").getValue();\n  if (!raw) return null;\n  try { return JSON.parse(raw); } catch (e) { return null; }\n}\n\nfunction writePortfolioObj(obj) {\n  const sh = getOrCreatePortfolioSheet();\n  obj.updatedAt = new Date().toISOString();\n  sh.getRange(\"A2\").setValue(\"portfolio_v1\");\n  sh.getRange(\"B2\").setValue(JSON.stringify(obj));\n}\n\nfunction readAllTx() {\n  const sh = getOrCreateTxSheet();\n  const values = sh.getDataRange().getValues();\n  if (values.length <= 1) return [];\n  const headers = values[0].map(String);\n  const items = [];\n  for (let i = 1; i < values.length; i++) {\n    const row = values[i];\n    if (!row[0]) continue;\n    const obj = {};\n    headers.forEach((h, idx) => {\n      let v = row[idx];\n      if (h === \"fecha\" && v instanceof Date) {\n        v = Utilities.formatDate(v, Session.getScriptTimeZone(), \"yyyy-MM-dd\");\n      } else if (h === \"creado_en\" && v instanceof Date) {\n        v = v.toISOString();\n      }\n      obj[h] = v;\n    });\n    items.push(obj);\n  }\n  return items;\n}\n\nfunction upsertTx(item) {\n  const sh = getOrCreateTxSheet();\n  const values = sh.getDataRange().getValues();\n  const rowData = [\n    String(item.id || \"\"),\n    String(item.fecha || \"\"),\n    String(item.tipo || \"gasto\"),\n    String(item.comercio || \"\"),\n    String(item.concepto || \"\"),\n    String(item.categoria || \"Otros\"),\n    Number(item.importe) || 0,\n    String(item.nota || \"\"),\n    String(item.creado_en || new Date().toISOString())\n  ];\n  for (let i = 1; i < values.length; i++) {\n    if (String(values[i][0]) === rowData[0]) {\n      sh.getRange(i + 1, 1, 1, rowData.length).setValues([rowData]);\n      return;\n    }\n  }\n  sh.appendRow(rowData);\n}\n\nfunction deleteTx(id) {\n  const sh = getOrCreateTxSheet();\n  const values = sh.getDataRange().getValues();\n  for (let i = values.length - 1; i >= 1; i--) {\n    if (String(values[i][0]) === String(id)) {\n      sh.deleteRow(i + 1);\n    }\n  }\n}\n\n/**\n * Detecta en vivo si la hoja usa ';' (Espa\u00f1a/Europa) o ',' (EE.UU./UK) como separador de f\u00f3rmulas\n */\nfunction detectFormulaSeparator(sh) {\n  const probe = sh.getRange(\"Z1\");\n  try {\n    probe.setFormula(\"=SUM(1;1)\");\n    SpreadsheetApp.flush();\n    const val = probe.getValue();\n    probe.clearContent();\n    if (val === 2) return \";\";\n  } catch (e) {\n    try { probe.clearContent(); } catch (_) {}\n  }\n  return \",\";\n}\n\n/**\n * Convierte s\u00edmbolos de Google Finance a su equivalente en Yahoo Finance\n */\nfunction toYahooSymbol(quoteSymbol) {\n  const s = String(quoteSymbol || \"\").trim();\n  if (!s) return \"\";\n  if (s.toUpperCase().startsWith(\"YF:\")) return s.slice(3).trim();\n  const up = s.toUpperCase();\n  if (up === \"CURRENCY:BTCEUR\") return \"BTC-EUR\";\n  if (up === \"CURRENCY:ETHEUR\") return \"ETH-EUR\";\n  if (up === \"CURRENCY:SOLEUR\") return \"SOL-EUR\";\n  if (up === \"CURRENCY:USDEUR\") return \"EUR=X\";\n  if (up === \"CURRENCY:CADEUR\") return \"CADEUR=X\";\n  if (up.indexOf(\":\") > 0) {\n    const parts = s.split(\":\");\n    const ex = parts[0].toUpperCase();\n    const tk = parts[1].trim();\n    if (ex === \"NYSE\" || ex === \"NASDAQ\" || ex === \"NYSEARCA\" || ex === \"NYSEAMERICAN\") return tk;\n    if (ex === \"AMS\" || ex === \"EPA\") return tk + (ex === \"AMS\" ? \".AS\" : \".PA\");\n    if (ex === \"TSE\" || ex === \"TSX\") return tk + \".TO\";\n    if (ex === \"BME\") return tk + \".MC\";\n    if (ex === \"ETR\" || ex === \"FRA\") return tk + (ex === \"ETR\" ? \".DE\" : \".F\");\n    if (ex === \"LON\") return tk + \".L\";\n    if (ex === \"BIT\") return tk + \".MI\";\n    if (ex === \"SWX\") return tk + \".SW\";\n    return tk;\n  }\n  return s;\n}\n\n/**\n * Obtiene precio diario actual en divisa nativa de Yahoo Finance\n */\nfunction fetchYahooPriceEur(yfSymbol) {\n  try {\n    const url = \"https://query1.finance.yahoo.com/v8/finance/chart/\" + encodeURIComponent(yfSymbol) + \"?interval=1d&range=5d\";\n    const resp = UrlFetchApp.fetch(url, {\n      muteHttpExceptions: true,\n      headers: { \"User-Agent\": \"Mozilla/5.0\" }\n    });\n    if (resp.getResponseCode() !== 200) return null;\n    const data = JSON.parse(resp.getContentText());\n    const meta = data && data.chart && data.chart.result && data.chart.result[0] && data.chart.result[0].meta;\n    if (!meta || !meta.regularMarketPrice) return null;\n    return {\n      price: Number(meta.regularMarketPrice),\n      currency: String(meta.currency || \"EUR\").toUpperCase()\n    };\n  } catch (e) {\n    return null;\n  }\n}\n\n/**\n * Descarga serie diaria hist\u00f3rica { currency, prices: { \"YYYY-MM-DD\": close } } desde Yahoo Finance\n */\nfunction fetchYahooHistory(yfSymbol, startDateObj, endDateObj) {\n  try {\n    const p1 = Math.floor((startDateObj.getTime() - 7 * 86400000) / 1000);\n    const p2 = Math.floor((endDateObj.getTime() + 2 * 86400000) / 1000);\n    const url = \"https://query1.finance.yahoo.com/v8/finance/chart/\" + encodeURIComponent(yfSymbol) +\n      \"?period1=\" + p1 + \"&period2=\" + p2 + \"&interval=1d\";\n    const resp = UrlFetchApp.fetch(url, {\n      muteHttpExceptions: true,\n      headers: { \"User-Agent\": \"Mozilla/5.0\" }\n    });\n    if (resp.getResponseCode() !== 200) return null;\n    const data = JSON.parse(resp.getContentText());\n    const result = data && data.chart && data.chart.result && data.chart.result[0];\n    if (!result || !result.timestamp || !result.indicators || !result.indicators.quote || !result.indicators.quote[0]) {\n      return null;\n    }\n    const tz = Session.getScriptTimeZone();\n    const ts = result.timestamp;\n    const closes = result.indicators.quote[0].close || [];\n    const cur = String((result.meta && result.meta.currency) || \"EUR\").toUpperCase();\n    const map = {};\n    for (let i = 0; i < ts.length; i++) {\n      const c = Number(closes[i]);\n      if (!isNaN(c) && c > 0) {\n        const dStr = Utilities.formatDate(new Date(ts[i] * 1000), tz, \"yyyy-MM-dd\");\n        map[dStr] = c;\n      }\n    }\n    return { currency: cur, prices: map };\n  } catch (e) {\n    return null;\n  }\n}\n\n/**\n * Busca el precio m\u00e1s reciente en un mapa { \"YYYY-MM-DD\": val } para fecha <= targetIso\n */\nfunction lookupPriceOnDate(priceMap, targetIso) {\n  if (!priceMap) return null;\n  if (priceMap[targetIso] > 0) return priceMap[targetIso];\n  const keys = Object.keys(priceMap).sort();\n  if (!keys.length) return null;\n  let last = null;\n  for (let i = 0; i < keys.length; i++) {\n    if (keys[i] <= targetIso) last = priceMap[keys[i]];\n    else break;\n  }\n  return last !== null ? last : priceMap[keys[0]];\n}\n\n/**\n * Convierte un precio nativo a EUR usando fxUsdEur / fxCadEur / fxGbpEur\n */\nfunction convertToEur(price, currency, fx) {\n  const cur = String(currency || \"EUR\").toUpperCase();\n  if (cur === \"USD\") return price * fx.USD;\n  if (cur === \"CAD\") return price * fx.CAD;\n  if (cur === \"GBP\") return price * fx.GBP;\n  if (cur === \"GBX\" || cur === \"GBP0.01\") return (price / 100) * fx.GBP;\n  if (cur === \"CHF\") return price * fx.CHF;\n  return price;\n}\n\n/**\n * Actualiza diariamente el valorActual de las posiciones que tengan quoteSymbol.\n * Usa Yahoo Finance en JavaScript puro (inmune a errores de idioma en Sheets) y\n * deja GOOGLEFINANCE con separador autodetectado \u00fanicamente como respaldo.\n */\nfunction actualizarPreciosDiarios() {\n  const portfolio = readPortfolioObj();\n  if (!portfolio || !Array.isArray(portfolio.positions) || !portfolio.positions.length) {\n    return { updated: 0, skipped: 0, portfolio: portfolio };\n  }\n\n  const ss = getSS();\n  let sh = ss.getSheetByName(SHEET_PRICES);\n  if (!sh) sh = ss.insertSheet(SHEET_PRICES);\n  sh.clear();\n\n  // 1. Obtener tipos de cambio reales v\u00eda Yahoo Finance (sin f\u00f3rmulas propensas a #ERROR!)\n  const fxUsdRes = fetchYahooPriceEur(\"EUR=X\");\n  const fxCadRes = fetchYahooPriceEur(\"CADEUR=X\");\n  const fxGbpRes = fetchYahooPriceEur(\"GBPEUR=X\");\n  const fxChfRes = fetchYahooPriceEur(\"CHFEUR=X\");\n  const fx = {\n    USD: (fxUsdRes && fxUsdRes.price > 0) ? fxUsdRes.price : 0.92,\n    CAD: (fxCadRes && fxCadRes.price > 0) ? fxCadRes.price : 0.66,\n    GBP: (fxGbpRes && fxGbpRes.price > 0) ? fxGbpRes.price : 1.18,\n    CHF: (fxChfRes && fxChfRes.price > 0) ? fxChfRes.price : 1.06\n  };\n\n  // 2. Consultar cotizaciones v\u00eda Yahoo Finance primero\n  const priceMap = {}; // id -> { nativePrice, currency, priceEur, source }\n  const gfFallback = [];\n\n  portfolio.positions.forEach(p => {\n    const sym = String(p.quoteSymbol || \"\").trim();\n    if (!sym || !(Number(p.cantidad) > 0)) return;\n    const yfSym = toYahooSymbol(sym);\n    const res = yfSym ? fetchYahooPriceEur(yfSym) : null;\n    if (res && res.price > 0) {\n      const pEur = convertToEur(res.price, res.currency, fx);\n      priceMap[p.id] = {\n        nativePrice: res.price,\n        currency: res.currency,\n        priceEur: pEur,\n        source: \"Yahoo\"\n      };\n    } else if (!sym.toUpperCase().startsWith(\"YF:\")) {\n      gfFallback.push(p);\n    }\n  });\n\n  // 3. Respaldo con GOOGLEFINANCE solo si alg\u00fan ticker fall\u00f3 en Yahoo (con separador autodetectado)\n  if (gfFallback.length > 0) {\n    const sep = detectFormulaSeparator(sh);\n    const tmpFormulas = gfFallback.map(p => {\n      const sym = String(p.quoteSymbol).trim();\n      const isEur = sym.toUpperCase().endsWith(\"EUR\");\n      return [\n        `=GOOGLEFINANCE(\"${sym}\"${sep}\"price\")`,\n        isEur ? \"EUR\" : `=GOOGLEFINANCE(\"${sym}\"${sep}\"currency\")`\n      ];\n    });\n    sh.getRange(3, 8, tmpFormulas.length, 2).setValues(tmpFormulas);\n    SpreadsheetApp.flush();\n    Utilities.sleep(1800);\n    SpreadsheetApp.flush();\n\n    const vals = sh.getRange(3, 8, tmpFormulas.length, 2).getValues();\n    gfFallback.forEach((p, idx) => {\n      const pNat = Number(vals[idx][0]);\n      const cur = String(vals[idx][1] || \"EUR\").toUpperCase();\n      if (!isNaN(pNat) && pNat > 0) {\n        const cleanCur = (cur.length === 3 && cur.indexOf(\"#\") < 0) ? cur : \"EUR\";\n        priceMap[p.id] = {\n          nativePrice: pNat,\n          currency: cleanCur,\n          priceEur: convertToEur(pNat, cleanCur, fx),\n          source: \"GoogleFinance\"\n        };\n      }\n    });\n    sh.getRange(3, 8, tmpFormulas.length, 2).clearContent();\n  }\n\n  // 4. Escribir tabla limpia (solo valores num\u00e9ricos, sin #ERROR!) en la pesta\u00f1a Precios\n  sh.getRange(\"A1:F1\").setValues([[\"FX_USDEUR\", fx.USD, \"FX_CADEUR\", fx.CAD, \"Actualizado\", new Date()]]);\n  sh.getRange(\"A2:G2\").setValues([[\"posId\", \"quoteSymbol\", \"precio_nativo\", \"divisa\", \"precio_eur\", \"cantidad\", \"fuente\"]]);\n\n  const outRows = [];\n  let updated = 0;\n  let skipped = 0;\n  let totalValue = 0;\n  let totalCost = 0;\n\n  portfolio.positions.forEach(p => {\n    const info = priceMap[p.id];\n    if (info && info.priceEur > 0 && Number(p.cantidad) > 0) {\n      p.valorActual = Math.round(info.priceEur * Number(p.cantidad) * 100) / 100;\n      updated++;\n      outRows.push([\n        p.id,\n        String(p.quoteSymbol || \"\"),\n        Math.round(info.nativePrice * 10000) / 10000,\n        info.currency,\n        Math.round(info.priceEur * 10000) / 10000,\n        Number(p.cantidad),\n        info.source\n      ]);\n    } else {\n      skipped++;\n      if (String(p.quoteSymbol || \"\").trim()) {\n        outRows.push([p.id, String(p.quoteSymbol), \"\", \"\", \"\", Number(p.cantidad) || 0, \"Sin datos (conservado)\"]);\n      }\n    }\n    totalValue += Number(p.valorActual) || 0;\n    totalCost += Number(p.coste) || 0;\n  });\n\n  if (outRows.length > 0) {\n    sh.getRange(3, 1, outRows.length, 7).setValues(outRows);\n  }\n\n  const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), \"yyyy-MM-dd\");\n  portfolio.snapshots = Array.isArray(portfolio.snapshots) ? portfolio.snapshots : [];\n  const idx = portfolio.snapshots.findIndex(s => s.fecha === today);\n  const existingEf = (idx >= 0 && typeof portfolio.snapshots[idx].efectivo === \"number\")\n    ? portfolio.snapshots[idx].efectivo\n    : undefined;\n  let spBench = (idx >= 0 && typeof portfolio.snapshots[idx].sp500 === \"number\")\n    ? portfolio.snapshots[idx].sp500\n    : undefined;\n  const spPos = portfolio.positions.find(p =>\n    p.id === \"pos_sp500\" ||\n    String(p.quoteSymbol || \"\").toUpperCase().indexOf(\"0P0001CLDM\") >= 0 ||\n    String(p.ticker || \"\").toUpperCase() === \"IE00BYX5MX67\"\n  );\n  if (spPos && priceMap[spPos.id] && priceMap[spPos.id].priceEur > 0) {\n    spBench = Math.round(priceMap[spPos.id].priceEur * 10000) / 10000;\n  } else {\n    const spRes = fetchYahooPriceEur(\"0P0001CLDM.F\");\n    if (spRes && spRes.price > 0) {\n      spBench = Math.round(convertToEur(spRes.price, spRes.currency, fx) * 10000) / 10000;\n    }\n  }\n  const snap = {\n    fecha: today,\n    valor: Math.round(totalValue * 100) / 100,\n    coste: Math.round(totalCost * 100) / 100\n  };\n  if (typeof existingEf === \"number\") snap.efectivo = existingEf;\n  if (typeof spBench === \"number\" && spBench > 0) snap.sp500 = spBench;\n  if (idx >= 0) portfolio.snapshots[idx] = snap;\n  else portfolio.snapshots.push(snap);\n  portfolio.snapshots.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\n  portfolio.lastPriceSync = new Date().toISOString();\n\n  writePortfolioObj(portfolio);\n  return { updated: updated, skipped: skipped, portfolio: portfolio };\n}\n\n/**\n * Reconstruye la serie hist\u00f3rica diaria de la cartera desde startDateStr hasta hoy\n * respetando la fechaCompra de cada posici\u00f3n y usando Yahoo Finance + respaldo Google Finance.\n */\nfunction reconstruirHistorico(startDateStr) {\n  const portfolio = readPortfolioObj();\n  if (!portfolio || !Array.isArray(portfolio.positions) || !portfolio.positions.length) {\n    return { days: 0, startDate: startDateStr || \"\", portfolio: portfolio };\n  }\n\n  const tz = Session.getScriptTimeZone();\n  const todayObj = new Date();\n  const todayIso = Utilities.formatDate(todayObj, tz, \"yyyy-MM-dd\");\n\n  let startIso = String(startDateStr || \"\").slice(0, 10);\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(startIso)) {\n    const dated = portfolio.positions\n      .map(p => String(p.fechaCompra || \"\").slice(0, 10))\n      .filter(d => /^\\d{4}-\\d{2}-\\d{2}$/.test(d))\n      .sort();\n    const fallbackObj = new Date(todayObj.getTime() - 45 * 86400000);\n    startIso = dated.length ? dated[0] : Utilities.formatDate(fallbackObj, tz, \"yyyy-MM-dd\");\n  }\n\n  const minAllowedObj = new Date(todayObj.getTime() - 180 * 86400000);\n  const minAllowedIso = Utilities.formatDate(minAllowedObj, tz, \"yyyy-MM-dd\");\n  if (startIso < minAllowedIso) startIso = minAllowedIso;\n  if (startIso > todayIso) startIso = todayIso;\n\n  const startParts = startIso.split(\"-\").map(Number);\n  const startDateObj = new Date(startParts[0], startParts[1] - 1, startParts[2]);\n\n  // 1. Descargar tipos de cambio hist\u00f3ricos\n  const fxUsdHist = fetchYahooHistory(\"EUR=X\", startDateObj, todayObj);\n  const fxCadHist = fetchYahooHistory(\"CADEUR=X\", startDateObj, todayObj);\n  const fxUsdMap = (fxUsdHist && fxUsdHist.prices) ? fxUsdHist.prices : {};\n  const fxCadMap = (fxCadHist && fxCadHist.prices) ? fxCadHist.prices : {};\n\n  let spotUsdEur = 0.92;\n  let spotCadEur = 0.66;\n  const priceSh = getSS().getSheetByName(SHEET_PRICES);\n  if (priceSh) {\n    const u = Number(priceSh.getRange(\"B1\").getValue());\n    const c = Number(priceSh.getRange(\"D1\").getValue());\n    if (!isNaN(u) && u > 0) spotUsdEur = u;\n    if (!isNaN(c) && c > 0) spotCadEur = c;\n  }\n\n  // 2. Descargar series hist\u00f3ricas por posici\u00f3n\n  const histByPos = {};\n  const gfFallback = [];\n\n  portfolio.positions.forEach(p => {\n    const sym = String(p.quoteSymbol || \"\").trim();\n    if (!sym || !(Number(p.cantidad) > 0)) return;\n    const yfSym = toYahooSymbol(sym);\n    const res = yfSym ? fetchYahooHistory(yfSym, startDateObj, todayObj) : null;\n    if (res && Object.keys(res.prices).length > 0) {\n      histByPos[p.id] = res;\n    } else if (!sym.toUpperCase().startsWith(\"YF:\")) {\n      gfFallback.push(p);\n    }\n  });\n\n  if (gfFallback.length > 0) {\n    const ss = getSS();\n    let hsh = ss.getSheetByName(SHEET_HIST);\n    if (!hsh) hsh = ss.insertSheet(SHEET_HIST);\n    hsh.clear();\n    const sep = detectFormulaSeparator(hsh);\n\n    const sY = startParts[0], sM = startParts[1], sD = startParts[2];\n    gfFallback.forEach((p, idx) => {\n      const col = idx * 3 + 1;\n      const sym = String(p.quoteSymbol).trim();\n      const isEur = sym.toUpperCase().endsWith(\"EUR\");\n      hsh.getRange(1, col).setValue(p.id);\n      hsh.getRange(1, col + 1).setValue(isEur ? \"EUR\" : `=GOOGLEFINANCE(\"${sym}\"${sep}\"currency\")`);\n      hsh.getRange(2, col).setFormula(`=GOOGLEFINANCE(\"${sym}\"${sep}\"price\"${sep}DATE(${sY}${sep}${sM}${sep}${sD})${sep}TODAY()${sep}\"DAILY\")`);\n    });\n    SpreadsheetApp.flush();\n    Utilities.sleep(2500);\n    SpreadsheetApp.flush();\n\n    const maxR = hsh.getLastRow();\n    if (maxR >= 3) {\n      gfFallback.forEach((p, idx) => {\n        const col = idx * 3 + 1;\n        const curRaw = String(hsh.getRange(1, col + 1).getValue() || \"EUR\").toUpperCase();\n        const cur = (curRaw.length === 3 && curRaw.indexOf(\"#\") < 0) ? curRaw : \"EUR\";\n        const block = hsh.getRange(3, col, maxR - 2, 2).getValues();\n        const map = {};\n        block.forEach(row => {\n          if (row[0] instanceof Date && Number(row[1]) > 0) {\n            const dIso = Utilities.formatDate(row[0], tz, \"yyyy-MM-dd\");\n            map[dIso] = Number(row[1]);\n          }\n        });\n        if (Object.keys(map).length > 0) {\n          histByPos[p.id] = { currency: cur, prices: map };\n        }\n      });\n    }\n  }\n\n  // 3. Conservar efectivo existente por fecha y fotos anteriores a startIso\n  const prevSnaps = Array.isArray(portfolio.snapshots) ? portfolio.snapshots : [];\n  const existingEfectivoByDate = {};\n  const preservedOlder = [];\n  prevSnaps.forEach(s => {\n    if (!s || !s.fecha) return;\n    if (typeof s.efectivo === \"number\") existingEfectivoByDate[s.fecha] = s.efectivo;\n    if (String(s.fecha) < startIso) preservedOlder.push(s);\n  });\n\n  // 4. Construir d\u00edas h\u00e1biles (L-V) desde startIso hasta todayIso\n  const targetDates = [];\n  const curD = new Date(startDateObj.getTime());\n  while (true) {\n    const iso = Utilities.formatDate(curD, tz, \"yyyy-MM-dd\");\n    const dow = curD.getDay();\n    if ((dow !== 0 && dow !== 6) || iso === todayIso || iso === startIso || existingEfectivoByDate[iso] !== undefined) {\n      targetDates.push(iso);\n    }\n    if (iso >= todayIso) break;\n    curD.setDate(curD.getDate() + 1);\n  }\n\n  const rebuilt = [];\n  targetDates.forEach(dIso => {\n    let dayVal = 0;\n    let dayCost = 0;\n    let activeCount = 0;\n\n    const fxUsd = lookupPriceOnDate(fxUsdMap, dIso) || spotUsdEur;\n    const fxCad = lookupPriceOnDate(fxCadMap, dIso) || spotCadEur;\n\n    portfolio.positions.forEach(p => {\n      const buyDate = String(p.fechaCompra || \"\").slice(0, 10);\n      if (/^\\d{4}-\\d{2}-\\d{2}$/.test(buyDate) && buyDate > dIso) {\n        return;\n      }\n      activeCount++;\n      dayCost += Number(p.coste) || 0;\n\n      if (dIso === todayIso) {\n        dayVal += Number(p.valorActual) || 0;\n        return;\n      }\n\n      const hist = histByPos[p.id];\n      const nativePrice = hist ? lookupPriceOnDate(hist.prices, dIso) : null;\n      if (nativePrice && nativePrice > 0 && Number(p.cantidad) > 0) {\n        let pEur = nativePrice;\n        if (hist.currency === \"USD\") pEur = nativePrice * fxUsd;\n        else if (hist.currency === \"CAD\") pEur = nativePrice * fxCad;\n        dayVal += pEur * Number(p.cantidad);\n      } else {\n        dayVal += Number(p.valorActual) || Number(p.coste) || 0;\n      }\n    });\n\n    if (activeCount > 0 || dIso === todayIso) {\n      const snap = {\n        fecha: dIso,\n        valor: Math.round(dayVal * 100) / 100,\n        coste: Math.round(dayCost * 100) / 100\n      };\n      if (typeof existingEfectivoByDate[dIso] === \"number\") {\n        snap.efectivo = existingEfectivoByDate[dIso];\n      }\n      rebuilt.push(snap);\n    }\n  });\n\n  portfolio.snapshots = preservedOlder.concat(rebuilt).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\n  portfolio.lastHistoryRebuild = new Date().toISOString();\n  writePortfolioObj(portfolio);\n\n  return {\n    days: rebuilt.length,\n    startDate: startIso,\n    symbolsFound: Object.keys(histByPos).length,\n    portfolio: portfolio\n  };\n}\n\n/**\n * Rellena el valor hist\u00f3rico del benchmark S&P 500 EUR Acc (0P0001CLDM.F) en todas las fotos\n * existentes (snapshots) sin modificar valor, coste ni efectivo.\n */\nfunction sincronizarBenchmarkSP500() {\n  const portfolio = readPortfolioObj();\n  if (!portfolio || !Array.isArray(portfolio.snapshots) || !portfolio.snapshots.length) {\n    return { updated: 0, portfolio: portfolio };\n  }\n  const snaps = portfolio.snapshots.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\n  const firstIso = String(snaps[0].fecha || \"\").slice(0, 10);\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(firstIso)) return { updated: 0, portfolio: portfolio };\n  const parts = firstIso.split(\"-\").map(Number);\n  const startObj = new Date(parts[0], parts[1] - 1, parts[2]);\n  const todayObj = new Date();\n\n  const hist = fetchYahooHistory(\"0P0001CLDM.F\", startObj, todayObj);\n  if (!hist || !hist.prices || !Object.keys(hist.prices).length) {\n    return { updated: 0, portfolio: portfolio };\n  }\n  let updated = 0;\n  snaps.forEach(s => {\n    const p = lookupPriceOnDate(hist.prices, String(s.fecha || \"\").slice(0, 10));\n    if (p && p > 0) {\n      s.sp500 = Math.round(p * 10000) / 10000;\n      updated++;\n    }\n  });\n  portfolio.snapshots = snaps;\n  writePortfolioObj(portfolio);\n  return { updated: updated, portfolio: portfolio };\n}\n\n\nconst CATEGORIES_GASTO_APPLE = [\n  \"Supermercado\", \"Restaurantes y Ocio\", \"Transporte y Gasolina\",\n  \"Vivienda y Suministros\", \"Deporte y Salud\", \"Compras y Tecnolog\u00eda\",\n  \"Suscripciones\", \"Viajes\", \"Otros\"\n];\n\n/**\n * Parsea importes localizados enviados por iOS Shortcuts (\"14,50 \u20ac\", \"\u20ac 1.250,99\", \"12.34 USD\", etc.)\n */\nfunction parseLocalizedAmount(raw) {\n  if (typeof raw === \"number\") return Math.round(Math.abs(raw) * 100) / 100;\n  let s = String(raw || \"\").trim();\n  if (!s) return 0;\n  s = s.replace(/[^0-9.,]/g, \"\");\n  if (!s) return 0;\n  if (s.indexOf(\",\") >= 0 && s.indexOf(\".\") >= 0) {\n    if (s.lastIndexOf(\",\") > s.lastIndexOf(\".\")) {\n      s = s.replace(/\\./g, \"\").replace(\",\", \".\");\n    } else {\n      s = s.replace(/,/g, \"\");\n    }\n  } else if (s.indexOf(\",\") >= 0) {\n    const parts = s.split(\",\");\n    if (parts.length === 2 && parts[1].length <= 2) {\n      s = parts[0] + \".\" + parts[1];\n    } else {\n      s = s.replace(/,/g, \"\");\n    }\n  }\n  const n = parseFloat(s);\n  return isNaN(n) ? 0 : Math.round(Math.abs(n) * 100) / 100;\n}\n\n/**\n * Categorizaci\u00f3n determinista instant\u00e1nea para pagos de Apple Pay (ES / DE / EN)\n */\nfunction categorizeMerchantFast(merchant, walletCategory) {\n  const txt = (String(merchant || \"\") + \" \" + String(walletCategory || \"\")).toLowerCase()\n    .normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\");\n\n  const rules = [\n    [\"Supermercado\", [\"mercadona\", \"lidl\", \"carrefour\", \"aldi\", \"dia \", \"supermercados dia\", \"eroski\", \"consum\", \"alcampo\", \"supermercado\", \"hipercor\", \"ahorramas\", \"coviran\", \"masymas\", \"supermercados mas\", \"rewe\", \"edeka\", \"kaufland\", \"penny\", \"netto\", \"dm-drogerie\", \"dm drogerie\", \"rossmann\", \"muller\", \"mueller\", \"grocery\", \"groceries\", \"lebensmittel\", \"supermarket\", \"too good to go\"]],\n    [\"Transporte y Gasolina\", [\"repsol\", \"cepsa\", \"moeve\", \"bp \", \"galp\", \"shell\", \"aral\", \"totalenergies\", \"plenergy\", \"ballenoil\", \"petroprix\", \"gasolinera\", \"e.s. \", \"estacion de servicio\", \"combustible\", \"uber \", \"cabify\", \"bolt\", \"free now\", \"renfe\", \"iryo\", \"ouigo\", \"blablacar\", \"tussam\", \"metro \", \"cercanias\", \"db bahn\", \"deutsche bahn\", \"vvs\", \"s-bahn\", \"parking\", \"aparcamiento\", \"telpark\", \"easypark\", \"peaje\", \"autopista\", \"emt \", \"transport\", \"transit\", \"fuel\", \"tankstelle\", \"verkehr\", \"taxi\"]],\n    [\"Restaurantes y Ocio\", [\"mcdonald\", \"burger king\", \"kfc\", \"five guys\", \"goiko\", \"telepizza\", \"domino\", \"glovo\", \"uber eats\", \"just eat\", \"deliveroo\", \"starbucks\", \"cafeteria\", \"cafe \", \"bar \", \"cerveceria\", \"restaurante\", \"tapas\", \"kebab\", \"sushi\", \"pizzeria\", \"heladeria\", \"panaderia\", \"backerei\", \"bakery\", \"cine\", \"yelmo\", \"cinesa\", \"kinepolis\", \"teatro\", \"discoteca\", \"pub \", \"bolera\", \"steam\", \"playstation\", \"nintendo\", \"restaurant\", \"dining\", \"gastronomie\", \"food & drink\", \"essen\"]],\n    [\"Deporte y Salud\", [\"farmacia\", \"apotheke\", \"clever fit\", \"basic-fit\", \"basic fit\", \"mcfit\", \"vivagym\", \"synergym\", \"altafit\", \"gimnasio\", \"gym\", \"fitness\", \"hsn\", \"myprotein\", \"fisioterap\", \"dentista\", \"clinica\", \"medico\", \"hospital\", \"sauna\", \"spa \", \"peluqueria\", \"barber\", \"health\", \"gesundheit\", \"pharmacy\"]],\n    [\"Suscripciones\", [\"apple.com/bill\", \"icloud\", \"google one\", \"google storage\", \"netflix\", \"hbo\", \"disney+\", \"disney plus\", \"spotify\", \"amazon prime\", \"chatgpt\", \"openai\", \"anthropic\", \"claude\", \"github\", \"adobe\", \"notion\", \"audible\", \"dazn\", \"movistar+\", \"subscription\", \"abo \"]],\n    [\"Vivienda y Suministros\", [\"endesa\", \"iberdrola\", \"naturgy\", \"totalenergies luz\", \"vodafone\", \"movistar\", \"orange\", \"digi \", \"o2 \", \"lowi\", \"pepephone\", \"telekom\", \"congstar\", \"alquiler\", \"miete\", \"ikea\", \"leroy merlin\", \"bricomart\", \"obramat\", \"ferreteria\", \"bauhaus\", \"obi \", \"hornbach\", \"utilities\"]],\n    [\"Viajes\", [\"ryanair\", \"vueling\", \"iberia\", \"lufthansa\", \"easyjet\", \"air europa\", \"eurowings\", \"transavia\", \"booking.com\", \"airbnb\", \"hotel\", \"hostal\", \"hostel\", \"aena\", \"duty free\", \"expedia\", \"agoda\", \"sixt\", \"europcar\", \"hertz\", \"avis\", \"travel\", \"reise\", \"flug\"]],\n    [\"Compras y Tecnolog\u00eda\", [\"amazon\", \"zara\", \"pull&bear\", \"pull and bear\", \"bershka\", \"stradivarius\", \"massimo dutti\", \"mango\", \"h&m\", \"uniqlo\", \"primark\", \"nike\", \"adidas\", \"decathlon\", \"el corte ingles\", \"mediamarkt\", \"media markt\", \"saturn\", \"fnac\", \"pccomponentes\", \"apple store\", \"aliexpress\", \"shein\", \"temu\", \"wallapop\", \"kleinanzeigen\", \"vinted\", \"zalando\", \"primor\", \"druni\", \"sephora\", \"shopping\", \"retail\", \"einkaufen\"]]\n  ];\n\n  for (let i = 0; i < rules.length; i++) {\n    const cat = rules[i][0];\n    const kws = rules[i][1];\n    for (let j = 0; j < kws.length; j++) {\n      if (txt.indexOf(kws[j]) >= 0) return cat;\n    }\n  }\n  return null;\n}\n\n/**\n * Fallback opcional a Gemini Flash Lite si el comercio no est\u00e1 en las reglas locales\n */\nfunction categorizeMerchantWithGemini(merchant, walletCategory, amount) {\n  const apiKey = String(GEMINI_API_KEY || PropertiesService.getScriptProperties().getProperty(\"GEMINI_API_KEY\") || \"\").trim();\n  if (!apiKey) return \"Otros\";\n  try {\n    const prompt = \"Clasifica este pago en UNA sola categor\u00eda exacta de esta lista: \" +\n      JSON.stringify(CATEGORIES_GASTO_APPLE) +\n      \". Comercio: \\\"\" + String(merchant || \"\") + \"\\\", categor\u00eda Apple Pay: \\\"\" + String(walletCategory || \"\") +\n      \"\\\", importe: \" + amount + \" EUR. Responde SOLO el nombre exacto de la categor\u00eda, sin comillas ni texto extra.\";\n    const url = \"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=\" + encodeURIComponent(apiKey);\n    const resp = UrlFetchApp.fetch(url, {\n      method: \"post\",\n      contentType: \"application/json\",\n      muteHttpExceptions: true,\n      payload: JSON.stringify({\n        contents: [{ parts: [{ text: prompt }] }],\n        generationConfig: { temperature: 0 }\n      })\n    });\n    if (resp.getResponseCode() !== 200) return \"Otros\";\n    const json = JSON.parse(resp.getContentText());\n    const ans = String(json && json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts && json.candidates[0].content.parts[0] && json.candidates[0].content.parts[0].text || \"\").trim();\n    for (let i = 0; i < CATEGORIES_GASTO_APPLE.length; i++) {\n      if (ans.toLowerCase() === CATEGORIES_GASTO_APPLE[i].toLowerCase()) return CATEGORIES_GASTO_APPLE[i];\n    }\n    return \"Otros\";\n  } catch (e) {\n    return \"Otros\";\n  }\n}\n\n/**\n * Recibe un pago autom\u00e1tico desde Atajos de iOS (Apple Pay) y lo registra en Movimientos\n */\nfunction handleApplePayTx(body) {\n  const importe = parseLocalizedAmount(body.amount !== undefined ? body.amount : body.importe);\n  if (!(importe > 0)) {\n    return { ok: false, error: \"Importe vac\u00edo o inv\u00e1lido en Apple Pay\" };\n  }\n\n  const rawMerchant = String(body.merchant || body.comercio || body.name || \"Pago Apple Pay\").trim();\n  const comercio = rawMerchant ? rawMerchant.replace(/\\s+/g, \" \") : \"Pago Apple Pay\";\n  const card = String(body.card || body.tarjeta || \"Trade Republic\").trim();\n  const walletCat = String(body.walletCategory || body.categoriaWallet || \"\").trim();\n  const tz = Session.getScriptTimeZone();\n  const now = new Date();\n  const fecha = (body.fecha && /^\\d{4}-\\d{2}-\\d{2}$/.test(String(body.fecha).slice(0, 10)))\n    ? String(body.fecha).slice(0, 10)\n    : Utilities.formatDate(now, tz, \"yyyy-MM-dd\");\n\n  // Antiduplicado de reintento de red (misma fecha, importe y comercio en los \u00faltimos 15 min)\n  const existing = readAllTx();\n  const nowMs = now.getTime();\n  const normCom = comercio.toLowerCase();\n  for (let i = existing.length - 1; i >= 0; i--) {\n    const tx = existing[i];\n    if (String(tx.fecha) === fecha && Math.abs((Number(tx.importe) || 0) - importe) < 0.01) {\n      const txCom = String(tx.comercio || \"\").trim().toLowerCase();\n      const txTime = tx.creado_en ? new Date(tx.creado_en).getTime() : 0;\n      if (txCom === normCom && txTime > 0 && Math.abs(nowMs - txTime) < 15 * 60 * 1000) {\n        return { ok: true, duplicate: true, message: \"Duplicado reciente omitido\", item: tx };\n      }\n    }\n  }\n\n  let categoria = String(body.categoria || \"\").trim();\n  if (!categoria || CATEGORIES_GASTO_APPLE.indexOf(categoria) < 0) {\n    categoria = categorizeMerchantFast(comercio, walletCat) || categorizeMerchantWithGemini(comercio, walletCat, importe);\n  }\n\n  const item = {\n    id: \"ap_\" + nowMs.toString(36) + \"_\" + Math.random().toString(36).slice(2, 6),\n    fecha: fecha,\n    tipo: body.tipo === \"ingreso\" ? \"ingreso\" : (body.tipo === \"inversion\" ? \"inversion\" : \"gasto\"),\n    comercio: comercio,\n    concepto: card ? (\"Apple Pay \u00b7 \" + card) : \"Apple Pay\",\n    categoria: categoria,\n    importe: importe,\n    nota: \"Apple Pay auto\" + (walletCat ? (\" \u00b7 \" + walletCat) : \"\"),\n    creado_en: now.toISOString()\n  };\n\n  upsertTx(item);\n  return {\n    ok: true,\n    duplicate: false,\n    message: item.importe.toFixed(2).replace(\".\", \",\") + \" \u20ac \u00b7 \" + item.comercio + \" (\" + item.categoria + \")\",\n    item: item\n  };\n}\n\nfunction jsonOut(obj) {\n  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction checkToken(token) {\n  return !SECRET_TOKEN || String(token || \"\") === String(SECRET_TOKEN);\n}\n\nfunction doGet(e) {\n  try {\n    const token = e && e.parameter ? e.parameter.token : \"\";\n    if (!checkToken(token)) return jsonOut({ ok: false, error: \"Token inv\u00e1lido\" });\n    return jsonOut({\n      ok: true,\n      items: readAllTx(),\n      portfolio: readPortfolioObj()\n    });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  }\n}\n\nfunction doPost(e) {\n  const lock = LockService.getScriptLock();\n  let hasLock = false;\n  try {\n    let body = {};\n    if (e && e.postData && e.postData.contents) {\n      try {\n        body = JSON.parse(e.postData.contents);\n      } catch (parseErr) {\n        body = e.parameter || {};\n      }\n    } else if (e && e.parameter) {\n      body = e.parameter;\n    }\n    const token = body.token || (e && e.parameter ? e.parameter.token : \"\");\n    if (!checkToken(token)) return jsonOut({ ok: false, error: \"Token inv\u00e1lido\" });\n\n    const action = body.action || (e && e.parameter ? e.parameter.action : \"\");\n    if (action === \"ping\") {\n      return jsonOut({ ok: true, message: \"Fintelec Sheets v4.4 OK\" });\n    }\n\n    // Lock writes to prevent race conditions between Apple Pay webhooks, web sync and nightly price trigger\n    hasLock = lock.tryLock(15000);\n    if (!hasLock) {\n      return jsonOut({ ok: false, error: \"Servidor ocupado sincronizando otro movimiento. Reintenta en unos segundos.\" });\n    }\n\n    if (action === \"apple_pay\") {\n      return jsonOut(handleApplePayTx(body));\n    }\n    if (action === \"upsert\" && body.item) {\n      upsertTx(body.item);\n      return jsonOut({ ok: true });\n    }\n    if (action === \"delete\" && body.id) {\n      deleteTx(body.id);\n      return jsonOut({ ok: true });\n    }\n    if (action === \"bulk_sync\" && Array.isArray(body.items)) {\n      body.items.forEach(upsertTx);\n      return jsonOut({ ok: true, count: body.items.length });\n    }\n    if (action === \"save_portfolio\" && body.portfolio) {\n      if (body.expectedUpdatedAt && !body.force) {\n        const current = readPortfolioObj();\n        if (current && current.updatedAt && String(current.updatedAt) > String(body.expectedUpdatedAt)) {\n          return jsonOut({\n            ok: false,\n            conflict: true,\n            error: \"La cartera en Google Sheets es m\u00e1s reciente (actualizada desde otro dispositivo o precios diarios).\",\n            serverPortfolio: current\n          });\n        }\n      }\n      writePortfolioObj(body.portfolio);\n      return jsonOut({ ok: true, updatedAt: body.portfolio.updatedAt });\n    }\n    if (action === \"refresh_prices\") {\n      const res = actualizarPreciosDiarios();\n      return jsonOut({ ok: true, updated: res.updated, skipped: res.skipped, portfolio: res.portfolio });\n    }\n    if (action === \"rebuild_history\") {\n      const res = reconstruirHistorico(body.startDate || \"\");\n      return jsonOut({ ok: true, days: res.days, startDate: res.startDate, symbolsFound: res.symbolsFound, portfolio: res.portfolio });\n    }\n    if (action === \"sync_benchmark\") {\n      const res = sincronizarBenchmarkSP500();\n      return jsonOut({ ok: true, updated: res.updated, portfolio: res.portfolio });\n    }\n    return jsonOut({ ok: false, error: \"Acci\u00f3n no reconocida: \" + action });\n  } catch (err) {\n    return jsonOut({ ok: false, error: String(err) });\n  } finally {\n    if (hasLock) {\n      try { lock.releaseLock(); } catch (_) {}\n    }\n  }\n}\n";
 
     // Dynamic PWA Manifest via Blob
     (function registerManifest() {
@@ -2601,9 +2658,11 @@
       "Criptomonedas", "Saveback / Aportación", "Otra Inversión"
     ];
     const CATEGORIES_INGRESO = [
-      "Cashback / Promos", "Bizum / Reembolso", "Dividendos / Inversión",
-      "Venta Segunda Mano", "Extra / Bonus", "Otros Ingresos"
+      "Bizum / Reembolso", "Venta Segunda Mano", "Extra / Bonus",
+      "Promos / Bonos", "Otros Ingresos"
     ];
+    const CATEGORIES_RENDIMIENTO = ["Dividendo", "Interés"];
+    const CATEGORIES_SAVEBACK = ["Reinv. Fondo Indexado (S&P 500)"];
 
     const PORT_CAT_COLORS = {
       "Fondo Indexado": "#009B5D",
@@ -2639,7 +2698,7 @@
     }
 
     function getEmptyPortfolio() {
-      return { positions: [], realized: [], snapshots: [], cash: getDefaultCash(), updatedAt: new Date().toISOString() };
+      return { positions: [], realized: [], snapshots: [], savebackLog: [], orderLog: [], cash: getDefaultCash(), updatedAt: new Date().toISOString() };
     }
 
     function getDemoData() {
@@ -2764,6 +2823,8 @@
           positions: parsed.positions,
           realized: Array.isArray(parsed.realized) ? parsed.realized : [],
           snapshots: Array.isArray(parsed.snapshots) ? parsed.snapshots : [],
+          savebackLog: Array.isArray(parsed.savebackLog) ? parsed.savebackLog : [],
+          orderLog: Array.isArray(parsed.orderLog) ? parsed.orderLog : [],
           cash: parsed.cash ? normalizeCash(parsed.cash) : getDefaultCash(),
           monthlyMeta: parsed.monthlyMeta || null,
           lastPriceSync: parsed.lastPriceSync || "",
@@ -2806,6 +2867,8 @@
     let portImageMime = "image/jpeg";
     let portFileObj = null;
     let sheetsSupportsPortfolio = true;
+    let lastRemotePortfolioUpdatedAt = "";
+    let lastVisibilitySyncMs = 0;
     let lastHeroDefault = { label: "CARTERA INVERTIDA", val: "0,00 €", deltaText: "+0,0%", deltaCls: "neu", dateText: "Desliza sobre la curva para explorar" };
 
     function fmtEur(n, showSign = false) {
@@ -3024,6 +3087,8 @@
               positions: rp.positions.map(normalizePos).filter(Boolean),
               realized: Array.isArray(rp.realized) ? rp.realized : portfolio.realized,
               snapshots: Array.isArray(rp.snapshots) && rp.snapshots.length ? rp.snapshots : portfolio.snapshots,
+              savebackLog: Array.isArray(rp.savebackLog) ? rp.savebackLog : (Array.isArray(portfolio.savebackLog) ? portfolio.savebackLog : []),
+              orderLog: Array.isArray(rp.orderLog) ? rp.orderLog : (Array.isArray(portfolio.orderLog) ? portfolio.orderLog : []),
               cash: rp.cash ? normalizeCash(rp.cash) : (portfolio.cash ? normalizeCash(portfolio.cash) : getDefaultCash()),
               monthlyMeta: rp.monthlyMeta || portfolio.monthlyMeta || null,
               lastPriceSync: rp.lastPriceSync || "",
@@ -3038,6 +3103,7 @@
               }
               saveConfig();
             }
+            lastRemotePortfolioUpdatedAt = String(rp.updatedAt || "");
             savePortfolioLocal();
           } else if (portfolio.positions.length > 0 && !config.isDemo) {
             await pushPortfolioToSheets(true);
@@ -3103,12 +3169,26 @@
       } catch (err) { setSyncState("error", "Error Sheets"); console.error(err); }
     }
 
-    async function pushPortfolioToSheets(silent = false) {
+    async function pushPortfolioToSheets(silent = false, force = false) {
       if (!config.sheetsUrl || !sheetsSupportsPortfolio) return;
       setSyncState("syncing", "Guardando cartera...");
       try {
-        const res = await sheetsRequest("POST", { action: "save_portfolio", portfolio });
+        const payload = { action: "save_portfolio", portfolio, force: Boolean(force) };
+        if (lastRemotePortfolioUpdatedAt && !force) payload.expectedUpdatedAt = lastRemotePortfolioUpdatedAt;
+        const res = await sheetsRequest("POST", payload);
         if (!res || !res.ok) {
+          if (res && res.conflict) {
+            setSyncState("error", "Conflicto nube");
+            showActiveToast(
+              "Tu cartera en Google Sheets se actualizó en otro dispositivo (o por precios diarios). Elige qué versión conservar:",
+              "err",
+              [
+                { label: "Cargar nube", fn: () => syncFromSheets(false) },
+                { label: "Sobrescribir con mi versión", fn: () => pushPortfolioToSheets(false, true) }
+              ]
+            );
+            return;
+          }
           if (String(res?.error || "").toLowerCase().includes("no reconocida")) {
             sheetsSupportsPortfolio = false;
             document.getElementById("portSyncNotice").classList.remove("hidden");
@@ -3116,6 +3196,11 @@
             return;
           }
           throw new Error(res?.error || "Error al guardar cartera");
+        }
+        if (res.updatedAt) {
+          portfolio.updatedAt = res.updatedAt;
+          lastRemotePortfolioUpdatedAt = res.updatedAt;
+          localStorage.setItem(PORTFOLIO_KEY, JSON.stringify(portfolio));
         }
         setSyncState("synced", "Sheets OK");
       } catch (err) {
@@ -3143,6 +3228,8 @@
             positions: res.portfolio.positions.map(normalizePos).filter(Boolean),
             realized: Array.isArray(res.portfolio.realized) ? res.portfolio.realized : portfolio.realized,
             snapshots: Array.isArray(res.portfolio.snapshots) ? res.portfolio.snapshots : portfolio.snapshots,
+            savebackLog: Array.isArray(res.portfolio.savebackLog) ? res.portfolio.savebackLog : (Array.isArray(portfolio.savebackLog) ? portfolio.savebackLog : []),
+            orderLog: Array.isArray(res.portfolio.orderLog) ? res.portfolio.orderLog : (Array.isArray(portfolio.orderLog) ? portfolio.orderLog : []),
             cash: keepCash,
             monthlyMeta: res.portfolio.monthlyMeta || portfolio.monthlyMeta || null,
             lastPriceSync: res.portfolio.lastPriceSync || new Date().toISOString(),
@@ -3158,6 +3245,7 @@
               todaySnap.sp500 = spNav;
             }
           }
+          lastRemotePortfolioUpdatedAt = String(res.portfolio.updatedAt || "");
           savePortfolioLocal();
         }
         setSyncState("synced", "Sheets OK");
@@ -3186,6 +3274,59 @@
         importe: Math.round(importe * 100) / 100,
         nota: String(raw.nota || "").trim(),
         creado_en: raw.creado_en || new Date().toISOString()
+      };
+    }
+
+    function normalizeBatchCandidate(raw) {
+      if (!raw) return null;
+      const importe = Math.abs(parseFloat(String(raw.importe).replace(",", ".")));
+      if (isNaN(importe) || importe <= 0) return null;
+      const rawTipo = String(raw.tipo || "gasto").toLowerCase().trim();
+      const com = String(raw.comercio || "Sin comercio").trim();
+      const con = String(raw.concepto || "").trim();
+      const txtLow = (com + " " + con + " " + String(raw.categoria || "")).toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+      let tipo = "gasto";
+      if (rawTipo === "saveback" || txtLow.includes("saveback") || (txtLow.includes("cashback") && (txtLow.includes("reinv") || txtLow.includes("s&p") || txtLow.includes("plan") || txtLow.includes("sparplan") || txtLow.includes("trade republic")))) {
+        tipo = "saveback";
+      } else if (rawTipo === "rendimiento" || rawTipo === "dividendo" || rawTipo === "interes" || rawTipo === "interés" ||
+                 (rawTipo === "ingreso" && (txtLow.includes("divid") || txtLow.includes("interes") || txtLow.includes("interest") || txtLow.includes("zins") || txtLow.includes("ausschuttung") || txtLow.includes("remuneracion")))) {
+        tipo = "rendimiento";
+      } else if (rawTipo === "ingreso") {
+        tipo = "ingreso";
+      } else if (rawTipo === "inversion" || rawTipo === "inversión") {
+        tipo = "inversion";
+      }
+
+      let categoria = String(raw.categoria || "").trim();
+      if (tipo === "saveback") {
+        categoria = CATEGORIES_SAVEBACK[0];
+      } else if (tipo === "rendimiento") {
+        const isInt = txtLow.includes("interes") || txtLow.includes("interest") || txtLow.includes("zins") || txtLow.includes("remuneracion") || categoria.toLowerCase().includes("inter");
+        categoria = isInt ? "Interés" : "Dividendo";
+      } else if (tipo === "ingreso") {
+        if (!CATEGORIES_INGRESO.includes(categoria)) categoria = "Otros Ingresos";
+      } else if (tipo === "inversion") {
+        if (!CATEGORIES_INVERSION.includes(categoria)) categoria = "Otra Inversión";
+      } else {
+        if (!CATEGORIES_GASTO.includes(categoria)) categoria = "Otros";
+      }
+
+      return {
+        id: String(raw.id || uid("tx")),
+        fecha: String(raw.fecha || getTodayISO()).slice(0, 10),
+        tipo,
+        comercio: com,
+        concepto: con,
+        categoria,
+        importe: Math.round(importe * 100) / 100,
+        nota: String(raw.nota || "").trim(),
+        creado_en: raw.creado_en || new Date().toISOString(),
+        _aiTransfer: Boolean(raw.esTraspaso || raw._aiTransfer),
+        _aiSalary: Boolean(raw.esNomina || raw._aiSalary),
+        _aiAssetSale: Boolean(raw.esVentaValor || raw._aiAssetSale),
+        _needsAiCat: Boolean(raw._needsAiCat)
       };
     }
 
@@ -3645,23 +3786,32 @@
         const extra = String((idxExtra >= 0 ? row[idxExtra] : "") || "").trim();
         const combinedLow = normH(desc + " " + extra);
 
-        let tipo = signed > 0 ? "ingreso" : "gasto";
-        if (signed < 0 && ["saveback", "savings plan", "sparplan", "plan de ahorro", "trade republic", "etoro", "bitvavo", "myinvestor", "indexa", "degiro", "interactive brokers", "buy ", "compra acci", "fondo index", "fidelity"].some(k => combinedLow.includes(k))) {
-          tipo = "inversion";
-        }
+        const isSavebackRow = combinedLow.includes("saveback") || (combinedLow.includes("cashback") && (combinedLow.includes("reinv") || combinedLow.includes("s&p") || combinedLow.includes("sparplan") || combinedLow.includes("plan") || combinedLow.includes("trade republic")));
+        const isDividendRow = signed > 0 && (combinedLow.includes("divid") || combinedLow.includes("ausschuttung") || combinedLow.includes("ertrag"));
+        const isInterestRow = signed > 0 && (combinedLow.includes("interes") || combinedLow.includes("interest") || combinedLow.includes("zins") || combinedLow.includes("remuneracion"));
 
+        let tipo = signed > 0 ? "ingreso" : "gasto";
         let categoria = "";
-        if (tipo === "ingreso") {
-          if (combinedLow.includes("saveback") || combinedLow.includes("cashback") || combinedLow.includes("bonus")) categoria = "Cashback / Promos";
-          else if (combinedLow.includes("divid") || combinedLow.includes("interes") || combinedLow.includes("interest") || combinedLow.includes("zins")) categoria = "Dividendos / Inversión";
-          else if (combinedLow.includes("bizum") || combinedLow.includes("reembols") || combinedLow.includes("refund")) categoria = "Bizum / Reembolso";
-          else if (combinedLow.includes("wallapop") || combinedLow.includes("vinted") || combinedLow.includes("kleinanzeigen")) categoria = "Venta Segunda Mano";
-          else categoria = "Otros Ingresos";
-        } else if (tipo === "inversion") {
-          if (combinedLow.includes("saveback")) categoria = "Saveback / Aportación";
-          else if (combinedLow.includes("sparplan") || combinedLow.includes("plan de ahorro") || combinedLow.includes("fidelity") || combinedLow.includes("s&p") || combinedLow.includes("msci")) categoria = "Fondo Indexado (DCA)";
+
+        if (isSavebackRow) {
+          tipo = "saveback";
+          categoria = CATEGORIES_SAVEBACK[0];
+        } else if (isDividendRow) {
+          tipo = "rendimiento";
+          categoria = "Dividendo";
+        } else if (isInterestRow) {
+          tipo = "rendimiento";
+          categoria = "Interés";
+        } else if (signed < 0 && ["savings plan", "sparplan", "plan de ahorro", "trade republic", "etoro", "bitvavo", "myinvestor", "indexa", "degiro", "interactive brokers", "buy ", "compra acci", "fondo index", "fidelity"].some(k => combinedLow.includes(k))) {
+          tipo = "inversion";
+          if (combinedLow.includes("sparplan") || combinedLow.includes("plan de ahorro") || combinedLow.includes("fidelity") || combinedLow.includes("s&p") || combinedLow.includes("msci")) categoria = "Fondo Indexado (DCA)";
           else if (combinedLow.includes("btc") || combinedLow.includes("bitcoin") || combinedLow.includes("bitvavo")) categoria = "Criptomonedas";
           else categoria = "Acciones Spot";
+        } else if (tipo === "ingreso") {
+          if (combinedLow.includes("bizum") || combinedLow.includes("reembols") || combinedLow.includes("refund")) categoria = "Bizum / Reembolso";
+          else if (combinedLow.includes("wallapop") || combinedLow.includes("vinted") || combinedLow.includes("kleinanzeigen")) categoria = "Venta Segunda Mano";
+          else if (combinedLow.includes("bonus") || combinedLow.includes("promo") || combinedLow.includes("cashback")) categoria = "Promos / Bonos";
+          else categoria = "Otros Ingresos";
         } else {
           categoria = categorizeMerchantFastLocal(desc, extra) || "__UNCAT__";
         }
@@ -3671,20 +3821,29 @@
           if (!isNaN(bv)) balTrack.push({ fecha, bal: bv, signed });
         }
 
-        const norm = normalizeTx({
+        // Collapse Trade Republic mirror Saveback lines (+X Saveback & -X Saveback buy same day/amount) into ONE saveback entry
+        if (tipo === "saveback") {
+          const absAmt = Math.round(Math.abs(signed) * 100) / 100;
+          const dupMirror = parsedItems.find(p => p.tipo === "saveback" && p.fecha === fecha && Math.abs(p.importe - absAmt) < 0.02);
+          if (dupMirror) continue;
+        }
+
+        const isCsvSale = signed > 0 && tipo === "ingreso" && /(^|\s)(sell|venta|verkauf|sell trade|trade sell|orden de venta|reembolso fondo|redemption|liquidacion)(\s|$)/i.test(combinedLow);
+        const isCsvSal = signed > 0 && tipo === "ingreso" && /(nomina|salario|salary|gehalt|lohn|payroll|haberes|sueldo)/i.test(combinedLow);
+        const norm = normalizeBatchCandidate({
           id: uid("csv"),
           fecha,
           tipo,
           comercio: desc.slice(0, 80),
-          concepto: extra && extra !== desc ? extra.slice(0, 80) : "Importado CSV",
+          concepto: extra && extra !== desc ? extra.slice(0, 80) : (tipo === "saveback" ? "Saveback reinvertido S&P 500" : "Importado CSV"),
           categoria: categoria === "__UNCAT__" ? "Otros" : categoria,
           importe: Math.abs(signed),
-          nota: "Extracto CSV"
+          nota: "Extracto CSV",
+          _aiSalary: isCsvSal,
+          _aiAssetSale: isCsvSale,
+          _needsAiCat: (categoria === "__UNCAT__")
         });
-        if (norm) {
-          norm._needsAiCat = (categoria === "__UNCAT__");
-          parsedItems.push(norm);
-        }
+        if (norm) parsedItems.push(norm);
       }
 
       // Infer reconciliation balances if CSV included a Balance column
@@ -3761,20 +3920,27 @@ Texto del usuario: "${textCommand || defaultTipo}".
 
 Reglas estrictas:
 1. Cada movimiento bancario visible genera un objeto en "movimientos". Si es un ticket único de compra de varios productos en un mismo comercio, devuelve 1 movimiento por el TOTAL del ticket.
-2. Evalúa "tipo" fila por fila:
-   - "ingreso": entrada de dinero (+), nómina, abono, reembolso, intereses recibidos, dividendo, Saveback/Cashback o transferencia entrante.
-   - "inversion": compra o plan de ahorro (Savings Plan / Sparplan / Compra de acciones/ETF/fondo/cripto/derivados) o envío a bróker de inversión.
+2. Evalúa "tipo" fila por fila (MUY IMPORTANTE distinguir rendimientos y Saveback):
+   - "rendimiento": ÚNICAMENTE dividendos cobrados ("Dividendo") o intereses del saldo en efectivo ("Interés" / Interest / Zinsen). NUNCA los pongas como "ingreso".
+   - "saveback": ÚNICAMENTE el Saveback / Cashback 1% de Trade Republic que se reinvierte automáticamente en el plan de inversión del S&P 500 (no pasa por efectivo). Si el extracto muestra dos filas espejo el mismo día para el mismo Saveback (+X € abono y -X € compra), devuelve UNA SOLA fila de tipo "saveback" por X €.
+   - "ingreso": entrada de dinero (+) que NO sea dividendo, interés ni Saveback (nómina, Bizum recibido, reembolso de comercio, venta segunda mano, transferencia recibida).
+   - "inversion": compra o plan de ahorro (Savings Plan / Sparplan / Compra de acciones/ETF/fondo/cripto/derivados) pagada con tu efectivo propio (NO Saveback).
    - "gasto": pago con tarjeta, recibo, suscripción, Bizum enviado o retirada de consumo.
-3. Marca "esTraspaso": true SOLO si es un traspaso interno evidente entre cuentas propias del titular (ej. recarga/top-up desde tu propia cuenta bancaria a Trade Republic/Revolut, traspaso entre cuentas propias). En el resto pon false.
-4. "importe": número decimal POSITIVO en EUR (sin signo negativo).
+3. Flags de protección antiduplicados (pon true SOLO cuando corresponda claramente; en el resto false):
+   - "esTraspaso": true si es un traspaso interno entre cuentas propias (ej. recarga/top-up desde tu cuenta bancaria a Trade Republic/Revolut).
+   - "esNomina": true si es la nómina o salario mensual fijo del titular (para no duplicarlo con el ingreso fijo base).
+   - "esVentaValor": true si es un abono (+) procedente de la VENTA o liquidación de acciones, ETFs, fondos, criptomonedas o derivados/warrants (Sell / Venta / Verkauf / ISIN sale).
+4. "importe": número decimal POSITIVO en EUR (sin signo negativo). En dividendos e intereses usa el importe neto abonado en cuenta.
 5. "fecha": formato YYYY-MM-DD (si falta año, usa ${today.slice(0,4)}; si dice "Hoy", usa "${today}").
 6. Categoría EXACTA:
    - Si gasto: ${JSON.stringify(CATEGORIES_GASTO)}
    - Si inversion: ${JSON.stringify(CATEGORIES_INVERSION)}
    - Si ingreso: ${JSON.stringify(CATEGORIES_INGRESO)}
+   - Si rendimiento: ${JSON.stringify(CATEGORIES_RENDIMIENTO)}
+   - Si saveback: ${JSON.stringify(CATEGORIES_SAVEBACK)}
 7. Si el documento muestra un resumen con saldo inicial y saldo final del periodo (ej. "Saldo inicial / Balance inicial / Opening balance" y "Saldo final / Closing balance"), devuélvelos como números en "saldoInicial" y "saldoFinal" (si no aparecen, pon null).
 8. Responde ÚNICAMENTE JSON válido:
-{"saldoInicial":null,"saldoFinal":null,"movimientos":[{"tipo":"gasto|inversion|ingreso","comercio":"string","concepto":"string","categoria":"string","importe":0.00,"fecha":"YYYY-MM-DD","esTraspaso":false}]}`;
+{"saldoInicial":null,"saldoFinal":null,"movimientos":[{"tipo":"gasto|inversion|ingreso|rendimiento|saveback","comercio":"string","concepto":"string","categoria":"string","importe":0.00,"fecha":"YYYY-MM-DD","esTraspaso":false,"esNomina":false,"esVentaValor":false}]}`;
     }
 
     async function analyzeMonthlyWithGemini(textCommand, defaultTipo, imgBase64, imgMime, fileObj = null, statusCb = null) {
@@ -3807,11 +3973,8 @@ Reglas estrictas:
               if (typeof parsed?.saldoFinal === "number" && !isNaN(parsed.saldoFinal)) saldoFinal = parsed.saldoFinal;
               const rawList = Array.isArray(parsed?.movimientos) ? parsed.movimientos : (Array.isArray(parsed) ? parsed : []);
               rawList.forEach(obj => {
-                const norm = normalizeTx({ ...obj, id: uid("pdf"), nota: "Extracto PDF" });
-                if (norm) {
-                  norm._aiTransfer = Boolean(obj.esTraspaso);
-                  allItems.push(norm);
-                }
+                const norm = normalizeBatchCandidate({ ...obj, id: uid("pdf"), nota: "Extracto PDF" });
+                if (norm) allItems.push(norm);
               });
             }
             return {
@@ -3833,11 +3996,9 @@ Reglas estrictas:
       const rawList = Array.isArray(parsed)
         ? parsed
         : (Array.isArray(parsed?.movimientos) ? parsed.movimientos : (parsed && parsed.importe ? [parsed] : []));
-      const items = rawList.map(obj => {
-        const norm = normalizeTx({ ...obj, id: uid(isPdf ? "pdf" : "tx"), nota: isPdf ? "Extracto PDF" : (imgBase64 ? "Captura IA" : "Texto IA") });
-        if (norm) norm._aiTransfer = Boolean(obj.esTraspaso);
-        return norm;
-      }).filter(Boolean);
+      const items = rawList.map(obj =>
+        normalizeBatchCandidate({ ...obj, id: uid(isPdf ? "pdf" : "tx"), nota: isPdf ? "Extracto PDF" : (imgBase64 ? "Captura IA" : "Texto IA") })
+      ).filter(Boolean);
 
       return {
         items,
@@ -3875,8 +4036,9 @@ Reglas:
 3. Categoría obligatoria: "Fondo Indexado" | "Acciones Spot" | "Derivados" | "Criptomonedas".
 4. Incluye "ticker" (usa el ISIN si es un fondo/ETF o el ticker bursátil si es acción/cripto) y "quoteSymbol" si lo conoces (ej. "NYSE:MCD", "NASDAQ:AAPL", "AMS:ASML", "CURRENCY:BTCEUR"; en derivados "").
 5. Incluye "fecha" (YYYY-MM-DD) exacta del documento.
-6. Responde ÚNICAMENTE JSON válido:
-{"operaciones":[{"modo":"replace|add_buy|sell|dividend","matchId":"id o null","nombre":"string","ticker":"string","isin":"string opcional","quoteSymbol":"string","broker":"string","categoria":"Fondo Indexado|Acciones Spot|Derivados|Criptomonedas","cantidad":null,"coste":null,"valorActual":null,"importeCompra":null,"importeVenta":null,"fecha":"YYYY-MM-DD o null","nota":"string opcional"}]}`;
+6. Si el documento indica expresamente que es una reinversión automática de **Saveback / Cashback** (dinero promocional que no sale del efectivo del usuario), pon `"esSaveback": true`; en compras normales con dinero propio pon `"esSaveback": false`.
+7. Responde ÚNICAMENTE JSON válido:
+{"operaciones":[{"modo":"replace|add_buy|sell|dividend","esSaveback":false,"matchId":"id o null","nombre":"string","ticker":"string","isin":"string opcional","quoteSymbol":"string","broker":"string","categoria":"Fondo Indexado|Acciones Spot|Derivados|Criptomonedas","cantidad":null,"coste":null,"valorActual":null,"importeCompra":null,"importeVenta":null,"fecha":"YYYY-MM-DD o null","nota":"string opcional"}]}`;
 
       return await callGeminiJson(prompt, isCsv ? null : imgBase64, isCsv ? null : imgMime, {
         escalate: Boolean(isPdf || isCsv),
@@ -3978,7 +4140,7 @@ Reglas:
 
         if (!items.length) throw new Error("No se pudo extraer ningún movimiento válido. Revisa el archivo o usa + Nuevo.");
 
-        const forceBatchReview = Boolean(pendingFileObj && (pendingFileObj.kind === "pdf" || pendingFileObj.kind === "csv"));
+        const forceBatchReview = Boolean((pendingFileObj && (pendingFileObj.kind === "pdf" || pendingFileObj.kind === "csv")) || items.some(x => x.tipo === "rendimiento" || x.tipo === "saveback"));
         input.value = "";
         clearPendingImage();
 
@@ -4126,19 +4288,34 @@ Reglas:
         let soldCount = 0;
         let divCount = 0;
         let syncedMonthlyCount = 0;
+        let skippedDupCount = 0;
+
+        portfolio.savebackLog = Array.isArray(portfolio.savebackLog) ? portfolio.savebackLog : [];
+        portfolio.orderLog = Array.isArray(portfolio.orderLog) ? portfolio.orderLog : [];
 
         ops.forEach(op => {
           const modo = String(op.modo || "replace").toLowerCase();
+          const opFecha = (op.fecha && /^\d{4}-\d{2}-\d{2}$/.test(String(op.fecha).slice(0, 10))) ? String(op.fecha).slice(0, 10) : getTodayISO();
+          const opMs = parseIsoDayMs(opFecha);
+
           if (modo === "dividend") {
             const divAmt = Math.round((Number(op.importeVenta ?? op.valorActual ?? op.coste) || 0) * 100) / 100;
             if (divAmt > 0) {
+              const dupDiv = (portfolio.realized || []).some(r =>
+                (r.tipo === "Dividendo" || r.tipo === "Interés") &&
+                Math.abs((Number(r.importe) || 0) - divAmt) < 0.02 &&
+                !isNaN(opMs) && !isNaN(parseIsoDayMs(r.fecha)) &&
+                Math.abs(parseIsoDayMs(r.fecha) - opMs) <= 2 * 86400000
+              );
+              if (dupDiv) { skippedDupCount++; return; }
               portfolio.realized.unshift({
                 id: uid("real"),
-                fecha: op.fecha || getTodayISO(),
+                fecha: opFecha,
                 nombre: op.nombre || (op.ticker ? `Dividendo ${op.ticker}` : "Dividendo"),
                 tipo: "Dividendo",
                 importe: divAmt,
                 cashFlow: divAmt,
+                retPct: 19,
                 addToCash: true,
                 creado_en: new Date().toISOString()
               });
@@ -4165,13 +4342,13 @@ Reglas:
             const proceeds = Math.round((Number(op.importeVenta ?? op.valorActual) || 0) * 100) / 100;
             if (existing && proceeds >= 0) {
               const qtySold = (op.cantidad !== null && Number(op.cantidad) > 0) ? Number(op.cantidad) : existing.cantidad;
-              executePositionSale(existing, qtySold, proceeds, op.fecha || getTodayISO(), null, "", true);
+              executePositionSale(existing, qtySold, proceeds, opFecha, null, "", true);
               soldCount++;
             } else if (proceeds > 0) {
               const pnlEst = Math.round((proceeds - (Number(op.coste) || 0)) * 100) / 100;
               portfolio.realized.unshift({
                 id: uid("real"),
-                fecha: op.fecha || getTodayISO(),
+                fecha: opFecha,
                 nombre: op.nombre || op.ticker || "Venta",
                 tipo: "Venta cerrada",
                 importe: pnlEst,
@@ -4184,15 +4361,59 @@ Reglas:
             return;
           }
 
+          const isSb = Boolean(op.esSaveback || String(op.nota || "").toLowerCase().includes("saveback") || String(rawText || "").toLowerCase().includes("saveback"));
+          const buyAmtCheck = Math.round((Number(op.importeCompra ?? op.coste) || 0) * 100) / 100;
+
+          if (modo === "add_buy" && buyAmtCheck > 0) {
+            if (isSb) {
+              const dupSb = portfolio.savebackLog.some(sb =>
+                Math.abs((Number(sb.importe) || 0) - buyAmtCheck) < 0.02 &&
+                !isNaN(opMs) && !isNaN(parseIsoDayMs(sb.fecha)) &&
+                Math.abs(parseIsoDayMs(sb.fecha) - opMs) <= 3 * 86400000
+              );
+              if (dupSb) { skippedDupCount++; return; }
+            } else {
+              const keyTk = String(op.ticker || op.isin || op.nombre || "").trim().toLowerCase();
+              const dupOrd = portfolio.orderLog.some(o =>
+                Math.abs((Number(o.importe) || 0) - buyAmtCheck) < 0.50 &&
+                !isNaN(opMs) && !isNaN(parseIsoDayMs(o.fecha)) &&
+                Math.abs(parseIsoDayMs(o.fecha) - opMs) <= 2 * 86400000 &&
+                (!keyTk || !o.key || o.key === keyTk || o.key.includes(keyTk) || keyTk.includes(o.key))
+              );
+              if (dupOrd) { skippedDupCount++; return; }
+            }
+          }
+
           if (existing) {
             if (modo === "add_buy" && Number(op.importeCompra) > 0) {
-              const inc = Number(op.importeCompra);
-              existing.coste = Math.round((existing.coste + inc) * 100) / 100;
-              existing.valorActual = Math.round((existing.valorActual + inc) * 100) / 100;
-              if (Number(op.cantidad) > 0) existing.cantidad = Number((Number(existing.cantidad) + Number(op.cantidad)).toFixed(8));
-              if (op.fecha) existing.nota = `Última compra ${fmtDateEs(op.fecha)}${existing.nota ? " · " + existing.nota : ""}`.slice(0, 110);
-              if (syncPortfolioBuyToMonthly(existing.nombre, existing.categoria, inc, op.fecha, existing.broker)) {
-                syncedMonthlyCount++;
+              const inc = Math.round(Number(op.importeCompra) * 100) / 100;
+              const qtyIn = Number(op.cantidad) > 0 ? Number(op.cantidad) : 0;
+              const cutoff = getPortfolioCutoffDate();
+              const isPreCutoff = Boolean(cutoff && opFecha <= cutoff);
+              if (isSb) {
+                if (!isPreCutoff) {
+                  existing.coste = Math.round((existing.coste + inc) * 100) / 100;
+                  existing.valorActual = Math.round((existing.valorActual + inc) * 100) / 100;
+                  if (qtyIn > 0) existing.cantidad = Number((Number(existing.cantidad) + qtyIn).toFixed(8));
+                  existing.nota = `Saveback +${fmtEur(inc)} (${fmtDateEs(opFecha)})${existing.nota ? " · " + existing.nota : ""}`.slice(0, 110);
+                }
+                portfolio.savebackLog.unshift({
+                  id: uid("sb"), fecha: opFecha, importe: inc, targetId: existing.id,
+                  qtyAdded: isPreCutoff ? 0 : qtyIn, qtyEstimated: false,
+                  beforeCutoff: isPreCutoff, retPct: 19, nota: "Saveback PDF"
+                });
+              } else {
+                existing.coste = Math.round((existing.coste + inc) * 100) / 100;
+                existing.valorActual = Math.round((existing.valorActual + inc) * 100) / 100;
+                if (qtyIn > 0) existing.cantidad = Number((Number(existing.cantidad) + qtyIn).toFixed(8));
+                existing.nota = `Última compra ${fmtDateEs(opFecha)}${existing.nota ? " · " + existing.nota : ""}`.slice(0, 110);
+                portfolio.orderLog.unshift({
+                  id: uid("ord"), fecha: opFecha, key: String(existing.ticker || existing.nombre).toLowerCase(),
+                  importe: inc, cantidad: qtyIn
+                });
+                if (syncPortfolioBuyToMonthly(existing.nombre, existing.categoria, inc, opFecha, existing.broker)) {
+                  syncedMonthlyCount++;
+                }
               }
             } else {
               if (op.valorActual !== null && Number(op.valorActual) >= 0) existing.valorActual = Math.round(Number(op.valorActual) * 100) / 100;
@@ -4200,7 +4421,7 @@ Reglas:
               if (op.cantidad !== null && Number(op.cantidad) > 0) existing.cantidad = Number(op.cantidad);
             }
             if (!existing.quoteSymbol && op.quoteSymbol) existing.quoteSymbol = String(op.quoteSymbol).trim();
-            if (!existing.fechaCompra && op.fecha && /^\d{4}-\d{2}-\d{2}$/.test(String(op.fecha))) existing.fechaCompra = String(op.fecha).slice(0, 10);
+            if (!existing.fechaCompra && opFecha) existing.fechaCompra = opFecha;
             updatedCount++;
           } else {
             const buyCost = op.coste ?? op.importeCompra ?? op.valorActual ?? 0;
@@ -4214,15 +4435,27 @@ Reglas:
               cantidad: op.cantidad || 1,
               coste: buyCost,
               valorActual: op.valorActual ?? op.importeCompra ?? op.coste ?? 0,
-              fechaCompra: (op.fecha && /^\d{4}-\d{2}-\d{2}$/.test(String(op.fecha))) ? String(op.fecha).slice(0, 10) : getTodayISO(),
-              nota: op.nota || (op.fecha ? `Compra ${fmtDateEs(op.fecha)}` : (isDoc ? "Importado PDF/CSV" : "Añadido por captura IA"))
+              fechaCompra: opFecha,
+              nota: op.nota || (isSb ? `Saveback ${fmtDateEs(opFecha)}` : (opFecha ? `Compra ${fmtDateEs(opFecha)}` : (isDoc ? "Importado PDF/CSV" : "Añadido por captura IA")))
             });
             if (np && (np.coste > 0 || np.valorActual > 0)) {
               portfolio.positions.push(np);
               addedCount++;
               if (modo === "add_buy" && Number(op.importeCompra ?? buyCost) > 0) {
-                if (syncPortfolioBuyToMonthly(np.nombre, np.categoria, Number(op.importeCompra ?? buyCost), np.fechaCompra, np.broker)) {
-                  syncedMonthlyCount++;
+                const inc = Math.round(Number(op.importeCompra ?? buyCost) * 100) / 100;
+                if (isSb) {
+                  portfolio.savebackLog.unshift({
+                    id: uid("sb"), fecha: opFecha, importe: inc, targetId: np.id,
+                    qtyAdded: np.cantidad, qtyEstimated: false, beforeCutoff: false, retPct: 19, nota: "Saveback PDF"
+                  });
+                } else {
+                  portfolio.orderLog.unshift({
+                    id: uid("ord"), fecha: opFecha, key: String(np.ticker || np.nombre).toLowerCase(),
+                    importe: inc, cantidad: np.cantidad
+                  });
+                  if (syncPortfolioBuyToMonthly(np.nombre, np.categoria, inc, np.fechaCompra, np.broker)) {
+                    syncedMonthlyCount++;
+                  }
                 }
               }
             }
@@ -4243,6 +4476,7 @@ Reglas:
         if (soldCount) summaryParts.push(`<strong>${soldCount}</strong> vendidas (+ efectivo)`);
         if (divCount) summaryParts.push(`<strong>${divCount}</strong> dividendos (+ efectivo)`);
         if (syncedMonthlyCount) summaryParts.push(`<strong>${syncedMonthlyCount}</strong> anotadas en Control Mensual [En cartera]`);
+        if (skippedDupCount) summaryParts.push(`<span class="warn"><strong>${skippedDupCount}</strong> duplicados omitidos</span>`);
         showPortToast(`Cartera actualizada: ${summaryParts.join(", ") || "sin cambios"}.`, "ok");
       } catch (err) {
         showPortToast(err.message, "err");
@@ -6583,6 +6817,10 @@ Reglas:
         const y = parseInt(String(r.fecha || "").slice(0, 4), 10);
         if (y >= 2020 && y <= 2100) yearsSet.add(y);
       });
+      (portfolio.savebackLog || []).forEach(s => {
+        const y = parseInt(String(s.fecha || "").slice(0, 4), 10);
+        if (y >= 2020 && y <= 2100) yearsSet.add(y);
+      });
       const years = Array.from(yearsSet).sort((a, b) => b - a);
       if (!years.includes(fiscalYear)) fiscalYear = years[0];
 
@@ -6593,30 +6831,60 @@ Reglas:
       const yrStr = String(fiscalYear);
       const inYr = (P.realizedList || []).filter(r => String(r.fecha || "").startsWith(yrStr));
       const gpp = Math.round(inYr.filter(r => r.tipo === "Venta cerrada" || r.tipo === "Venta parcial").reduce((s, r) => s + (Number(r.importe) || 0), 0) * 100) / 100;
-      const divs = Math.round(inYr.filter(r => r.tipo === "Dividendo").reduce((s, r) => s + (Number(r.importe) || 0), 0) * 100) / 100;
-      const ints = Math.round(inYr.filter(r => r.tipo === "Interés").reduce((s, r) => s + (Number(r.importe) || 0), 0) * 100) / 100;
-      const rcm = Math.round((divs + ints) * 100) / 100;
-      const cb = Math.round(inYr.filter(r => r.tipo === "Cashback").reduce((s, r) => s + (Number(r.importe) || 0), 0) * 100) / 100;
+      const divItems = inYr.filter(r => r.tipo === "Dividendo");
+      const intItems = inYr.filter(r => r.tipo === "Interés");
+      const cbItems  = inYr.filter(r => r.tipo === "Cashback");
+      const sbItems  = (portfolio.savebackLog || []).filter(s => String(s.fecha || "").startsWith(yrStr));
+
+      const divs = Math.round(divItems.reduce((s, r) => s + (Number(r.importe) || 0), 0) * 100) / 100;
+      const ints = Math.round(intItems.reduce((s, r) => s + (Number(r.importe) || 0), 0) * 100) / 100;
+      const cbLegacy = Math.round(cbItems.reduce((s, r) => s + (Number(r.importe) || 0), 0) * 100) / 100;
+      const sbLogYr = Math.round(sbItems.reduce((sum, s) => sum + (Number(s.importe) || 0), 0) * 100) / 100;
+      const sbTotal = Math.round((sbLogYr + cbLegacy) * 100) / 100;
+
+      // Cálculo partida a partida según la retención en origen (19% ES/TR por defecto, 15% EE.UU. o 0% bruto)
+      const calcGrossAndWithheld = (netAmt, retPctRaw) => {
+        const net = Number(netAmt) || 0;
+        if (net <= 0) return { gross: net, withheld: 0 };
+        const pct = (typeof retPctRaw === "number" && !isNaN(retPctRaw) && retPctRaw >= 0 && retPctRaw < 99) ? retPctRaw : 19;
+        const rate = pct / 100;
+        const gross = rate > 0 ? net / (1 - rate) : net;
+        return { gross, withheld: gross - net };
+      };
+      let rcmGrossAcc = 0, retAcc = 0;
+      divItems.concat(intItems, cbItems).forEach(r => {
+        const res = calcGrossAndWithheld(r.importe, r.retPct);
+        rcmGrossAcc += res.gross; retAcc += res.withheld;
+      });
+      sbItems.forEach(s => {
+        const res = calcGrossAndWithheld(s.importe, s.retPct);
+        rcmGrossAcc += res.gross; retAcc += res.withheld;
+      });
+
+      const rcmNeto = Math.round((divs + ints + sbTotal) * 100) / 100;
+      const rcmBruto = Math.round(rcmGrossAcc * 100) / 100;
+      const ret19Rcm = Math.round(retAcc * 100) / 100;
 
       let comp = 0, base = 0, pend4 = 0, compDir = "";
-      if (gpp >= 0 && rcm >= 0) {
-        base = Math.round((gpp + rcm) * 100) / 100;
-      } else if (gpp < 0 && rcm > 0) {
-        comp = Math.round(Math.min(Math.abs(gpp), rcm * 0.25) * 100) / 100;
-        base = Math.round((rcm - comp) * 100) / 100;
+      if (gpp >= 0 && rcmBruto >= 0) {
+        base = Math.round((gpp + rcmBruto) * 100) / 100;
+      } else if (gpp < 0 && rcmBruto > 0) {
+        comp = Math.round(Math.min(Math.abs(gpp), rcmBruto * 0.25) * 100) / 100;
+        base = Math.round((rcmBruto - comp) * 100) / 100;
         pend4 = Math.round((Math.abs(gpp) - comp) * 100) / 100;
-        compDir = "Pérdidas patrimoniales compensan hasta el 25% de RCM";
-      } else if (gpp > 0 && rcm < 0) {
-        comp = Math.round(Math.min(Math.abs(rcm), gpp * 0.25) * 100) / 100;
+        compDir = "Pérdidas patrimoniales compensan hasta el 25% de RCM bruto (incl. Saveback)";
+      } else if (gpp > 0 && rcmBruto < 0) {
+        comp = Math.round(Math.min(Math.abs(rcmBruto), gpp * 0.25) * 100) / 100;
         base = Math.round((gpp - comp) * 100) / 100;
-        pend4 = Math.round((Math.abs(rcm) - comp) * 100) / 100;
+        pend4 = Math.round((Math.abs(rcmBruto) - comp) * 100) / 100;
         compDir = "RCM negativo compensa hasta el 25% de GPP";
       } else {
         base = 0;
-        pend4 = Math.round((Math.abs(gpp) + Math.abs(rcm)) * 100) / 100;
+        pend4 = Math.round((Math.abs(gpp) + Math.abs(rcmBruto)) * 100) / 100;
       }
 
       const taxObj = calcSpainSavingsTax(base);
+      const cuotaPendiente = Math.round((taxObj.tax - ret19Rcm) * 100) / 100;
       const effRate = base > 0 ? (taxObj.tax / base) * 100 : 0;
 
       const openLosses = P.positions.filter(p => p.pnl < -1).reduce((s, p) => s + Math.abs(p.pnl), 0);
@@ -6631,6 +6899,19 @@ Reglas:
         }
       }
 
+      const cuotaLabel = cuotaPendiente < -0.01 ? "A devolver en Renta" : "Pendiente en Renta";
+      const cuotaCls = cuotaPendiente <= 0.01 ? "pos" : "warn";
+      const cuotaSub = ret19Rcm > 0
+        ? `Cuota total ${fmtEur(taxObj.tax)} − ret. origen (${fmtEur(ret19Rcm)})`
+        : (base > 0 ? `Tipo efectivo ${fmtPct(effRate)}` : (pend4 > 0 ? `Saldo a compensar 4 años: ${fmtEur(pend4)}` : "Cuota 0,00 €"));
+
+      const rcmSubParts = [
+        `Div. <span class="sensitive">${fmtEur(divs)}</span>`,
+        `Int. <span class="sensitive">${fmtEur(ints)}</span>`
+      ];
+      if (sbTotal > 0) rcmSubParts.push(`Saveback <span class="sensitive">${fmtEur(sbTotal)}</span>`);
+      rcmSubParts.push("19% retenido");
+
       document.getElementById("fiscalPanelBody").innerHTML = `
         <div class="pro-metric-grid">
           <div class="pro-metric">
@@ -6639,22 +6920,22 @@ Reglas:
             <div class="pro-metric-sub">Ventas cerradas y vencimientos</div>
           </div>
           <div class="pro-metric">
-            <div class="pro-metric-label">Capital Mobiliario (RCM)</div>
-            <div class="pro-metric-val ${rcm >= 0 ? 'pos' : 'neg'} sensitive">${fmtEur(rcm, true)}</div>
-            <div class="pro-metric-sub">Div. <span class="sensitive">${fmtEur(divs)}</span> · Int. <span class="sensitive">${fmtEur(ints)}</span></div>
+            <div class="pro-metric-label">Capital Mobiliario (RCM neto)</div>
+            <div class="pro-metric-val ${rcmNeto >= 0 ? 'pos' : 'neg'} sensitive">${fmtEur(rcmNeto, true)}</div>
+            <div class="pro-metric-sub">${rcmSubParts.join(" · ")}</div>
           </div>
           <div class="pro-metric">
             <div class="pro-metric-label">Base Imponible Ahorro</div>
             <div class="pro-metric-val sensitive">${fmtEur(base)}</div>
-            <div class="pro-metric-sub">${comp > 0 ? `Compensado 25%: −${fmtEur(comp)}` : "Sin compensación cruzada"}</div>
+            <div class="pro-metric-sub">${comp > 0 ? `Compensado 25%: −${fmtEur(comp)}` : (ret19Rcm > 0 ? `Incl. RCM bruto est. ${fmtEur(rcmBruto)}` : "Sin compensación cruzada")}</div>
           </div>
           <div class="pro-metric">
-            <div class="pro-metric-label">Cuota IRPF Estimada</div>
-            <div class="pro-metric-val ${taxObj.tax > 0 ? 'warn' : 'pos'} sensitive">${fmtEur(taxObj.tax)}</div>
-            <div class="pro-metric-sub">${base > 0 ? `Tipo efectivo ${fmtPct(effRate)}` : (pend4 > 0 ? `Saldo a compensar 4 años: ${fmtEur(pend4)}` : "Cuota 0,00 €")}</div>
+            <div class="pro-metric-label">${cuotaLabel}</div>
+            <div class="pro-metric-val ${cuotaCls} sensitive">${fmtEur(cuotaPendiente, cuotaPendiente < -0.01)}</div>
+            <div class="pro-metric-sub">${cuotaSub}</div>
           </div>
         </div>
-        ${cb > 0 ? `<div class="card-note" style="font-size:11.5px; margin-top:4px;">Nota: Cashback / Saveback en ${fiscalYear} (<strong class="mono sensitive">${fmtEur(cb)}</strong>) queda fuera del cálculo estándar de la Base del Ahorro.</div>` : ""}
+        ${sbTotal > 0 ? `<div class="card-note" style="font-size:11.5px; margin-top:4px;">Saveback reinvertido en S&amp;P 500 (${fiscalYear}): <strong class="mono sensitive">${fmtEur(sbTotal)}</strong> netos (ya con 19% retenido) · sumados al coste de adquisición de tu fondo sin pasar por efectivo.</div>` : ""}
         ${tlhHtml}
       `;
 
@@ -6666,7 +6947,7 @@ Reglas:
             : `<tr><td colspan="4" style="text-align:center; color:var(--text-3);">Base imponible 0,00 € en ${fiscalYear}${pend4 > 0 ? ` · Pérdidas pendientes 4 años: ${fmtEur(pend4)}` : ""}</td></tr>`
           }</tbody>
         </table>
-        <div class="card-note" style="margin-top:8px; font-size:11px;">${compDir ? compDir + ". " : ""}Cálculo orientativo según escala estatal+autonómica IRPF España 2025/2026 (19%–30%), sin considerar retenciones ya practicadas en origen ni la regla antiaplicación de 2 meses.</div>
+        <div class="card-note" style="margin-top:8px; font-size:11px;">${compDir ? compDir + ". " : ""}Cálculo orientativo IRPF España 2025/2026 (19%–30%). Incluye dividendos, intereses y Saveback reinvertido descontando la retención del 19% ya practicada en origen (bruto est. = neto / 0,81), lo que además amplía el techo del 25% compensable con pérdidas patrimoniales.</div>
       `;
     }
 
@@ -6975,45 +7256,100 @@ Reglas:
     }
 
     function renderRealizedTable(P) {
-      syncRealizedCollapseUI(P.realizedList.length);
+      const sbList = Array.isArray(portfolio.savebackLog) ? portfolio.savebackLog : [];
+      const sbTotalAll = Math.round(sbList.reduce((s, x) => s + (Number(x.importe) || 0), 0) * 100) / 100;
+      syncRealizedCollapseUI(P.realizedList.length + sbList.length);
       const parts = [
         `Ventas <span class="sensitive">${fmtEur(P.closedTradesTotal, true)}</span>`,
         `Div. <span class="sensitive">${fmtEur(P.dividendsTotal, true)}</span>`
       ];
       if (Math.abs(P.interestTotal) > 0.001) parts.push(`Int. <span class="sensitive">${fmtEur(P.interestTotal, true)}</span>`);
       if (Math.abs(P.cashbackTotal) > 0.001) parts.push(`Cashback <span class="sensitive">${fmtEur(P.cashbackTotal, true)}</span>`);
+      if (sbTotalAll > 0) parts.push(`Saveback S&amp;P <span class="sensitive">${fmtEur(sbTotalAll)}</span>`);
 
       document.getElementById("realizedTotalLabel").innerHTML =
-        `Total acumulado: <strong class="${P.realizedTotal >= 0 ? 'pos' : 'neg'} sensitive">${fmtEur(P.realizedTotal, true)}</strong> (${parts.join(" · ")})`;
+        `Total realizado: <strong class="${P.realizedTotal >= 0 ? 'pos' : 'neg'} sensitive">${fmtEur(P.realizedTotal, true)}</strong> (${parts.join(" · ")})`;
 
       const tbody = document.getElementById("realizedTableBody");
-      const list = [...P.realizedList]
-        .filter(r => {
-          if (realizedFilter === "all") return true;
-          if (realizedFilter === "ventas") return r.tipo === "Venta cerrada" || r.tipo === "Venta parcial";
-          return r.tipo === realizedFilter;
-        })
-        .sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
+      const realRows = [...P.realizedList].map(r => ({ ...r, _src: "realized" }));
+      const sbRows = sbList.map(sb => ({
+        id: sb.id,
+        fecha: sb.fecha,
+        nombre: sb.nota || "Saveback reinvertido S&P 500",
+        tipo: "Saveback",
+        importe: Number(sb.importe) || 0,
+        qtyAdded: Number(sb.qtyAdded) || 0,
+        qtyEstimated: Boolean(sb.qtyEstimated),
+        beforeCutoff: Boolean(sb.beforeCutoff),
+        retPct: typeof sb.retPct === "number" ? sb.retPct : 19,
+        _src: "saveback"
+      }));
 
-      if (!list.length) {
+      let combined = [];
+      if (realizedFilter === "saveback") {
+        combined = sbRows;
+      } else if (realizedFilter === "all") {
+        combined = realRows.concat(sbRows);
+      } else if (realizedFilter === "ventas") {
+        combined = realRows.filter(r => r.tipo === "Venta cerrada" || r.tipo === "Venta parcial");
+      } else {
+        combined = realRows.filter(r => r.tipo === realizedFilter);
+      }
+      combined.sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
+
+      if (!combined.length) {
         tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-3); padding:24px;">Sin registros en esta categoría.</td></tr>`;
         return;
       }
-      tbody.innerHTML = list.map(r => {
+      tbody.innerHTML = combined.map(r => {
         const imp = Number(r.importe) || 0;
+        if (r._src === "saveback") {
+          const qtyNote = r.beforeCutoff
+            ? `<span class="badge badge-gasto" data-tip="Anterior o igual al corte base: solo cuenta en IRPF, no sumado de nuevo al fondo.">pre-corte</span>`
+            : (r.qtyAdded > 0 ? `<span class="badge badge-inv" data-tip="${r.qtyEstimated ? 'Títulos estimados al precio del momento; puedes ajustarlos editando tu fondo.' : 'Títulos exactos del PDF.'}">+${fmtQty(r.qtyAdded)} tít.${r.qtyEstimated ? " est." : ""}</span>` : "");
+          return `<tr>
+            <td class="mono" style="color:var(--text-2); white-space:nowrap;">${escapeHtml(r.fecha)}</td>
+            <td style="font-weight:500;">${escapeHtml(r.nombre)}</td>
+            <td><span class="badge badge-fixed">Saveback → S&amp;P 500</span> ${qtyNote}</td>
+            <td class="amt-cell pos sensitive">${fmtEur(imp)}</td>
+            <td style="text-align:right;"><button class="icon-btn del" onclick="deleteSaveback('${r.id}')">Borrar</button></td>
+          </tr>`;
+        }
         const cashTag = r.addToCash ? ` <span class="badge badge-extra" data-tip="Cobro sumado al efectivo disponible: ${fmtEur(r.cashFlow ?? imp)}">+ caja</span>` : "";
+        const retTag = (r.tipo === "Dividendo" || r.tipo === "Interés") && typeof r.retPct === "number" && r.retPct !== 19
+          ? ` <span class="badge badge-gasto" data-tip="Retención configurada en origen para IRPF">ret. ${r.retPct}%</span>`
+          : "";
         let badgeCls = "badge-gasto";
         if (r.tipo === "Dividendo" || r.tipo === "Interés") badgeCls = "badge-fixed";
         else if (r.tipo === "Cashback") badgeCls = "badge-extra";
         return `<tr>
           <td class="mono" style="color:var(--text-2); white-space:nowrap;">${escapeHtml(r.fecha)}</td>
           <td style="font-weight:500;">${escapeHtml(r.nombre)}</td>
-          <td><span class="badge ${badgeCls}">${escapeHtml(r.tipo)}</span>${cashTag}</td>
+          <td><span class="badge ${badgeCls}">${escapeHtml(r.tipo)}</span>${cashTag}${retTag}</td>
           <td class="amt-cell ${imp >= 0 ? 'pos' : 'neg'} sensitive">${fmtEur(imp, true)}</td>
           <td style="text-align:right;"><button class="icon-btn del" onclick="deleteRealized('${r.id}')">Borrar</button></td>
         </tr>`;
       }).join("");
     }
+
+    window.deleteSaveback = function(id) {
+      const sb = (portfolio.savebackLog || []).find(x => x.id === id);
+      if (!sb) return;
+      if (!confirm(`¿Eliminar este Saveback de ${fmtEur(sb.importe)} (${fmtDateEs(sb.fecha)})?`)) return;
+      if (!sb.beforeCutoff && sb.importe > 0) {
+        const target = (sb.targetId ? portfolio.positions.find(p => p.id === sb.targetId) : null) || findSavebackTargetPosition();
+        if (target && confirm(`¿Restar también ${fmtEur(sb.importe)} de coste/valor${sb.qtyAdded > 0 ? ` y ${fmtQty(sb.qtyAdded)} títulos` : ""} en "${target.nombre}"?`)) {
+          target.coste = Math.max(0, Math.round((target.coste - sb.importe) * 100) / 100);
+          target.valorActual = Math.max(0, Math.round((target.valorActual - sb.importe) * 100) / 100);
+          if (sb.qtyAdded > 0) target.cantidad = Math.max(0, Number((target.cantidad - sb.qtyAdded).toFixed(8)));
+        }
+      }
+      portfolio.savebackLog = (portfolio.savebackLog || []).filter(x => x.id !== id);
+      recordPortfolioSnapshot(false);
+      savePortfolioLocal();
+      renderAll();
+      pushPortfolioToSheets();
+    };
 
     function renderPortAnalystBox(P, M) {
       if (!P.positions.length) {
@@ -7207,6 +7543,7 @@ Reglas:
       document.getElementById("sellModeRow").style.display = "block";
       document.getElementById("closeCalcWrap").style.display = "block";
       document.getElementById("manualCashField").style.display = "none";
+      document.getElementById("realRetPctWrap").style.display = "none";
       document.getElementById("realAddToCash").checked = true;
       document.getElementById("sellPosSummaryHint").textContent = `Posición actual: ${fmtQty(p.cantidad)} títulos · Coste ${fmtEur(p.coste)} · Valor ${fmtEur(p.valorActual)}`;
       document.getElementById("realSubmitBtn").textContent = "Registrar venta";
@@ -7223,6 +7560,8 @@ Reglas:
       document.getElementById("sellModeRow").style.display = "none";
       document.getElementById("closeCalcWrap").style.display = "none";
       document.getElementById("manualCashField").style.display = "block";
+      document.getElementById("realRetPctWrap").style.display = "block";
+      document.getElementById("realRetPct").value = "19";
       document.getElementById("realImporte").value = "";
       document.getElementById("realManualCash").value = "";
       document.getElementById("realAddToCash").checked = true;
@@ -7350,28 +7689,183 @@ Reglas:
       return kws.some(k => txt.includes(k));
     }
 
-    function classifyBatchItemsDeterministic(items) {
-      // Mutable pool of existing transactions for accurate occurrence counting (e.g. 2 coffees same day)
-      const usedExistingIds = new Set();
+    function isLikelyBaseSalary(item) {
+      const sal = Math.max(0, Number(config.salary) || 0);
+      if (!(sal > 0) || item.tipo !== "ingreso") return false;
+      const amt = Number(item.importe) || 0;
+      const txt = (String(item.comercio || "") + " " + String(item.concepto || "")).toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      if (/(bizum|reembolso|refund|wallapop|vinted|divid|interes|traspaso|top.?up)/i.test(txt)) return false;
+      const hasPayKw = /(nomina|salario|salary|gehalt|lohn|payroll|haberes|sueldo|retribucion)/i.test(txt);
+      if (item._aiSalary && Math.abs(amt - sal) / sal <= 0.35) return true;
+      if (hasPayKw && Math.abs(amt - sal) / sal <= 0.35) return true;
+      if (Math.abs(amt - sal) / sal <= 0.03) return true;
+      return false;
+    }
 
-      return items.map(it => {
+    function isLikelyAssetSale(item) {
+      if (item._aiAssetSale) return true;
+      if (item.tipo !== "ingreso") return false;
+      const txt = (String(item.comercio || "") + " " + String(item.concepto || "")).toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      if (/(wallapop|vinted|kleinanzeigen|segunda mano|milanuncios)/i.test(txt)) return false;
+      return /(^|\s)(sell|sell trade|trade sell|sell order|venta de |orden de venta|verkauf|redemption|reembolso fondo|liquidacion)(\s|$)/i.test(txt);
+    }
+
+    function findSavebackTargetPosition() {
+      const list = portfolio.positions || [];
+      return list.find(p => p.categoria === "Fondo Indexado" && (String(p.nombre || "").toLowerCase().includes("s&p") || String(p.ticker || "").toUpperCase() === "IE00BYX5MX67"))
+        || list.find(p => p.categoria === "Fondo Indexado")
+        || null;
+    }
+
+    function applySavebackToPortfolio(fechaIso, importeEur, labelNota = "Saveback", exactQty = null) {
+      const amt = Math.round((Number(importeEur) || 0) * 100) / 100;
+      if (!(amt > 0)) return null;
+      const fecha = (fechaIso && /^\d{4}-\d{2}-\d{2}$/.test(String(fechaIso).slice(0, 10))) ? String(fechaIso).slice(0, 10) : getTodayISO();
+      const cutoff = getPortfolioCutoffDate();
+      const isPreCutoff = Boolean(cutoff && fecha <= cutoff);
+
+      let target = findSavebackTargetPosition();
+      let qtyAdded = 0;
+      let qtyEstimated = false;
+
+      if (!isPreCutoff) {
+        if (target) {
+          const prevVal = Number(target.valorActual) || 0;
+          const prevQty = Number(target.cantidad) || 0;
+          if (exactQty !== null && Number(exactQty) > 0) {
+            qtyAdded = Number(Number(exactQty).toFixed(8));
+            target.cantidad = Number((prevQty + qtyAdded).toFixed(8));
+          } else if (prevVal > 0 && prevQty > 0) {
+            const unitPrice = prevVal / prevQty;
+            qtyAdded = Number((amt / unitPrice).toFixed(8));
+            qtyEstimated = true;
+            target.cantidad = Number((prevQty + qtyAdded).toFixed(8));
+          }
+          target.coste = Math.round(((Number(target.coste) || 0) + amt) * 100) / 100;
+          target.valorActual = Math.round((prevVal + amt) * 100) / 100;
+        } else {
+          qtyAdded = (exactQty !== null && Number(exactQty) > 0) ? Number(exactQty) : 1;
+          qtyEstimated = !(exactQty !== null && Number(exactQty) > 0);
+          target = normalizePos({
+            id: uid("pos"),
+            nombre: "Fondo Indexado S&P 500 (Saveback)",
+            ticker: "IE00BYX5MX67",
+            quoteSymbol: "",
+            broker: "Trade Republic",
+            categoria: "Fondo Indexado",
+            cantidad: qtyAdded,
+            coste: amt,
+            valorActual: amt,
+            fechaCompra: fecha,
+            nota: "Creado por reinversión Saveback"
+          });
+          if (target) portfolio.positions.push(target);
+        }
+      }
+
+      portfolio.savebackLog = Array.isArray(portfolio.savebackLog) ? portfolio.savebackLog : [];
+      portfolio.savebackLog.unshift({
+        id: uid("sb"),
+        fecha,
+        importe: amt,
+        targetId: target ? target.id : "",
+        qtyAdded,
+        qtyEstimated,
+        beforeCutoff: isPreCutoff,
+        retPct: 19,
+        nota: labelNota || "Saveback S&P 500"
+      });
+      return target;
+    }
+
+    function classifyBatchItemsDeterministic(items) {
+      const collapsed = [];
+      items.forEach(it => {
+        if (it.tipo === "saveback") {
+          const mirror = collapsed.find(c => c.tipo === "saveback" && c.fecha === it.fecha && Math.abs((Number(c.importe) || 0) - (Number(it.importe) || 0)) < 0.02);
+          if (mirror) return;
+        }
+        collapsed.push(it);
+      });
+
+      const usedTxIds = new Set();
+      const usedRealIds = new Set();
+      const usedSbIds = new Set();
+      const cashCfg = portfolio.cash ? normalizeCash(portfolio.cash) : getDefaultCash();
+
+      return collapsed.map(it => {
         const itAmt = Number(it.importe) || 0;
         const itMs = parseIsoDayMs(it.fecha);
+        const isCutoffDay = Boolean(cashCfg.configured && cashCfg.cutoffAt && it.fecha === cashCfg.cutoffDate);
+        const baseFlags = { isDup: false, isTransfer: false, isSalary: false, isAssetSale: false, isCutoffDay, includedInBase: isCutoffDay, dupReason: "" };
 
-        // Level 1: Exact date + exact amount + same type (with occurrence counter)
+        if (it.tipo === "saveback") {
+          const sbLog = Array.isArray(portfolio.savebackLog) ? portfolio.savebackLog : [];
+          const matchedSb = sbLog.find(sb => {
+            if (usedSbIds.has(sb.id)) return false;
+            if (Math.abs((Number(sb.importe) || 0) - itAmt) >= 0.02) return false;
+            const sMs = parseIsoDayMs(sb.fecha);
+            return !isNaN(sMs) && !isNaN(itMs) && Math.abs(sMs - itMs) <= 3 * 86400000;
+          });
+          if (matchedSb) {
+            usedSbIds.add(matchedSb.id);
+            return {
+              ...it, ...baseFlags, isDup: true,
+              dupReason: `Saveback ya sumado a tu S&P 500 el ${fmtDateEs(matchedSb.fecha)}`,
+              selected: false
+            };
+          }
+          return { ...it, ...baseFlags, isCutoffDay: false, includedInBase: false, selected: true };
+        }
+
+        if (it.tipo === "rendimiento") {
+          const realList = Array.isArray(portfolio.realized) ? portfolio.realized : [];
+          const matchedReal = realList.find(r => {
+            if (usedRealIds.has(r.id)) return false;
+            if (r.tipo !== "Dividendo" && r.tipo !== "Interés") return false;
+            if (Math.abs((Number(r.importe) || 0) - itAmt) >= 0.02) return false;
+            const rMs = parseIsoDayMs(r.fecha);
+            return !isNaN(rMs) && !isNaN(itMs) && Math.abs(rMs - itMs) <= 2 * 86400000;
+          });
+          if (matchedReal) {
+            usedRealIds.add(matchedReal.id);
+            return {
+              ...it, ...baseFlags, isDup: true,
+              dupReason: `Ya registrado en Cartera (${matchedReal.tipo} · ${fmtDateEs(matchedReal.fecha)}: ${matchedReal.nombre})`,
+              selected: false
+            };
+          }
+          const matchedLegacyTx = transactions.find(ex =>
+            !usedTxIds.has(ex.id) &&
+            ex.tipo === "ingreso" &&
+            Math.abs((Number(ex.importe) || 0) - itAmt) < 0.02 &&
+            !isNaN(itMs) && !isNaN(parseIsoDayMs(ex.fecha)) &&
+            Math.abs(parseIsoDayMs(ex.fecha) - itMs) <= 2 * 86400000
+          );
+          if (matchedLegacyTx) {
+            usedTxIds.add(matchedLegacyTx.id);
+            return {
+              ...it, ...baseFlags, isDup: true,
+              dupReason: `Ya existe en Mensual como ingreso (${fmtDateEs(matchedLegacyTx.fecha)}: ${matchedLegacyTx.comercio}) · usa "Auditar datos" para moverlo limpio`,
+              selected: false
+            };
+          }
+          return { ...it, ...baseFlags, selected: true };
+        }
+
         let matched = transactions.find(ex =>
-          !usedExistingIds.has(ex.id) &&
+          !usedTxIds.has(ex.id) &&
           ex.fecha === it.fecha &&
           ex.tipo === it.tipo &&
           Math.abs((Number(ex.importe) || 0) - itAmt) < 0.015
         );
         if (matched) {
-          usedExistingIds.add(matched.id);
+          usedTxIds.add(matched.id);
           const viaAp = String(matched.nota || "").toLowerCase().includes("apple pay");
           return {
-            ...it,
-            isDup: true,
-            isTransfer: false,
+            ...it, ...baseFlags, isDup: true,
             dupReason: viaAp
               ? `Ya contabilizado el ${fmtDateEs(matched.fecha)} vía Apple Pay (${matched.comercio})`
               : `Duplicado exacto (ya registrado el ${fmtDateEs(matched.fecha)}: ${matched.comercio})`,
@@ -7379,27 +7873,24 @@ Reglas:
           };
         }
 
-        // Level 2: Settlement window ±3 days (Apple Pay Saturday -> Trade Republic PDF Monday)
         if (!isNaN(itMs)) {
           matched = transactions.find(ex => {
-            if (usedExistingIds.has(ex.id)) return false;
+            if (usedTxIds.has(ex.id)) return false;
             if (ex.tipo !== it.tipo) return false;
             if (Math.abs((Number(ex.importe) || 0) - itAmt) >= 0.015) return false;
             const exMs = parseIsoDayMs(ex.fecha);
             if (isNaN(exMs)) return false;
-            const dayDiff = Math.round((itMs - exMs) / 86400000); // >0 means bank settled after Apple Pay
+            const dayDiff = Math.round((itMs - exMs) / 86400000);
             if (Math.abs(dayDiff) > 3) return false;
             const isApplePay = String(ex.nota || "").toLowerCase().includes("apple pay");
             if (isApplePay && dayDiff >= -1 && dayDiff <= 3) return true;
             return merchantsMatchLoose(it.comercio, ex.comercio);
           });
           if (matched) {
-            usedExistingIds.add(matched.id);
+            usedTxIds.add(matched.id);
             const viaAp = String(matched.nota || "").toLowerCase().includes("apple pay");
             return {
-              ...it,
-              isDup: true,
-              isTransfer: false,
+              ...it, ...baseFlags, isDup: true,
               dupReason: viaAp
                 ? `Liquidación diferida: ya registrado el ${fmtDateEs(matched.fecha)} vía Apple Pay (${matched.comercio})`
                 : `Posible duplicado ±3 días (${fmtDateEs(matched.fecha)}: ${matched.comercio})`,
@@ -7408,20 +7899,42 @@ Reglas:
           }
         }
 
-        // Level 3: Internal transfer guard
+        if (isLikelyBaseSalary(it)) {
+          return { ...it, ...baseFlags, isSalary: true, selected: false };
+        }
+        if (isLikelyAssetSale(it)) {
+          return { ...it, ...baseFlags, isAssetSale: true, selected: false };
+        }
         const isTr = isLikelyInternalTransfer(it);
         return {
-          ...it,
-          isDup: false,
-          isTransfer: isTr,
-          dupReason: "",
-          selected: !isTr
+          ...it, ...baseFlags, isTransfer: isTr, selected: !isTr
         };
       });
     }
 
     function getCategoriesForType(tipo) {
-      return tipo === "ingreso" ? CATEGORIES_INGRESO : (tipo === "inversion" ? CATEGORIES_INVERSION : CATEGORIES_GASTO);
+      if (tipo === "ingreso") return CATEGORIES_INGRESO;
+      if (tipo === "inversion") return CATEGORIES_INVERSION;
+      if (tipo === "rendimiento") return CATEGORIES_RENDIMIENTO;
+      if (tipo === "saveback") return CATEGORIES_SAVEBACK;
+      return CATEGORIES_GASTO;
+    }
+
+    function computeBatchCashImpact() {
+      const cashCfg = portfolio.cash ? normalizeCash(portfolio.cash) : getDefaultCash();
+      if (!cashCfg.configured) return { configured: false, delta: 0, count: 0 };
+      let delta = 0, count = 0;
+      pendingBatchItems.forEach(it => {
+        if (!it.selected || it.tipo === "saveback") return;
+        const d = String(it.fecha || "").slice(0, 10);
+        if (!d || d < cashCfg.cutoffDate) return;
+        if (d === cashCfg.cutoffDate && it.includedInBase) return;
+        const amt = Number(it.importe) || 0;
+        if (!(amt > 0)) return;
+        delta += (it.tipo === "ingreso" || it.tipo === "rendimiento") ? amt : -amt;
+        count++;
+      });
+      return { configured: true, delta: Math.round(delta * 100) / 100, count };
     }
 
     function renderBatchReconBanner() {
@@ -7434,17 +7947,24 @@ Reglas:
         return;
       }
 
+      const cashImp = computeBatchCashImpact();
+      const cashLine = cashImp.configured
+        ? `<div class="mono" style="font-size:11px; margin-top:4px; color:var(--text-2);">Impacto real en tu efectivo al guardar (${cashImp.count} filas post-corte seleccionadas): <strong class="${cashImp.delta >= 0 ? 'pos' : 'neg'} sensitive">${fmtEur(cashImp.delta, true)}</strong></div>`
+        : "";
+
       const hasBalances = typeof meta.saldoInicial === "number" && typeof meta.saldoFinal === "number";
       if (!hasBalances) {
         el.className = "batch-recon info";
-        el.innerHTML = `<span><strong>${escapeHtml(meta.sourceLabel || "Extracto")}</strong> · Procesado con <code>${escapeHtml(meta.modelUsed || "")}</code>. Sin saldo inicial/final visible para cuadre automático.</span>`;
+        el.innerHTML = `<div><strong>${escapeHtml(meta.sourceLabel || "Extracto")}</strong> · Procesado con <code>${escapeHtml(meta.modelUsed || "")}</code>. Sin saldo inicial/final visible para cuadre automático.${cashLine}</div>`;
         return;
       }
 
       const expectedDelta = Math.round((meta.saldoFinal - meta.saldoInicial) * 100) / 100;
       const extractedDelta = Math.round(pendingBatchItems.reduce((s, it) => {
         const amt = Number(it.importe) || 0;
-        return s + (it.tipo === "ingreso" ? amt : -amt);
+        if (it.tipo === "saveback") return s;
+        if (it.tipo === "ingreso" || it.tipo === "rendimiento") return s + amt;
+        return s - amt;
       }, 0) * 100) / 100;
       const diff = Math.round((expectedDelta - extractedDelta) * 100) / 100;
       const isExact = Math.abs(diff) <= 0.05;
@@ -7453,14 +7973,16 @@ Reglas:
       if (isExact) {
         el.innerHTML = `
           <div>
-            <strong>✓ Cuadre contable exacto</strong> (${escapeHtml(meta.sourceLabel || "Extracto")} · <code>${escapeHtml(meta.modelUsed || "")}</code>)<br>
-            <span class="mono" style="font-size:11.5px;">Saldo inicial <span class="sensitive">${fmtEur(meta.saldoInicial)}</span> → final <span class="sensitive">${fmtEur(meta.saldoFinal)}</span> (Δ <span class="sensitive">${fmtEur(expectedDelta, true)}</span>) = Suma extraída <span class="sensitive">${fmtEur(extractedDelta, true)}</span></span>
+            <strong>✓ Cuadre del documento exacto</strong> (${escapeHtml(meta.sourceLabel || "Extracto")} · <code>${escapeHtml(meta.modelUsed || "")}</code>)<br>
+            <span class="mono" style="font-size:11.5px;">Saldo PDF/CSV <span class="sensitive">${fmtEur(meta.saldoInicial)}</span> → <span class="sensitive">${fmtEur(meta.saldoFinal)}</span> (Δ <span class="sensitive">${fmtEur(expectedDelta, true)}</span>) = Total extraído <span class="sensitive">${fmtEur(extractedDelta, true)}</span></span>
+            ${cashLine}
           </div>`;
       } else {
         el.innerHTML = `
           <div>
-            <strong>⚠ Aviso de cuadre contable · Diferencia de <span class="mono sensitive">${fmtEur(diff, true)}</span></strong> (${escapeHtml(meta.sourceLabel || "Extracto")})<br>
-            <span class="mono" style="font-size:11.5px;">Variación de saldo en cabecera: <span class="sensitive">${fmtEur(expectedDelta, true)}</span> · Suma de filas extraídas: <span class="sensitive">${fmtEur(extractedDelta, true)}</span>. Revisa si falta alguna fila, comisión o traspaso.</span>
+            <strong>⚠ Aviso de cuadre del documento · Diferencia de <span class="mono sensitive">${fmtEur(diff, true)}</span></strong> (${escapeHtml(meta.sourceLabel || "Extracto")})<br>
+            <span class="mono" style="font-size:11.5px;">Variación de saldo en cabecera: <span class="sensitive">${fmtEur(expectedDelta, true)}</span> · Suma total extraída: <span class="sensitive">${fmtEur(extractedDelta, true)}</span>. Revisa si falta alguna fila o comisión.</span>
+            ${cashLine}
           </div>`;
       }
     }
@@ -7469,13 +7991,17 @@ Reglas:
       const total = pendingBatchItems.length;
       const selected = pendingBatchItems.filter(x => x.selected).length;
       const dups = pendingBatchItems.filter(x => x.isDup).length;
-      const transfers = pendingBatchItems.filter(x => x.isTransfer).length;
+      const skips = pendingBatchItems.filter(x => x.isTransfer || x.isSalary || x.isAssetSale).length;
+      const yields = pendingBatchItems.filter(x => x.tipo === "rendimiento" && x.selected).length;
+      const sbs = pendingBatchItems.filter(x => x.tipo === "saveback" && x.selected).length;
       const parts = [
-        `Detectados <strong>${total}</strong> movimientos`,
+        `Detectados <strong>${total}</strong>`,
         `Seleccionados: <strong>${selected}</strong>`
       ];
+      if (yields) parts.push(`<span class="pos">${yields} div./int. → Cartera</span>`);
+      if (sbs) parts.push(`<span style="color:var(--brand);">${sbs} Saveback → S&amp;P 500</span>`);
       if (dups) parts.push(`<span class="warn">${dups} ya contabilizados</span>`);
-      if (transfers) parts.push(`<span class="blu">${transfers} traspasos internos</span>`);
+      if (skips) parts.push(`<span class="blu">${skips} omitidos (nómina/venta/trasp.)</span>`);
       document.getElementById("batchSummaryText").innerHTML = parts.join(" · ");
       const btn = document.getElementById("confirmBatchBtn");
       btn.textContent = `Guardar seleccionados (${selected})`;
@@ -7485,10 +8011,42 @@ Reglas:
 
     function renderBatchList() {
       const wrap = document.getElementById("batchList");
+      const sbTarget = findSavebackTargetPosition();
+      const sbTargetName = sbTarget ? sbTarget.nombre : "Fondo Indexado (S&P 500)";
+      const cutoff = getPortfolioCutoffDate();
+      const cashCfg = portfolio.cash ? normalizeCash(portfolio.cash) : getDefaultCash();
+
       wrap.innerHTML = pendingBatchItems.map((it, idx) => {
         const cats = getCategoriesForType(it.tipo);
-        if (!cats.includes(it.categoria)) it.categoria = cats[cats.length - 1];
-        const cls = it.isDup ? "is-dup" : (it.isTransfer ? "is-transfer" : "");
+        if (!cats.includes(it.categoria)) it.categoria = cats[0];
+        const cls = it.isDup
+          ? "is-dup"
+          : (it.isSalary || it.isAssetSale
+            ? "is-skip-auto"
+            : (it.isTransfer ? "is-transfer" : (it.tipo === "rendimiento" ? "is-yield" : (it.tipo === "saveback" ? "is-saveback" : ""))));
+
+        let tagHtml = "";
+        if (it.isDup) {
+          tagHtml = `<div class="batch-dup-tag">⚠ ${escapeHtml(it.dupReason)} · desmarcado por defecto</div>`;
+        } else if (it.isSalary) {
+          tagHtml = `<div class="batch-skip-tag">💼 Nómina base detectada (ya sumada cada mes en ingresos fijos de ${fmtEur(config.salary)}) · desmarcada para no duplicar</div>`;
+        } else if (it.isAssetSale) {
+          tagHtml = `<div class="batch-skip-tag">📈 Venta de activo detectada · desmarcada aquí (regístrala en Cartera → Vender para no duplicar efectivo ni ingresos)</div>`;
+        } else if (it.isTransfer) {
+          tagHtml = `<div class="batch-transfer-tag">⇄ Posible traspaso interno entre cuentas propias · desmarcado para no inflar gasto/ingreso</div>`;
+        } else if (it.tipo === "rendimiento") {
+          tagHtml = `<div class="batch-yield-tag">↗ Va directo a Cartera (${escapeHtml(it.categoria)}) · suma 1 sola vez al efectivo y al registro fiscal (19% ya retenido)</div>`;
+        } else if (it.tipo === "saveback") {
+          const isPre = Boolean(cutoff && it.fecha <= cutoff);
+          tagHtml = `<div class="batch-saveback-tag">${isPre
+            ? `↻ Saveback anterior al corte (${fmtDateEs(cutoff)}) → solo se anota en registro IRPF (ya incluido en tu posición base)`
+            : `↻ Saveback reinvertido → suma directo a ${escapeHtml(sbTargetName)} (coste fiscal; títulos estimados) · NO pasa por efectivo · 19% ya retenido`}</div>`;
+        }
+
+        const cutoffRowHtml = (it.isCutoffDay && it.tipo !== "saveback" && !it.isDup)
+          ? `<label class="batch-cutoff-row"><input type="checkbox" class="b-inbase" ${it.includedInBase ? "checked" : ""} /> <span>Mismo día de tu cuadre (${fmtDateEs(cashCfg.cutoffDate)}${fmtCutoffTimeLocal(cashCfg.cutoffAt)}): ya reflejado en mi saldo base (no tocar efectivo)</span></label>`
+          : "";
+
         return `<div class="batch-item ${cls}" data-bidx="${idx}">
           <input type="checkbox" class="b-chk" ${it.selected ? "checked" : ""} style="width:16px; height:16px; accent-color:var(--brand); cursor:pointer;" />
           <input class="input mono b-fecha" type="date" value="${escapeHtml(it.fecha)}" />
@@ -7496,14 +8054,16 @@ Reglas:
           <select class="input b-tipo">
             <option value="gasto" ${it.tipo === "gasto" ? "selected" : ""}>Gasto</option>
             <option value="inversion" ${it.tipo === "inversion" ? "selected" : ""}>Inversión</option>
-            <option value="ingreso" ${it.tipo === "ingreso" ? "selected" : ""}>Ingreso</option>
+            <option value="ingreso" ${it.tipo === "ingreso" ? "selected" : ""}>Ingreso extra</option>
+            <option value="rendimiento" ${it.tipo === "rendimiento" ? "selected" : ""}>Div. / Int. → Cartera</option>
+            <option value="saveback" ${it.tipo === "saveback" ? "selected" : ""}>Saveback → S&amp;P 500</option>
           </select>
           <select class="input b-cat">
             ${cats.map(c => `<option value="${escapeHtml(c)}" ${it.categoria === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}
           </select>
           <input class="input mono b-imp" type="number" step="0.01" min="0.01" value="${Number(it.importe).toFixed(2)}" />
-          ${it.isDup ? `<div class="batch-dup-tag">⚠ ${escapeHtml(it.dupReason)} · desmarcado por defecto</div>` : ""}
-          ${(!it.isDup && it.isTransfer) ? `<div class="batch-transfer-tag">⇄ Posible traspaso interno entre cuentas propias · desmarcado para no inflar gasto/ingreso</div>` : ""}
+          ${tagHtml}
+          ${cutoffRowHtml}
         </div>`;
       }).join("");
       updateBatchSummary();
@@ -7970,6 +8530,7 @@ Reglas:
         const pnl = Math.round((parseFloat(document.getElementById("realImporte").value) || 0) * 100) / 100;
         const rawCash = document.getElementById("realManualCash").value.trim();
         const cashFlow = rawCash !== "" ? Math.max(0, Math.round((parseFloat(rawCash) || 0) * 100) / 100) : Math.max(0, pnl);
+        const retPctVal = (tipo === "Dividendo" || tipo === "Interés") ? Number(document.getElementById("realRetPct").value || 19) : undefined;
         rec = {
           id: uid("real"),
           fecha,
@@ -7977,6 +8538,7 @@ Reglas:
           tipo,
           importe: pnl,
           cashFlow,
+          ...(retPctVal !== undefined ? { retPct: retPctVal } : {}),
           addToCash,
           creado_en: new Date().toISOString()
         };
@@ -8037,6 +8599,10 @@ Reglas:
         it.comercio = e.target.value.trim();
       } else if (e.target.classList.contains("b-imp")) {
         it.importe = Math.abs(parseFloat(e.target.value) || 0);
+        updateBatchSummary();
+      } else if (e.target.classList.contains("b-inbase")) {
+        it.includedInBase = e.target.checked;
+        updateBatchSummary();
       }
     });
 
@@ -8049,46 +8615,110 @@ Reglas:
       renderBatchList();
     };
     document.getElementById("confirmBatchBtn").onclick = () => {
-      const chosen = [];
+      const chosenTx = [];
+      const chosenYields = [];
+      const chosenSavebacks = [];
+
       document.querySelectorAll("#batchList .batch-item").forEach(row => {
         const idx = Number(row.dataset.bidx);
         const orig = pendingBatchItems[idx];
         if (!orig || !row.querySelector(".b-chk").checked) return;
-        const norm = normalizeTx({
-          id: orig.id || uid("tx"),
-          fecha: row.querySelector(".b-fecha").value || orig.fecha,
-          comercio: row.querySelector(".b-comercio").value || orig.comercio,
-          concepto: orig.concepto || "",
-          tipo: row.querySelector(".b-tipo").value,
-          categoria: row.querySelector(".b-cat").value,
-          importe: row.querySelector(".b-imp").value,
-          nota: orig.nota || "Captura IA (lote)"
-        });
-        if (norm) chosen.push(norm);
+
+        const fecha = row.querySelector(".b-fecha").value || orig.fecha || getTodayISO();
+        const comercio = (row.querySelector(".b-comercio").value || orig.comercio || "").trim();
+        const tipo = row.querySelector(".b-tipo").value;
+        const categoria = row.querySelector(".b-cat").value;
+        const importe = Math.round(Math.abs(parseFloat(row.querySelector(".b-imp").value) || 0) * 100) / 100;
+        if (!(importe > 0)) return;
+
+        const cashCfg = portfolio.cash ? normalizeCash(portfolio.cash) : getDefaultCash();
+        const inBase = Boolean(orig.isCutoffDay && orig.includedInBase && cashCfg.cutoffAt && fecha === cashCfg.cutoffDate);
+        const stampedCreatedAt = inBase
+          ? new Date(new Date(cashCfg.cutoffAt).getTime() - 1000).toISOString()
+          : new Date().toISOString();
+
+        if (tipo === "rendimiento") {
+          const yTipo = categoria === "Interés" ? "Interés" : "Dividendo";
+          chosenYields.push({
+            id: uid("real"),
+            fecha,
+            nombre: comercio || yTipo,
+            tipo: yTipo,
+            importe,
+            cashFlow: importe,
+            retPct: 19,
+            addToCash: true,
+            creado_en: stampedCreatedAt
+          });
+        } else if (tipo === "saveback") {
+          chosenSavebacks.push({ fecha, importe, comercio: comercio || "Saveback S&P 500" });
+        } else {
+          const norm = normalizeTx({
+            id: orig.id || uid("tx"),
+            fecha,
+            comercio,
+            concepto: orig.concepto || "",
+            tipo,
+            categoria,
+            importe,
+            nota: orig.nota || "Extracto (lote)",
+            creado_en: stampedCreatedAt
+          });
+          if (norm) chosenTx.push(norm);
+        }
       });
-      if (!chosen.length) return;
-      chosen.forEach(item => transactions.unshift(item));
-      transactions.sort((a, b) => b.fecha.localeCompare(a.fecha));
-      saveTransactions();
-      currentMonth = chosen[0].fecha.slice(0, 7);
+
+      const totalSaved = chosenTx.length + chosenYields.length + chosenSavebacks.length;
+      if (!totalSaved) return;
+
+      if (chosenTx.length) {
+        chosenTx.forEach(item => transactions.unshift(item));
+        transactions.sort((a, b) => b.fecha.localeCompare(a.fecha));
+        saveTransactions();
+        currentMonth = chosenTx[0].fecha.slice(0, 7);
+        pushBulkToSheets(chosenTx);
+      }
+
+      let portfolioDirty = false;
+      if (chosenYields.length) {
+        chosenYields.forEach(y => portfolio.realized.unshift(y));
+        portfolio.realized.sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
+        portfolioDirty = true;
+      }
+      if (chosenSavebacks.length) {
+        chosenSavebacks.forEach(sb => applySavebackToPortfolio(sb.fecha, sb.importe, sb.comercio));
+        portfolioDirty = true;
+      }
+      if (portfolioDirty) {
+        recordPortfolioSnapshot(false);
+        savePortfolioLocal();
+        pushPortfolioToSheets();
+      }
+
       document.getElementById("batchModal").classList.remove("open");
       pendingBatchItems = [];
       pendingBatchMeta = null;
       renderAll();
-      pushBulkToSheets(chosen);
 
-      const totalG = chosen.filter(x => x.tipo === "gasto").reduce((s, x) => s + x.importe, 0);
-      const totalI = chosen.filter(x => x.tipo === "inversion").reduce((s, x) => s + x.importe, 0);
-      const totalIn = chosen.filter(x => x.tipo === "ingreso").reduce((s, x) => s + x.importe, 0);
+      const totalG = chosenTx.filter(x => x.tipo === "gasto").reduce((s, x) => s + x.importe, 0);
+      const totalI = chosenTx.filter(x => x.tipo === "inversion").reduce((s, x) => s + x.importe, 0);
+      const totalIn = chosenTx.filter(x => x.tipo === "ingreso").reduce((s, x) => s + x.importe, 0);
+      const totalY = chosenYields.reduce((s, x) => s + x.importe, 0);
+      const totalSb = chosenSavebacks.reduce((s, x) => s + x.importe, 0);
+
       const parts = [];
       if (totalG > 0) parts.push(`Gastos <span class="sensitive">${fmtEur(totalG)}</span>`);
       if (totalI > 0) parts.push(`Inversión <span class="sensitive">${fmtEur(totalI)}</span>`);
       if (totalIn > 0) parts.push(`Ingresos <span class="sensitive">${fmtEur(totalIn)}</span>`);
+      if (totalY > 0) parts.push(`Div./Int. → Cartera + Efectivo <span class="sensitive">${fmtEur(totalY)}</span>`);
+      if (totalSb > 0) parts.push(`Saveback → S&amp;P 500 <span class="sensitive">${fmtEur(totalSb)}</span>`);
+
       const actions = [];
-      const firstNewInv = chosen.find(canSyncInvToPortfolio);
+      const firstNewInv = chosenTx.find(canSyncInvToPortfolio);
       if (firstNewInv) actions.push({ label: "Sumar inversión a Cartera →", fn: () => openPrefilledPositionFromInv(firstNewInv) });
-      document.getElementById("captureStatus").textContent = `${chosen.length} movimientos guardados en lote.`;
-      showToast(`<strong>${chosen.length} movimientos</strong> guardados (${parts.join(" · ")}).`, "ok", actions);
+      if (portfolioDirty) actions.push({ label: "Ver en Cartera →", fn: () => switchView("portfolio") });
+      document.getElementById("captureStatus").textContent = `${totalSaved} registros procesados en lote.`;
+      showToast(`<strong>${totalSaved} registros</strong> guardados (${parts.join(" · ")}).`, "ok", actions);
     };
 
     // Monthly Dropzone
@@ -8282,12 +8912,24 @@ Reglas:
               positions: data.portfolio.positions.map(normalizePos).filter(Boolean),
               realized: Array.isArray(data.portfolio.realized) ? data.portfolio.realized : [],
               snapshots: Array.isArray(data.portfolio.snapshots) ? data.portfolio.snapshots : [],
+              savebackLog: Array.isArray(data.portfolio.savebackLog) ? data.portfolio.savebackLog : [],
+              orderLog: Array.isArray(data.portfolio.orderLog) ? data.portfolio.orderLog : [],
+              monthlyMeta: data.portfolio.monthlyMeta || portfolio.monthlyMeta || null,
               cash: data.portfolio.cash ? normalizeCash(data.portfolio.cash) : (portfolio.cash ? normalizeCash(portfolio.cash) : getDefaultCash()),
               lastPriceSync: data.portfolio.lastPriceSync || "",
               updatedAt: new Date().toISOString()
             };
+            if (portfolio.monthlyMeta && typeof portfolio.monthlyMeta === "object") {
+              if (Array.isArray(portfolio.monthlyMeta.recurringTemplates) && !config.recurringTemplates.length) {
+                config.recurringTemplates = portfolio.monthlyMeta.recurringTemplates;
+              }
+              if (portfolio.monthlyMeta.categoryBudgets && typeof portfolio.monthlyMeta.categoryBudgets === "object" && !Object.keys(config.categoryBudgets || {}).length) {
+                config.categoryBudgets = portfolio.monthlyMeta.categoryBudgets;
+              }
+              saveConfig();
+            }
             savePortfolioLocal();
-            pushPortfolioToSheets(true);
+            pushPortfolioToSheets(true, true);
           }
           document.getElementById("welcomeModal").classList.remove("open");
           document.getElementById("settingsModal").classList.remove("open");
@@ -8463,6 +9105,299 @@ Reglas:
       showToast(n ? `Topes guardados en <strong>${n}</strong> categoría${n === 1 ? "" : "s"}.` : "Topes limpiados.", "ok");
     };
 
+
+    // Retención (%) field visibility in Modal 3 (Dividendo / Interés)
+    document.getElementById("realTipo").onchange = () => {
+      const isClosePos = Boolean(document.getElementById("realClosePosId").value);
+      const t = document.getElementById("realTipo").value;
+      document.getElementById("realRetPctWrap").style.display = (!isClosePos && (t === "Dividendo" || t === "Interés")) ? "block" : "none";
+    };
+
+    // ==================== DATA INTEGRITY & CENT-BY-CENT AUDIT ====================
+    function runDataAudit() {
+      const C = getCashMetrics();
+      const cutoff = getPortfolioCutoffDate();
+
+      let postGastos = 0, postGastosN = 0;
+      let postInv = 0, postInvN = 0;
+      let postIng = 0, postIngN = 0;
+      let cutoffDayPost = [];
+      transactions.forEach(t => {
+        if (!isAfterCashCutoff(t.fecha, t.creado_en)) return;
+        if (C.configured && t.fecha === C.cutoffDate) cutoffDayPost.push(t);
+        if (t.tipo === "gasto") { postGastos += t.importe; postGastosN++; }
+        else if (t.tipo === "inversion") { postInv += t.importe; postInvN++; }
+        else if (t.tipo === "ingreso") { postIng += t.importe; postIngN++; }
+      });
+      const postRealItems = (portfolio.realized || []).filter(r => r.addToCash && isAfterCashCutoff(r.fecha, r.creado_en));
+
+      const txDups = [];
+      const seenDupPairs = new Set();
+      const sortedTx = [...transactions].sort((a, b) => a.fecha.localeCompare(b.fecha));
+      for (let i = 0; i < sortedTx.length; i++) {
+        const a = sortedTx[i];
+        const aMs = parseIsoDayMs(a.fecha);
+        for (let j = i + 1; j < sortedTx.length; j++) {
+          const b = sortedTx[j];
+          const bMs = parseIsoDayMs(b.fecha);
+          if (isNaN(aMs) || isNaN(bMs)) continue;
+          const diffDays = Math.round((bMs - aMs) / 86400000);
+          if (diffDays > 3) break;
+          if (a.tipo !== b.tipo) continue;
+          if (Math.abs((Number(a.importe) || 0) - (Number(b.importe) || 0)) >= 0.015) continue;
+          const key = a.id + "|" + b.id;
+          if (seenDupPairs.has(key)) continue;
+          const apPair = String(a.nota || "").toLowerCase().includes("apple pay") || String(b.nota || "").toLowerCase().includes("apple pay");
+          if (diffDays === 0 || apPair || merchantsMatchLoose(a.comercio, b.comercio)) {
+            seenDupPairs.add(key);
+            txDups.push({ a, b, diffDays });
+          }
+        }
+      }
+
+      const legacyYields = transactions.filter(t => {
+        if (t.tipo !== "ingreso") return false;
+        const txt = (t.comercio + " " + t.concepto + " " + t.categoria).toLowerCase()
+          .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        return /(divid|interes|interest|zins|ausschuttung|remuneracion)/i.test(txt);
+      });
+
+      const suspectIngresos = transactions.filter(t => {
+        if (t.tipo !== "ingreso") return false;
+        if (legacyYields.some(y => y.id === t.id)) return false;
+        return isLikelyBaseSalary(t) || isLikelyAssetSale(t);
+      });
+
+      const realDups = [];
+      const sortedReal = [...(portfolio.realized || [])].sort((a, b) => String(a.fecha || "").localeCompare(String(b.fecha || "")));
+      for (let i = 0; i < sortedReal.length; i++) {
+        const a = sortedReal[i], aMs = parseIsoDayMs(a.fecha);
+        for (let j = i + 1; j < sortedReal.length; j++) {
+          const b = sortedReal[j], bMs = parseIsoDayMs(b.fecha);
+          if (isNaN(aMs) || isNaN(bMs)) continue;
+          if (Math.round((bMs - aMs) / 86400000) > 2) break;
+          if (a.tipo === b.tipo && Math.abs((Number(a.importe) || 0) - (Number(b.importe) || 0)) < 0.02) {
+            realDups.push({ a, b });
+          }
+        }
+      }
+      const sbDups = [];
+      const sortedSb = [...(portfolio.savebackLog || [])].sort((a, b) => String(a.fecha || "").localeCompare(String(b.fecha || "")));
+      for (let i = 0; i < sortedSb.length; i++) {
+        const a = sortedSb[i], aMs = parseIsoDayMs(a.fecha);
+        for (let j = i + 1; j < sortedSb.length; j++) {
+          const b = sortedSb[j], bMs = parseIsoDayMs(b.fecha);
+          if (isNaN(aMs) || isNaN(bMs)) continue;
+          if (Math.round((bMs - aMs) / 86400000) > 3) break;
+          if (Math.abs((Number(a.importe) || 0) - (Number(b.importe) || 0)) < 0.02) {
+            sbDups.push({ a, b });
+          }
+        }
+      }
+
+      const unlinkedInvs = transactions.filter(canSyncInvToPortfolio);
+      const totalIssues = txDups.length + legacyYields.length + suspectIngresos.length + realDups.length + sbDups.length + unlinkedInvs.length;
+
+      let html = `
+        <div class="audit-summary-banner ${totalIssues === 0 ? 'ok' : 'warn'}">
+          <div>
+            <strong>${totalIssues === 0 ? "✓ Todo cuadrado al céntimo · 0 incidencias detectadas" : `⚠ ${totalIssues} punto${totalIssues === 1 ? "" : "s"} para revisar`}</strong>
+            <div style="font-size:12px; color:var(--text-2); margin-top:2px;">Analizados ${transactions.length} movimientos, ${portfolio.positions.length} posiciones, ${(portfolio.realized || []).length} realizados y ${(portfolio.savebackLog || []).length} Savebacks.</div>
+          </div>
+        </div>
+      `;
+
+      html += `
+        <div class="hist-box" style="margin-bottom:12px;">
+          <div class="audit-section-head"><span>DESGLOSE EXACTO DEL EFECTIVO DISPONIBLE</span><span>Corte: ${C.configured ? fmtDateEs(C.cutoffDate) + fmtCutoffTimeLocal(C.cutoffAt) : "Sin configurar"}</span></div>
+          ${C.configured ? `
+            <table class="audit-cash-table">
+              <tr><td>Saldo base configurado</td><td class="sensitive">${fmtEur(C.base)}</td></tr>
+              <tr><td>+ Nóminas automáticas (${C.salaryCount} meses post-corte)</td><td class="pos sensitive">${fmtEur(C.salariesAdded, true)}</td></tr>
+              <tr><td>− Gastos post-corte (${postGastosN} movs.)</td><td class="neg sensitive">${fmtEur(-postGastos, true)}</td></tr>
+              <tr><td>− Inversiones post-corte (${postInvN} movs.)</td><td class="blu sensitive">${fmtEur(-postInv, true)}</td></tr>
+              <tr><td>+ Ingresos extra post-corte (${postIngN} movs.)</td><td class="pos sensitive">${fmtEur(postIng, true)}</td></tr>
+              <tr><td>+ Ventas / Div. / Int. a caja post-corte (${postRealItems.length} regs.)</td><td class="pos sensitive">${fmtEur(C.salesCashDelta, true)}</td></tr>
+              <tr><td>= Efectivo calculado actual</td><td class="pos sensitive">${fmtEur(C.currentCash)}</td></tr>
+            </table>
+            ${cutoffDayPost.length ? `<div class="card-note" style="margin-top:8px; font-size:11.5px; color:var(--gold);">Nota: hay ${cutoffDayPost.length} movimiento(s) con fecha exacta del día de cuadre (${fmtDateEs(C.cutoffDate)}) que restan/suman por ser posteriores a la hora del cuadre${fmtCutoffTimeLocal(C.cutoffAt)}.</div>` : ""}
+          ` : `<div class="card-note">Aún no has configurado tu saldo base en <strong>Cuadrar efectivo</strong>.</div>`}
+        </div>
+      `;
+
+      if (txDups.length) {
+        html += `<div class="audit-section"><div class="audit-section-head"><span>Posibles duplicados en Movimientos (${txDups.length})</span></div>`;
+        html += txDups.map(({ a, b, diffDays }) => `
+          <div class="audit-row">
+            <div>
+              <strong>${escapeHtml(a.comercio)}</strong> (${fmtDateEs(a.fecha)}) ↔ <strong>${escapeHtml(b.comercio)}</strong> (${fmtDateEs(b.fecha)})<br>
+              <span class="mono" style="font-size:11px; color:var(--text-3);">${a.tipo} · <span class="sensitive">${fmtEur(a.importe)}</span> · ${diffDays === 0 ? "mismo día" : `dif. ${diffDays}d`}</span>
+            </div>
+            <div style="display:flex; gap:5px;">
+              <button class="icon-btn del" onclick="auditDeleteTx('${b.id}')">Borrar 2.º</button>
+              <button class="icon-btn del" onclick="auditDeleteTx('${a.id}')">Borrar 1.º</button>
+            </div>
+          </div>
+        `).join("") + `</div>`;
+      }
+
+      if (legacyYields.length) {
+        html += `<div class="audit-section"><div class="audit-section-head"><span>Dividendos / Intereses antiguos en Mensual (${legacyYields.length})</span></div>`;
+        html += legacyYields.map(t => `
+          <div class="audit-row">
+            <div>
+              <strong>${escapeHtml(t.comercio)}</strong> (${fmtDateEs(t.fecha)}) · <span class="mono pos sensitive">${fmtEur(t.importe)}</span><br>
+              <span style="font-size:11px; color:var(--text-3);">Está como Ingreso extra en Mensual; muévelo a Cartera para que cuente en IRPF sin duplicar efectivo.</span>
+            </div>
+            <div style="display:flex; gap:5px;">
+              <button class="icon-btn" onclick="auditMoveYieldToPortfolio('${t.id}')">Mover a Cartera</button>
+              <button class="icon-btn del" onclick="auditDeleteTx('${t.id}')">Borrar</button>
+            </div>
+          </div>
+        `).join("") + `</div>`;
+      }
+
+      if (suspectIngresos.length) {
+        html += `<div class="audit-section"><div class="audit-section-head"><span>Posible nómina o venta de activo en Ingresos extra (${suspectIngresos.length})</span></div>`;
+        html += suspectIngresos.map(t => {
+          const reason = isLikelyBaseSalary(t) ? "Coincide con tu nómina base fija" : "Parece una venta de activo en bróker";
+          return `<div class="audit-row">
+            <div>
+              <strong>${escapeHtml(t.comercio)}</strong> (${fmtDateEs(t.fecha)}) · <span class="mono pos sensitive">${fmtEur(t.importe)}</span><br>
+              <span style="font-size:11px; color:var(--orange);">${reason} (revisa que no duplique efectivo)</span>
+            </div>
+            <button class="icon-btn del" onclick="auditDeleteTx('${t.id}')">Borrar</button>
+          </div>`;
+        }).join("") + `</div>`;
+      }
+
+      if (realDups.length || sbDups.length) {
+        html += `<div class="audit-section"><div class="audit-section-head"><span>Posibles duplicados en Cartera (${realDups.length + sbDups.length})</span></div>`;
+        html += realDups.map(({ a, b }) => `
+          <div class="audit-row">
+            <div>
+              <strong>${escapeHtml(a.tipo)}: ${escapeHtml(a.nombre)}</strong> (${fmtDateEs(a.fecha)}) ↔ ${fmtDateEs(b.fecha)} · <span class="mono sensitive">${fmtEur(a.importe, true)}</span>
+            </div>
+            <button class="icon-btn del" onclick="auditDeleteRealized('${b.id}')">Borrar duplicado</button>
+          </div>
+        `).join("");
+        html += sbDups.map(({ a, b }) => `
+          <div class="audit-row">
+            <div>
+              <strong>Saveback S&amp;P:</strong> ${fmtDateEs(a.fecha)} ↔ ${fmtDateEs(b.fecha)} · <span class="mono sensitive">${fmtEur(a.importe)}</span>
+            </div>
+            <button class="icon-btn del" onclick="auditDeleteSaveback('${b.id}')">Borrar duplicado</button>
+          </div>
+        `).join("") + `</div>`;
+      }
+
+      if (unlinkedInvs.length) {
+        html += `<div class="audit-section"><div class="audit-section-head"><span>Inversiones post-corte (${fmtDateEs(cutoff)}) sin enlazar a Cartera (${unlinkedInvs.length})</span></div>`;
+        html += unlinkedInvs.map(t => `
+          <div class="audit-row">
+            <div>
+              <strong>${escapeHtml(t.comercio)}</strong> (${fmtDateEs(t.fecha)}) · <span class="mono blu sensitive">${fmtEur(t.importe)}</span>
+            </div>
+            <div style="display:flex; gap:5px;">
+              <button class="icon-btn" onclick="auditMarkInvLinked('${t.id}')">Ya está en Cartera</button>
+              <button class="icon-btn" onclick="document.getElementById('auditModal').classList.remove('open'); transferInvToPortfolio('${t.id}')">Sumar →</button>
+            </div>
+          </div>
+        `).join("") + `</div>`;
+      }
+
+      document.getElementById("auditModalBody").innerHTML = html;
+      document.getElementById("auditModal").classList.add("open");
+    }
+
+    window.auditDeleteTx = function(id) {
+      transactions = transactions.filter(t => t.id !== id);
+      saveTransactions();
+      pushDeleteToSheets(id);
+      renderAll();
+      runDataAudit();
+    };
+
+    window.auditMoveYieldToPortfolio = function(txId) {
+      const tx = transactions.find(t => t.id === txId);
+      if (!tx) return;
+      const txt = (tx.comercio + " " + tx.concepto + " " + tx.categoria).toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const yTipo = /(interes|interest|zins|remuneracion)/i.test(txt) ? "Interés" : "Dividendo";
+      const alreadyInReal = (portfolio.realized || []).some(r =>
+        (r.tipo === "Dividendo" || r.tipo === "Interés") &&
+        Math.abs((Number(r.importe) || 0) - tx.importe) < 0.02 &&
+        Math.abs(parseIsoDayMs(r.fecha) - parseIsoDayMs(tx.fecha)) <= 2 * 86400000
+      );
+      if (!alreadyInReal) {
+        portfolio.realized.unshift({
+          id: uid("real"),
+          fecha: tx.fecha,
+          nombre: tx.comercio || yTipo,
+          tipo: yTipo,
+          importe: tx.importe,
+          cashFlow: tx.importe,
+          retPct: 19,
+          addToCash: true,
+          creado_en: tx.creado_en || new Date().toISOString()
+        });
+        portfolio.realized.sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
+        savePortfolioLocal();
+        pushPortfolioToSheets(true);
+      }
+      transactions = transactions.filter(t => t.id !== txId);
+      saveTransactions();
+      pushDeleteToSheets(txId);
+      renderAll();
+      runDataAudit();
+    };
+
+    window.auditDeleteRealized = function(id) {
+      portfolio.realized = (portfolio.realized || []).filter(r => r.id !== id);
+      savePortfolioLocal();
+      pushPortfolioToSheets(true);
+      renderAll();
+      runDataAudit();
+    };
+
+    window.auditDeleteSaveback = function(id) {
+      window.deleteSaveback(id);
+      runDataAudit();
+    };
+
+    window.auditMarkInvLinked = function(txId) {
+      const tx = transactions.find(t => t.id === txId);
+      if (!tx) return;
+      if (!String(tx.nota || "").includes("[En cartera]")) {
+        tx.nota = tx.nota ? `${tx.nota} [En cartera]` : "[En cartera]";
+        saveTransactions();
+        pushUpsertToSheets(tx);
+      }
+      renderAll();
+      runDataAudit();
+    };
+
+    document.getElementById("openAuditBtn").onclick = () => {
+      document.getElementById("settingsModal").classList.remove("open");
+      runDataAudit();
+    };
+    document.getElementById("cashAuditBtn").onclick = () => {
+      document.getElementById("cashModal").classList.remove("open");
+      runDataAudit();
+    };
+    document.getElementById("closeAuditModal").onclick = () => document.getElementById("auditModal").classList.remove("open");
+    document.getElementById("rerunAuditBtn").onclick = runDataAudit;
+
+    // Auto-resync on returning to the app/tab (throttled to 90s)
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && config.sheetsUrl) {
+        const now = Date.now();
+        if (now - lastVisibilitySyncMs > 90000) {
+          lastVisibilitySyncMs = now;
+          syncFromSheets(true);
+        }
+      }
+    });
 
     // Init
     applyTheme();
