@@ -2071,9 +2071,12 @@
           <label>Nota opcional</label>
           <input class="input" id="entryNota" type="text" placeholder="Detalle extra..." />
         </div>
-        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
-          <button class="btn" type="button" id="cancelEntryBtn">Cancelar</button>
-          <button class="btn btn-primary" type="submit">Guardar movimiento</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:16px;">
+          <button class="btn btn-gold hidden" type="button" id="entryMoveToYieldBtn" title="Mover este ingreso a Cartera (Dividendos / Intereses) sin duplicar efectivo">↗ Pasar a Div./Int. (Cartera)</button>
+          <div style="display:flex; gap:8px; margin-left:auto;">
+            <button class="btn" type="button" id="cancelEntryBtn">Cancelar</button>
+            <button class="btn btn-primary" type="submit">Guardar movimiento</button>
+          </div>
         </div>
       </form>
     </div>
@@ -3277,6 +3280,49 @@
       };
     }
 
+    function cleanEquityLabel(str) {
+      return String(str || "").toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/\([^)]*\)/g, " ")
+        .replace(/\b(inc|corp|corporation|plc|ltd|limited|ag|se|sa|nv|bv|class|common|stock|shares|reg|registered|ord|ordinary|adr|etf|ucits|acc|dist|eur|usd)\b/g, " ")
+        .replace(/[^a-z0-9\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function matchPortfolioDividendPosition(comercio, concepto = "", importe = 0) {
+      const list = (typeof portfolio !== "undefined" && portfolio && Array.isArray(portfolio.positions)) ? portfolio.positions : [];
+      if (!list.length) return null;
+      const amt = Math.abs(Number(importe) || 0);
+      const rawLow = (String(comercio || "") + " " + String(concepto || "")).toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      if (/(bizum|reembolso|refund|wallapop|vinted|kleinanzeigen|nomina|salario|salary|traspaso|top.?up|sell|venta|verkauf|redemption|liquidacion)/i.test(rawLow)) {
+        return null;
+      }
+      const cleanCom = cleanEquityLabel(comercio);
+      const comTokens = cleanCom.split(" ").filter(w => w.length >= 3);
+      const rawTokens = rawLow.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+
+      for (const p of list) {
+        if (p.categoria === "Derivados" || p.categoria === "Criptomonedas") continue;
+        const refVal = Math.max(Number(p.valorActual) || 0, Number(p.coste) || 0);
+        if (refVal > 0 && amt > Math.max(refVal * 0.25, 25)) continue;
+
+        const tk = String(p.ticker || "").trim().toLowerCase();
+        if (tk && tk.length >= 2 && tk.length <= 12 && rawTokens.includes(tk)) return p;
+
+        const cleanPos = cleanEquityLabel(p.nombre);
+        if (cleanPos.length >= 4 && cleanCom.length >= 4) {
+          if (cleanCom.includes(cleanPos) || cleanPos.includes(cleanCom)) return p;
+        }
+        const posTokens = cleanPos.split(" ").filter(w => w.length >= 4 && !["fondo", "index", "indexado", "world", "global", "holdings", "group", "energy", "materials"].includes(w));
+        if (posTokens.length && comTokens.length && posTokens[0] === comTokens[0]) {
+          return p;
+        }
+      }
+      return null;
+    }
+
     function normalizeBatchCandidate(raw) {
       if (!raw) return null;
       const importe = Math.abs(parseFloat(String(raw.importe).replace(",", ".")));
@@ -3291,7 +3337,7 @@
       if (rawTipo === "saveback" || txtLow.includes("saveback") || (txtLow.includes("cashback") && (txtLow.includes("reinv") || txtLow.includes("s&p") || txtLow.includes("plan") || txtLow.includes("sparplan") || txtLow.includes("trade republic")))) {
         tipo = "saveback";
       } else if (rawTipo === "rendimiento" || rawTipo === "dividendo" || rawTipo === "interes" || rawTipo === "interés" ||
-                 (rawTipo === "ingreso" && (txtLow.includes("divid") || txtLow.includes("interes") || txtLow.includes("interest") || txtLow.includes("zins") || txtLow.includes("ausschuttung") || txtLow.includes("remuneracion")))) {
+                 (rawTipo === "ingreso" && (txtLow.includes("divid") || txtLow.includes("interes") || txtLow.includes("interest") || txtLow.includes("zins") || txtLow.includes("ausschuttung") || txtLow.includes("ertrag") || txtLow.includes("earning") || txtLow.includes("coupon") || txtLow.includes("cupon") || txtLow.includes("remuneracion") || Boolean(matchPortfolioDividendPosition(com, con, importe))))) {
         tipo = "rendimiento";
       } else if (rawTipo === "ingreso") {
         tipo = "ingreso";
@@ -3784,10 +3830,17 @@
 
         const desc = String((idxDesc >= 0 ? row[idxDesc] : "") || "").trim() || "Movimiento CSV";
         const extra = String((idxExtra >= 0 ? row[idxExtra] : "") || "").trim();
-        const combinedLow = normH(desc + " " + extra);
+        const rowAllLow = normH(row.join(" "));
+        const combinedLow = normH(desc + " " + extra + " " + rowAllLow);
 
         const isSavebackRow = combinedLow.includes("saveback") || (combinedLow.includes("cashback") && (combinedLow.includes("reinv") || combinedLow.includes("s&p") || combinedLow.includes("sparplan") || combinedLow.includes("plan") || combinedLow.includes("trade republic")));
-        const isDividendRow = signed > 0 && (combinedLow.includes("divid") || combinedLow.includes("ausschuttung") || combinedLow.includes("ertrag"));
+        const isCsvSalePre = signed > 0 && /(^|\s)(sell|venta|verkauf|sell trade|trade sell|orden de venta|reembolso fondo|redemption|liquidacion)(\s|$)/i.test(combinedLow);
+        const isDividendRow = signed > 0 && !isCsvSalePre && (
+          combinedLow.includes("divid") || combinedLow.includes("ausschuttung") || combinedLow.includes("ertrag") ||
+          combinedLow.includes("earning") || combinedLow.includes("cash dividend") || combinedLow.includes("coupon") ||
+          combinedLow.includes("cupon") || combinedLow.includes("distribution") ||
+          Boolean(matchPortfolioDividendPosition(desc, extra, Math.abs(signed)))
+        );
         const isInterestRow = signed > 0 && (combinedLow.includes("interes") || combinedLow.includes("interest") || combinedLow.includes("zins") || combinedLow.includes("remuneracion"));
 
         let tipo = signed > 0 ? "ingreso" : "gasto";
@@ -3921,7 +3974,7 @@ Texto del usuario: "${textCommand || defaultTipo}".
 Reglas estrictas:
 1. Cada movimiento bancario visible genera un objeto en "movimientos". Si es un ticket único de compra de varios productos en un mismo comercio, devuelve 1 movimiento por el TOTAL del ticket.
 2. Evalúa "tipo" fila por fila (MUY IMPORTANTE distinguir rendimientos y Saveback):
-   - "rendimiento": ÚNICAMENTE dividendos cobrados ("Dividendo") o intereses del saldo en efectivo ("Interés" / Interest / Zinsen). NUNCA los pongas como "ingreso".
+   - "rendimiento": ÚNICAMENTE dividendos cobrados ("Dividendo") o intereses del saldo en efectivo ("Interés" / Interest / Zinsen / Earnings / Erträge). IMPORTANTE: un abono positivo (+) pequeño procedente de una empresa cotizada (ej. "Meta Platforms (A)", "McDonald's", "Apple", aunque la columna tipo ponga "DEFAULT" o "Earnings") es un Dividendo ("rendimiento"), NUNCA "ingreso".
    - "saveback": ÚNICAMENTE el Saveback / Cashback 1% de Trade Republic que se reinvierte automáticamente en el plan de inversión del S&P 500 (no pasa por efectivo). Si el extracto muestra dos filas espejo el mismo día para el mismo Saveback (+X € abono y -X € compra), devuelve UNA SOLA fila de tipo "saveback" por X €.
    - "ingreso": entrada de dinero (+) que NO sea dividendo, interés ni Saveback (nómina, Bizum recibido, reembolso de comercio, venta segunda mano, transferencia recibida).
    - "inversion": compra o plan de ahorro (Savings Plan / Sparplan / Compra de acciones/ETF/fondo/cripto/derivados) pagada con tu efectivo propio (NO Saveback).
@@ -7390,6 +7443,7 @@ Reglas:
       document.getElementById("entryConcepto").value = "";
       document.getElementById("entryNota").value = "";
       populateCategorySelect(captureMode);
+      document.getElementById("entryMoveToYieldBtn").classList.add("hidden");
       document.getElementById("entryModal").classList.add("open");
     }
 
@@ -7405,6 +7459,7 @@ Reglas:
       document.getElementById("entryConcepto").value = tx.concepto;
       document.getElementById("entryNota").value = tx.nota || "";
       populateCategorySelect(tx.tipo, tx.categoria);
+      document.getElementById("entryMoveToYieldBtn").classList.toggle("hidden", tx.tipo !== "ingreso");
       document.getElementById("entryModal").classList.add("open");
     };
 
@@ -7420,6 +7475,7 @@ Reglas:
       document.getElementById("entryConcepto").value = tx.concepto;
       document.getElementById("entryNota").value = String(tx.nota || "").replace("[En cartera]", "").trim();
       populateCategorySelect(tx.tipo, tx.categoria);
+      document.getElementById("entryMoveToYieldBtn").classList.add("hidden");
       document.getElementById("entryModal").classList.add("open");
     };
 
@@ -8383,7 +8439,51 @@ Reglas:
     document.getElementById("addRealizedBtn").onclick = openAddRealizedModal;
     document.getElementById("saveSnapshotBtn").onclick = () => recordPortfolioSnapshot(true);
 
-    document.getElementById("entryTipo").onchange = (e) => populateCategorySelect(e.target.value);
+    document.getElementById("entryTipo").onchange = (e) => {
+      populateCategorySelect(e.target.value);
+      const hasId = Boolean(document.getElementById("entryId").value);
+      document.getElementById("entryMoveToYieldBtn").classList.toggle("hidden", !hasId || e.target.value !== "ingreso");
+    };
+
+    document.getElementById("entryMoveToYieldBtn").onclick = () => {
+      const txId = document.getElementById("entryId").value;
+      if (!txId) return;
+      const tx = transactions.find(t => t.id === txId);
+      if (!tx) return;
+      if (!confirm(`¿Mover "${tx.comercio}" (${fmtEur(tx.importe)}) de Control Mensual a Cartera → Dividendos / Intereses?\n\nNo alterará ni duplicará tu efectivo disponible.`)) return;
+      const txt = (tx.comercio + " " + tx.concepto + " " + tx.categoria).toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const yTipo = /(interes|interest|zins|remuneracion)/i.test(txt) ? "Interés" : "Dividendo";
+      const alreadyInReal = (portfolio.realized || []).some(r =>
+        (r.tipo === "Dividendo" || r.tipo === "Interés") &&
+        Math.abs((Number(r.importe) || 0) - tx.importe) < 0.02 &&
+        Math.abs(parseIsoDayMs(r.fecha) - parseIsoDayMs(tx.fecha)) <= 2 * 86400000
+      );
+      if (!alreadyInReal) {
+        portfolio.realized.unshift({
+          id: uid("real"),
+          fecha: tx.fecha,
+          nombre: tx.comercio || yTipo,
+          tipo: yTipo,
+          importe: tx.importe,
+          cashFlow: tx.importe,
+          retPct: 19,
+          addToCash: true,
+          creado_en: tx.creado_en || new Date().toISOString()
+        });
+        portfolio.realized.sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
+        savePortfolioLocal();
+        pushPortfolioToSheets(true);
+      }
+      transactions = transactions.filter(t => t.id !== txId);
+      saveTransactions();
+      pushDeleteToSheets(txId);
+      document.getElementById("entryModal").classList.remove("open");
+      renderAll();
+      showToast(`Movido a Cartera (${yTipo}): <strong>${escapeHtml(tx.comercio)}</strong> (<span class="mono sensitive">${fmtEur(tx.importe)}</span>) · efectivo intacto.`, "ok", [
+        { label: "Ver en Cartera →", fn: () => { switchView("portfolio"); realizedExpanded = true; renderAll(); } }
+      ]);
+    };
 
     document.getElementById("entryForm").onsubmit = (e) => {
       e.preventDefault();
@@ -9159,7 +9259,8 @@ Reglas:
         if (t.tipo !== "ingreso") return false;
         const txt = (t.comercio + " " + t.concepto + " " + t.categoria).toLowerCase()
           .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-        return /(divid|interes|interest|zins|ausschuttung|remuneracion)/i.test(txt);
+        if (/(divid|interes|interest|zins|ausschuttung|ertrag|earning|coupon|cupon|remuneracion)/i.test(txt)) return true;
+        return Boolean(matchPortfolioDividendPosition(t.comercio, t.concepto, t.importe));
       });
 
       const suspectIngresos = transactions.filter(t => {
