@@ -2205,6 +2205,7 @@
         <button class="btn" id="closeRealizedModal" type="button">Cerrar</button>
       </div>
       <form id="realizedForm">
+        <input type="hidden" id="realEditId" />
         <input type="hidden" id="realClosePosId" />
         <input type="hidden" id="realSellMode" value="full" />
 
@@ -2344,14 +2345,15 @@
 
       <div class="field-row">
         <div class="field">
-          <label>Modelo Gemini</label>
-          <input class="input mono" id="cfgModel" list="geminiModelsList" value="gemini-3.5-flash-lite" placeholder="gemini-3.5-flash-lite" />
+          <label>Modelo Gemini (capturas y PDFs)</label>
+          <input class="input mono" id="cfgModel" list="geminiModelsList" value="gemini-2.5-pro" placeholder="gemini-2.5-pro" />
           <datalist id="geminiModelsList">
-            <option value="gemini-3.5-flash-lite">Recomendado (gratuito)</option>
-            <option value="gemini-3.5-flash">Gemini 3.5 Flash</option>
+            <option value="gemini-2.5-pro">Máxima precisión · Pro (respaldo automático a Flash)</option>
+            <option value="gemini-3.5-flash">Gemini 3.5 Flash (alta precisión y rápido)</option>
             <option value="gemini-3.0-flash">Gemini 3.0 Flash</option>
-            <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash Lite</option>
+            <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (ligero)</option>
           </datalist>
+          <small>Si el modelo Pro agota cuota gratuita en AI Studio, Fintelec cambia automáticamente a Flash sin fallar.</small>
         </div>
         <div class="field" style="display:flex; flex-direction:column; justify-content:flex-end;">
           <button class="btn" type="button" id="testAiBtn">Probar conexión IA</button>
@@ -3359,6 +3361,20 @@
         if (!CATEGORIES_GASTO.includes(categoria)) categoria = "Otros";
       }
 
+      let finalImporte = Math.round(importe * 100) / 100;
+      const rawTax = Math.abs(parseFloat(String(raw.taxWithheld ?? raw.impuestoRetenido ?? 0).replace(",", ".")) || 0);
+      const rawGross = Math.abs(parseFloat(String(raw.grossAmt ?? raw.importeBruto ?? 0).replace(",", ".")) || 0);
+      let taxWithheld = rawTax > 0.0001 ? Math.round(rawTax * 100) / 100 : 0;
+      let grossAmt = rawGross > 0.0001 ? Math.round(rawGross * 100) / 100 : 0;
+      // Guard: if AI returned gross in "importe" alongside impuestoRetenido and didn't subtract it
+      if (tipo === "rendimiento" && taxWithheld > 0 && grossAmt > 0 && Math.abs(finalImporte - grossAmt) < 0.015 && grossAmt > taxWithheld) {
+        finalImporte = Math.round((grossAmt - taxWithheld) * 100) / 100;
+      }
+      if (tipo === "rendimiento" && taxWithheld > 0 && !grossAmt) {
+        grossAmt = Math.round((finalImporte + taxWithheld) * 100) / 100;
+      }
+      const exactRetPct = (grossAmt > 0 && taxWithheld > 0) ? Math.round((taxWithheld / grossAmt) * 10000) / 100 : null;
+
       return {
         id: String(raw.id || uid("tx")),
         fecha: String(raw.fecha || getTodayISO()).slice(0, 10),
@@ -3366,7 +3382,10 @@
         comercio: com,
         concepto: con,
         categoria,
-        importe: Math.round(importe * 100) / 100,
+        importe: finalImporte,
+        ...(grossAmt > 0 ? { grossAmt } : {}),
+        ...(taxWithheld > 0 ? { taxWithheld } : {}),
+        ...(exactRetPct !== null ? { retPct: exactRetPct } : {}),
         nota: String(raw.nota || "").trim(),
         creado_en: raw.creado_en || new Date().toISOString(),
         _aiTransfer: Boolean(raw.esTraspaso || raw._aiTransfer),
@@ -3779,29 +3798,58 @@
       if (rows.length < 2) throw new Error("El CSV está vacío o no tiene columnas reconocibles.");
 
       const normH = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-      let headerIdx = 0;
+      let headerIdx = -1;
       for (let i = 0; i < Math.min(12, rows.length); i++) {
         const joined = rows[i].map(normH).join(" ");
-        if ((joined.includes("fecha") || joined.includes("date") || joined.includes("datum")) &&
-            (joined.includes("importe") || joined.includes("amount") || joined.includes("betrag") || joined.includes("cargo") || joined.includes("abono") || joined.includes("paid"))) {
+        if ((joined.includes("fecha") || joined.includes("date") || joined.includes("datum") || joined.includes("timestamp")) &&
+            (joined.includes("importe") || joined.includes("amount") || joined.includes("betrag") || joined.includes("cargo") || joined.includes("abono") || joined.includes("paid") || joined.includes("value"))) {
           headerIdx = i;
           break;
         }
       }
 
-      const headers = rows[headerIdx].map(normH);
-      const findCol = (kws) => headers.findIndex(h => kws.some(k => h === k || h.includes(k)));
-      const idxDate = findCol(["fecha valor", "fecha oper", "completed date", "started date", "fecha", "date", "datum", "buchungstag"]);
-      const idxDesc = findCol(["comercio", "concepto", "descripcion", "description", "merchant", "beneficiario", "empfanger", "verwendungszweck", "detalle", "movimiento", "title", "name"]);
-      const idxExtra = headers.findIndex((h, i) => i !== idxDesc && ["concepto", "observaciones", "detalle", "type", "tipo", "categoria", "category", "reference", "referencia"].some(k => h.includes(k)));
-      const idxAmt = findCol(["importe", "amount", "betrag", "valor", "monto"]);
-      const idxOut = findCol(["cargo", "debe", "paid out", "ausgaben", "debit", "salida"]);
-      const idxIn  = findCol(["abono", "haber", "paid in", "einnahmen", "credit", "entrada"]);
-      const idxBal = findCol(["saldo", "balance", "kontostand"]);
-      const idxState = findCol(["state", "estado", "status"]);
+      let headers = headerIdx >= 0 ? rows[headerIdx].map(normH) : [];
+      const findColExactFirst = (kws, exclude = []) => {
+        for (const k of kws) {
+          const i = headers.findIndex((h, idx) => !exclude.includes(idx) && h === k);
+          if (i >= 0) return i;
+        }
+        for (const k of kws) {
+          const i = headers.findIndex((h, idx) => !exclude.includes(idx) && h.includes(k));
+          if (i >= 0) return i;
+        }
+        return -1;
+      };
 
+      let idxDate = findColExactFirst(["date", "fecha valor", "fecha oper", "completed date", "started date", "fecha", "datum", "buchungstag", "timestamp"]);
+      let idxDesc = findColExactFirst(["title", "name", "comercio", "merchant", "beneficiario", "empfanger", "descripcion", "description", "concepto", "verwendungszweck", "detalle", "movimiento"]);
+      let idxExtra = findColExactFirst(["subtitle", "notes", "note", "description", "descripcion", "concepto", "verwendungszweck", "observaciones", "detalle", "reference", "referencia", "type", "tipo"], [idxDesc]);
+      let idxAmt = findColExactFirst(["amount", "importe", "betrag", "net amount", "gross amount", "valor", "monto", "value"]);
+      let idxFee = findColExactFirst(["fee", "fees", "comision", "comisiones", "gebuhr", "gebuhren", "commission"], [idxAmt]);
+      let idxTax = findColExactFirst(["tax", "taxes", "impuesto", "impuestos", "retencion", "retenciones", "steuer", "steuern", "withholding"], [idxAmt, idxFee]);
+      let idxOut = findColExactFirst(["cargo", "debe", "paid out", "ausgaben", "debit", "salida"], [idxAmt, idxFee, idxTax]);
+      let idxIn  = findColExactFirst(["abono", "haber", "paid in", "einnahmen", "credit", "entrada"], [idxAmt, idxFee, idxTax]);
+      let idxBal = findColExactFirst(["saldo", "balance", "kontostand"], [idxAmt, idxFee, idxTax]);
+      let idxState = findColExactFirst(["state", "estado", "status"]);
+
+      // Positional fallback for headerless Trade Republic / pytr CSV exports (Col 1=date, Col 4=type, Col 6=title, Col 10=amount, Col 11=fee, Col 12=tax, Col 13=EUR, Col 17=subtitle)
       if (idxDate < 0 || (idxAmt < 0 && idxOut < 0 && idxIn < 0)) {
-        throw new Error("No se detectaron columnas de Fecha e Importe en el CSV. Comprueba el formato del archivo.");
+        const probeRow = rows.find(r => r.length >= 14 && /^\d{4}-\d{2}-\d{2}$/.test(String(r[1] || "").trim()) && /^[A-Z]{3}$/.test(String(r[13] || "").trim()));
+        if (probeRow) {
+          headerIdx = -1;
+          idxDate = 1; idxDesc = 6; idxExtra = 17; idxAmt = 10; idxFee = 11; idxTax = 12; idxOut = -1; idxIn = -1; idxBal = -1; idxState = -1;
+        } else {
+          throw new Error("No se detectaron columnas de Fecha e Importe en el CSV. Comprueba el formato del archivo.");
+        }
+      }
+
+      // Guard against matching fxAmount / originalAmount when Trade Republic layout is detected with headers
+      if (headerIdx >= 0 && headers.length >= 14) {
+        const amtHdr = headers[idxAmt] || "";
+        if (amtHdr.includes("fx") || amtHdr.includes("orig")) {
+          const betterAmt = headers.findIndex(h => (h === "amount" || h === "value" || h === "importe") && !h.includes("fx") && !h.includes("orig"));
+          if (betterAmt >= 0) idxAmt = betterAmt;
+        }
       }
 
       const parsedItems = [];
@@ -3817,31 +3865,59 @@
         const fecha = parseFlexibleDateISO(row[idxDate]);
         if (!fecha) continue;
 
-        let signed = NaN;
+        let grossSigned = NaN;
         if (idxAmt >= 0 && row[idxAmt] !== "") {
-          signed = parseCsvSignedNumber(row[idxAmt]);
+          grossSigned = parseCsvSignedNumber(row[idxAmt]);
         } else {
           const vOut = idxOut >= 0 ? Math.abs(parseCsvSignedNumber(row[idxOut])) : NaN;
           const vIn  = idxIn >= 0 ? Math.abs(parseCsvSignedNumber(row[idxIn])) : NaN;
-          if (!isNaN(vIn) && vIn > 0) signed = vIn;
-          else if (!isNaN(vOut) && vOut > 0) signed = -vOut;
+          if (!isNaN(vIn) && vIn > 0) grossSigned = vIn;
+          else if (!isNaN(vOut) && vOut > 0) grossSigned = -vOut;
         }
-        if (isNaN(signed) || Math.abs(signed) < 0.005) continue;
+        if (isNaN(grossSigned) || Math.abs(grossSigned) < 0.005) continue;
+
+        const rawFee = (idxFee >= 0 && row[idxFee] !== "") ? parseCsvSignedNumber(row[idxFee]) : NaN;
+        const rawTax = (idxTax >= 0 && row[idxTax] !== "") ? parseCsvSignedNumber(row[idxTax]) : NaN;
+        const feeAbs = (!isNaN(rawFee) && Math.abs(rawFee) >= 0.005) ? Math.round(Math.abs(rawFee) * 100) / 100 : 0;
+        const taxAbs = (!isNaN(rawTax) && Math.abs(rawTax) >= 0.005) ? Math.round(Math.abs(rawTax) * 100) / 100 : 0;
 
         const desc = String((idxDesc >= 0 ? row[idxDesc] : "") || "").trim() || "Movimiento CSV";
-        const extra = String((idxExtra >= 0 ? row[idxExtra] : "") || "").trim();
+        let extra = String((idxExtra >= 0 ? row[idxExtra] : "") || "").trim();
+        if (extra.toUpperCase() === "DEFAULT") extra = "";
         const rowAllLow = normH(row.join(" "));
         const combinedLow = normH(desc + " " + extra + " " + rowAllLow);
 
         const isSavebackRow = combinedLow.includes("saveback") || (combinedLow.includes("cashback") && (combinedLow.includes("reinv") || combinedLow.includes("s&p") || combinedLow.includes("sparplan") || combinedLow.includes("plan") || combinedLow.includes("trade republic")));
-        const isCsvSalePre = signed > 0 && /(^|\s)(sell|venta|verkauf|sell trade|trade sell|orden de venta|reembolso fondo|redemption|liquidacion)(\s|$)/i.test(combinedLow);
-        const isDividendRow = signed > 0 && !isCsvSalePre && (
+        const isCsvSalePre = grossSigned > 0 && /(^|\s)(sell|venta|verkauf|sell trade|trade sell|orden de venta|reembolso fondo|redemption|liquidacion)(\s|$)/i.test(combinedLow);
+        const isDividendRow = grossSigned > 0 && !isCsvSalePre && (
           combinedLow.includes("divid") || combinedLow.includes("ausschuttung") || combinedLow.includes("ertrag") ||
           combinedLow.includes("earning") || combinedLow.includes("cash dividend") || combinedLow.includes("coupon") ||
           combinedLow.includes("cupon") || combinedLow.includes("distribution") ||
-          Boolean(matchPortfolioDividendPosition(desc, extra, Math.abs(signed)))
+          Boolean(matchPortfolioDividendPosition(desc, extra, Math.abs(grossSigned)))
         );
-        const isInterestRow = signed > 0 && (combinedLow.includes("interes") || combinedLow.includes("interest") || combinedLow.includes("zins") || combinedLow.includes("remuneracion"));
+        const isInterestRow = grossSigned > 0 && (combinedLow.includes("interes") || combinedLow.includes("interest") || combinedLow.includes("zins") || combinedLow.includes("remuneracion"));
+
+        // Compute true net cash flow after subtracting taxes and broker fees
+        let signed = grossSigned;
+        let grossAmtForRec = 0;
+        let taxWithheldForRec = 0;
+
+        if (isDividendRow || isInterestRow) {
+          if (taxAbs > 0 && taxAbs < Math.abs(grossSigned)) {
+            grossAmtForRec = Math.round(Math.abs(grossSigned) * 100) / 100;
+            taxWithheldForRec = taxAbs;
+            signed = Math.round((grossSigned - taxAbs) * 100) / 100;
+          }
+          if (feeAbs > 0 && feeAbs < Math.abs(signed)) {
+            signed = Math.round((signed - feeAbs) * 100) / 100;
+          }
+        } else {
+          if (feeAbs > 0) signed = Math.round((signed - feeAbs) * 100) / 100;
+          if (taxAbs > 0) {
+            signed = Math.round((signed + (rawTax < 0 ? rawTax : -taxAbs)) * 100) / 100;
+          }
+        }
+        if (Math.abs(signed) < 0.005) continue;
 
         let tipo = signed > 0 ? "ingreso" : "gasto";
         let categoria = "";
@@ -3883,14 +3959,18 @@
 
         const isCsvSale = signed > 0 && tipo === "ingreso" && /(^|\s)(sell|venta|verkauf|sell trade|trade sell|orden de venta|reembolso fondo|redemption|liquidacion)(\s|$)/i.test(combinedLow);
         const isCsvSal = signed > 0 && tipo === "ingreso" && /(nomina|salario|salary|gehalt|lohn|payroll|haberes|sueldo)/i.test(combinedLow);
+        const taxConceptNote = (taxWithheldForRec > 0 && grossAmtForRec > 0)
+          ? `Bruto ${fmtEur(grossAmtForRec)} − Imp. ${fmtEur(taxWithheldForRec)}`
+          : "";
         const norm = normalizeBatchCandidate({
           id: uid("csv"),
           fecha,
           tipo,
           comercio: desc.slice(0, 80),
-          concepto: extra && extra !== desc ? extra.slice(0, 80) : (tipo === "saveback" ? "Saveback reinvertido S&P 500" : "Importado CSV"),
+          concepto: extra && extra !== desc ? extra.slice(0, 80) : (taxConceptNote || (tipo === "saveback" ? "Saveback reinvertido S&P 500" : "Importado CSV")),
           categoria: categoria === "__UNCAT__" ? "Otros" : categoria,
           importe: Math.abs(signed),
+          ...(grossAmtForRec > 0 ? { grossAmt: grossAmtForRec, taxWithheld: taxWithheldForRec } : {}),
           nota: "Extracto CSV",
           _aiSalary: isCsvSal,
           _aiAssetSale: isCsvSale,
@@ -3899,7 +3979,6 @@
         if (norm) parsedItems.push(norm);
       }
 
-      // Infer reconciliation balances if CSV included a Balance column
       let saldoInicial = null, saldoFinal = null;
       if (balTrack.length >= 2) {
         const isAsc = balTrack[0].fecha <= balTrack[balTrack.length - 1].fecha;
@@ -3913,9 +3992,9 @@
     }
 
     // ==================== GEMINI API CALLS (SMART ESCALATION) ====================
-    function pickModelForTask(isComplexPdf = false) {
+    function pickModelForTask(isComplexDoc = false) {
       const configured = cleanModelName(config.model);
-      if (isComplexPdf && configured.toLowerCase().includes("lite")) {
+      if (isComplexDoc && configured.toLowerCase().includes("lite")) {
         return "gemini-3.5-flash";
       }
       return configured;
@@ -3925,22 +4004,39 @@
       if (!config.apiKey) throw new Error("Falta tu API Key de Google AI Studio. Configúrala en Ajustes.");
       const parts = [{ text: prompt }];
       if (fileBase64) parts.push({ inlineData: { mimeType: fileMime || "image/jpeg", data: fileBase64 } });
-      const model = opts.model || pickModelForTask(Boolean(opts.escalate));
+      const primaryModel = opts.model || pickModelForTask(Boolean(opts.escalate));
+      const fallbackList = [primaryModel];
+      if (primaryModel !== "gemini-3.5-flash") fallbackList.push("gemini-3.5-flash");
+      if (primaryModel !== "gemini-2.5-flash") fallbackList.push("gemini-2.5-flash");
       const maxOutputTokens = opts.maxOutputTokens || (opts.escalate ? 8192 : 4096);
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(config.apiKey.trim())}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: { temperature: 0.1, maxOutputTokens, responseMimeType: "application/json" }
-        })
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json?.error?.message || ("Error Gemini HTTP " + res.status));
-      const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-      const cleanJson = rawText.replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim();
-      return JSON.parse(cleanJson);
+
+      let lastErr = null;
+      for (let i = 0; i < fallbackList.length; i++) {
+        const model = fallbackList[i];
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(config.apiKey.trim())}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: { temperature: 0.1, maxOutputTokens, responseMimeType: "application/json" }
+          })
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          lastErr = new Error(json?.error?.message || ("Error Gemini HTTP " + res.status));
+          // Auto-fallback to Flash on 404 (unsupported model) or 429 (Pro free-tier quota exceeded)
+          if ((res.status === 404 || res.status === 429 || res.status === 503) && i < fallbackList.length - 1) {
+            console.warn(`Modelo ${model} devolvió HTTP ${res.status}; cambiando a respaldo ${fallbackList[i + 1]}`);
+            continue;
+          }
+          throw lastErr;
+        }
+        const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const cleanJson = rawText.replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim();
+        return JSON.parse(cleanJson);
+      }
+      throw lastErr || new Error("No se pudo obtener respuesta de Gemini.");
     }
 
     async function categorizeUncatCsvMerchants(items) {
@@ -3983,7 +4079,7 @@ Reglas estrictas:
    - "esTraspaso": true si es un traspaso interno entre cuentas propias (ej. recarga/top-up desde tu cuenta bancaria a Trade Republic/Revolut).
    - "esNomina": true si es la nómina o salario mensual fijo del titular (para no duplicarlo con el ingreso fijo base).
    - "esVentaValor": true si es un abono (+) procedente de la VENTA o liquidación de acciones, ETFs, fondos, criptomonedas o derivados/warrants (Sell / Venta / Verkauf / ISIN sale).
-4. "importe": número decimal POSITIVO en EUR (sin signo negativo). En dividendos e intereses usa el importe neto abonado en cuenta.
+4. "importe": número decimal POSITIVO en EUR (sin signo negativo). CRÍTICO en dividendos, intereses y ventas: extrae SIEMPRE el importe NETO final abonado en efectivo tras restar impuestos/retenciones y comisiones (ej.: si una línea muestra 0,22 € bruto y -0,07 € de impuesto/tax, pon "importe": 0.15, "importeBruto": 0.22 y "impuestoRetenido": 0.07). Nunca dejes el importe bruto si en la misma fila figura un impuesto o retención.
 5. "fecha": formato YYYY-MM-DD (si falta año, usa ${today.slice(0,4)}; si dice "Hoy", usa "${today}").
 6. Categoría EXACTA:
    - Si gasto: ${JSON.stringify(CATEGORIES_GASTO)}
@@ -3993,12 +4089,13 @@ Reglas estrictas:
    - Si saveback: ${JSON.stringify(CATEGORIES_SAVEBACK)}
 7. Si el documento muestra un resumen con saldo inicial y saldo final del periodo (ej. "Saldo inicial / Balance inicial / Opening balance" y "Saldo final / Closing balance"), devuélvelos como números en "saldoInicial" y "saldoFinal" (si no aparecen, pon null).
 8. Responde ÚNICAMENTE JSON válido:
-{"saldoInicial":null,"saldoFinal":null,"movimientos":[{"tipo":"gasto|inversion|ingreso|rendimiento|saveback","comercio":"string","concepto":"string","categoria":"string","importe":0.00,"fecha":"YYYY-MM-DD","esTraspaso":false,"esNomina":false,"esVentaValor":false}]}`;
+{"saldoInicial":null,"saldoFinal":null,"movimientos":[{"tipo":"gasto|inversion|ingreso|rendimiento|saveback","comercio":"string","concepto":"string","categoria":"string","importe":0.00,"importeBruto":null,"impuestoRetenido":null,"fecha":"YYYY-MM-DD","esTraspaso":false,"esNomina":false,"esVentaValor":false}]}`;
     }
 
     async function analyzeMonthlyWithGemini(textCommand, defaultTipo, imgBase64, imgMime, fileObj = null, statusCb = null) {
       const isPdf = fileObj && fileObj.kind === "pdf";
-      const modelUsed = pickModelForTask(isPdf);
+      const isComplexMedia = Boolean(isPdf || imgBase64);
+      const modelUsed = pickModelForTask(isComplexMedia);
 
       // Multi-page PDF safe chunking via PDF.js when > 2 pages
       if (isPdf && fileObj.file) {
@@ -6895,22 +6992,25 @@ Reglas:
       const sbLogYr = Math.round(sbItems.reduce((sum, s) => sum + (Number(s.importe) || 0), 0) * 100) / 100;
       const sbTotal = Math.round((sbLogYr + cbLegacy) * 100) / 100;
 
-      // Cálculo partida a partida según la retención en origen (19% ES/TR por defecto, 15% EE.UU. o 0% bruto)
-      const calcGrossAndWithheld = (netAmt, retPctRaw) => {
-        const net = Number(netAmt) || 0;
+      // Cálculo partida a partida: usa bruto/impuesto exactos del CSV si existen; si no, estima según retPct (19% / 15% / 0%)
+      const calcGrossAndWithheld = (item) => {
+        const net = Number(item.importe) || 0;
         if (net <= 0) return { gross: net, withheld: 0 };
-        const pct = (typeof retPctRaw === "number" && !isNaN(retPctRaw) && retPctRaw >= 0 && retPctRaw < 99) ? retPctRaw : 19;
+        if (typeof item.grossAmt === "number" && item.grossAmt > 0 && typeof item.taxWithheld === "number" && item.taxWithheld >= 0) {
+          return { gross: item.grossAmt, withheld: item.taxWithheld };
+        }
+        const pct = (typeof item.retPct === "number" && !isNaN(item.retPct) && item.retPct >= 0 && item.retPct < 99) ? item.retPct : 19;
         const rate = pct / 100;
         const gross = rate > 0 ? net / (1 - rate) : net;
         return { gross, withheld: gross - net };
       };
       let rcmGrossAcc = 0, retAcc = 0;
       divItems.concat(intItems, cbItems).forEach(r => {
-        const res = calcGrossAndWithheld(r.importe, r.retPct);
+        const res = calcGrossAndWithheld(r);
         rcmGrossAcc += res.gross; retAcc += res.withheld;
       });
       sbItems.forEach(s => {
-        const res = calcGrossAndWithheld(s.importe, s.retPct);
+        const res = calcGrossAndWithheld(s);
         rcmGrossAcc += res.gross; retAcc += res.withheld;
       });
 
@@ -7369,8 +7469,12 @@ Reglas:
           </tr>`;
         }
         const cashTag = r.addToCash ? ` <span class="badge badge-extra" data-tip="Cobro sumado al efectivo disponible: ${fmtEur(r.cashFlow ?? imp)}">+ caja</span>` : "";
-        const retTag = (r.tipo === "Dividendo" || r.tipo === "Interés") && typeof r.retPct === "number" && r.retPct !== 19
-          ? ` <span class="badge badge-gasto" data-tip="Retención configurada en origen para IRPF">ret. ${r.retPct}%</span>`
+        const retTag = (r.tipo === "Dividendo" || r.tipo === "Interés")
+          ? (r.taxWithheld > 0
+            ? ` <span class="badge badge-gasto" data-tip="Bruto ${fmtEur(r.grossAmt || (imp + r.taxWithheld))} − Impuesto ${fmtEur(r.taxWithheld)}">imp. −${fmtEur(r.taxWithheld)}</span>`
+            : (typeof r.retPct === "number" && Math.abs(r.retPct - 19) > 0.1
+              ? ` <span class="badge badge-gasto" data-tip="Retención configurada en origen para IRPF">ret. ${r.retPct}%</span>`
+              : ""))
           : "";
         let badgeCls = "badge-gasto";
         if (r.tipo === "Dividendo" || r.tipo === "Interés") badgeCls = "badge-fixed";
@@ -7380,7 +7484,7 @@ Reglas:
           <td style="font-weight:500;">${escapeHtml(r.nombre)}</td>
           <td><span class="badge ${badgeCls}">${escapeHtml(r.tipo)}</span>${cashTag}${retTag}</td>
           <td class="amt-cell ${imp >= 0 ? 'pos' : 'neg'} sensitive">${fmtEur(imp, true)}</td>
-          <td style="text-align:right;"><button class="icon-btn del" onclick="deleteRealized('${r.id}')">Borrar</button></td>
+          <td style="text-align:right;"><div class="row-actions"><button class="icon-btn" onclick="openEditRealizedModal('${r.id}')">Editar</button><button class="icon-btn del" onclick="deleteRealized('${r.id}')">Borrar</button></div></td>
         </tr>`;
       }).join("");
     }
@@ -7593,6 +7697,7 @@ Reglas:
       const p = portfolio.positions.find(x => x.id === id);
       if (!p) return;
       document.getElementById("realizedModalTitle").textContent = `Vender · ${p.nombre}`;
+      document.getElementById("realEditId").value = "";
       document.getElementById("realClosePosId").value = p.id;
       document.getElementById("realFecha").value = getTodayISO();
       document.getElementById("realNombre").value = `${p.nombre} (${p.ticker})`;
@@ -7609,6 +7714,7 @@ Reglas:
 
     function openAddRealizedModal() {
       document.getElementById("realizedModalTitle").textContent = "Añadir cierre o dividendo";
+      document.getElementById("realEditId").value = "";
       document.getElementById("realClosePosId").value = "";
       document.getElementById("realFecha").value = getTodayISO();
       document.getElementById("realTipo").value = "Dividendo";
@@ -7625,6 +7731,32 @@ Reglas:
       document.getElementById("realSubmitBtn").textContent = "Guardar";
       document.getElementById("realizedModal").classList.add("open");
     }
+
+    window.openEditRealizedModal = function(id) {
+      const r = (portfolio.realized || []).find(x => x.id === id);
+      if (!r) return;
+      document.getElementById("realizedModalTitle").textContent = "Editar registro realizado";
+      document.getElementById("realEditId").value = r.id;
+      document.getElementById("realClosePosId").value = "";
+      document.getElementById("realFecha").value = String(r.fecha || getTodayISO()).slice(0, 10);
+      document.getElementById("realTipo").value = r.tipo || "Dividendo";
+      document.getElementById("realNombre").value = r.nombre || "";
+      document.getElementById("sellModeRow").style.display = "none";
+      document.getElementById("closeCalcWrap").style.display = "none";
+      document.getElementById("manualCashField").style.display = "block";
+      const isRcm = r.tipo === "Dividendo" || r.tipo === "Interés";
+      document.getElementById("realRetPctWrap").style.display = isRcm ? "block" : "none";
+      const retSel = document.getElementById("realRetPct");
+      const curRet = typeof r.retPct === "number" ? String(Math.round(r.retPct)) : "19";
+      retSel.value = ["19", "15", "0"].includes(curRet) ? curRet : "19";
+      document.getElementById("realImporte").value = (Number(r.importe) || 0).toFixed(2);
+      const cf = (typeof r.cashFlow === "number" && !isNaN(r.cashFlow)) ? r.cashFlow : Math.max(0, Number(r.importe) || 0);
+      document.getElementById("realManualCash").value = cf.toFixed(2);
+      document.getElementById("realAddToCash").checked = Boolean(r.addToCash);
+      document.getElementById("realAddToCashLabel").textContent = "Sumar automáticamente el cobro a mi efectivo disponible";
+      document.getElementById("realSubmitBtn").textContent = "Guardar cambios";
+      document.getElementById("realizedModal").classList.add("open");
+    };
 
     function renderHistRowsEditor() {
       const snaps = [...(portfolio.snapshots || [])].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
@@ -8091,7 +8223,10 @@ Reglas:
         } else if (it.isTransfer) {
           tagHtml = `<div class="batch-transfer-tag">⇄ Posible traspaso interno entre cuentas propias · desmarcado para no inflar gasto/ingreso</div>`;
         } else if (it.tipo === "rendimiento") {
-          tagHtml = `<div class="batch-yield-tag">↗ Va directo a Cartera (${escapeHtml(it.categoria)}) · suma 1 sola vez al efectivo y al registro fiscal (19% ya retenido)</div>`;
+          const taxInfo = (it.grossAmt > 0 && it.taxWithheld > 0)
+            ? `neto ${fmtEur(it.importe)} (bruto ${fmtEur(it.grossAmt)} − imp. ${fmtEur(it.taxWithheld)} · ret. ${fmtPct(it.retPct || 19)})`
+            : `19% ret. por defecto`;
+          tagHtml = `<div class="batch-yield-tag">↗ Va directo a Cartera (${escapeHtml(it.categoria)}) · suma 1 sola vez al efectivo y al registro fiscal (${taxInfo})</div>`;
         } else if (it.tipo === "saveback") {
           const isPre = Boolean(cutoff && it.fecha <= cutoff);
           tagHtml = `<div class="batch-saveback-tag">${isPre
@@ -8610,6 +8745,7 @@ Reglas:
 
     document.getElementById("realizedForm").onsubmit = (e) => {
       e.preventDefault();
+      const editRealId = document.getElementById("realEditId").value;
       const closePosId = document.getElementById("realClosePosId").value;
       const fecha = document.getElementById("realFecha").value || getTodayISO();
       const nombre = document.getElementById("realNombre").value.trim();
@@ -8631,8 +8767,10 @@ Reglas:
         const rawCash = document.getElementById("realManualCash").value.trim();
         const cashFlow = rawCash !== "" ? Math.max(0, Math.round((parseFloat(rawCash) || 0) * 100) / 100) : Math.max(0, pnl);
         const retPctVal = (tipo === "Dividendo" || tipo === "Interés") ? Number(document.getElementById("realRetPct").value || 19) : undefined;
+        const prevIdx = editRealId ? (portfolio.realized || []).findIndex(x => x.id === editRealId) : -1;
+        const prevRec = prevIdx >= 0 ? portfolio.realized[prevIdx] : null;
         rec = {
-          id: uid("real"),
+          id: prevRec ? prevRec.id : uid("real"),
           fecha,
           nombre,
           tipo,
@@ -8640,9 +8778,11 @@ Reglas:
           cashFlow,
           ...(retPctVal !== undefined ? { retPct: retPctVal } : {}),
           addToCash,
-          creado_en: new Date().toISOString()
+          creado_en: prevRec ? (prevRec.creado_en || new Date().toISOString()) : new Date().toISOString()
         };
-        portfolio.realized.unshift(rec);
+        if (prevIdx >= 0) portfolio.realized[prevIdx] = rec;
+        else portfolio.realized.unshift(rec);
+        portfolio.realized.sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
         recordPortfolioSnapshot(false);
       }
 
@@ -8739,6 +8879,9 @@ Reglas:
 
         if (tipo === "rendimiento") {
           const yTipo = categoria === "Interés" ? "Interés" : "Dividendo";
+          const yTax = (orig.taxWithheld > 0 && Math.abs(importe - (Number(orig.importe) || 0)) < 0.015) ? orig.taxWithheld : 0;
+          const yGross = yTax > 0 ? Math.round((importe + yTax) * 100) / 100 : 0;
+          const yRetPct = (yGross > 0 && yTax > 0) ? Math.round((yTax / yGross) * 10000) / 100 : (typeof orig.retPct === "number" ? orig.retPct : 19);
           chosenYields.push({
             id: uid("real"),
             fecha,
@@ -8746,7 +8889,8 @@ Reglas:
             tipo: yTipo,
             importe,
             cashFlow: importe,
-            retPct: 19,
+            ...(yGross > 0 ? { grossAmt: yGross, taxWithheld: yTax } : {}),
+            retPct: yRetPct,
             addToCash: true,
             creado_en: stampedCreatedAt
           });
